@@ -10,6 +10,10 @@ End frame:   an edit of that start frame (default Qwen Image Edit 2511) with the
              "flux2", or "pod" (Qwen-Image / Qwen-Image-Edit in ComfyUI on the pod; untested against Seedream). Chosen on a side-by-side test 2026-11-25:
              Seedream read best and Qwen Edit 2511 changed only what was asked.
 
+"codex" (ChatGPT images on the presenter's plan, free per image) is the default for both since 2026-11-29: on a
+             side-by-side test it drew text and UI screens right first time and its end frames changed less from their starts.
+             It falls back to seedream / qwen-edit on its own when it fails (imagegen.py).
+
 Run from the project directory (the toolkit's tools/ are found by walking up):
     uv run frames.py                  # every shot, skipping frames that exist
     uv run frames.py --only M03 M04   # regenerate these shots
@@ -124,17 +128,19 @@ def make(root: Path, cfg: dict, sb: dict, s: dict, i: int, which: str) -> str:
     seed = 11 + i * 7
     start, end = frames / f"{s['id']}_start.png", frames / f"{s['id']}_end.png"
     pod_start, pod_end = cfg["startModel"] == "pod", cfg["endModel"] == "pod"
+    ref_model = "codex" if cfg["startModel"] == "codex" else "seedream-edit"  # a new view of a given picture
+    style = s.get("style", sb["style"])  # a shot may set its own look (e.g. a bright hook in a dark video)
     try:
         if which == "start" and s.get("start_ref"):
             # continuity: build this start frame from another shot's frame (same room, same person)
-            ref, prompt = frames / f"{s['start_ref']}.png", f"{s['start_prompt']}, {sb['style']}"
+            ref, prompt = frames / f"{s['start_ref']}.png", f"{s['start_prompt']}, {style}"
             if pod_end:
                 pod_image(prompt, w, h, start, seed, edit_from=ref)
             else:
                 from imagegen import generate
-                generate("seedream-edit", prompt, (w, h), start, inputs=[ref], seed=seed)
+                generate(ref_model, prompt, (w, h), start, inputs=[ref], seed=seed)
         elif which == "start":
-            prompt = f"{s['start_prompt']}, {sb['style']}"
+            prompt = f"{s['start_prompt']}, {style}"
             if pod_start:
                 pod_image(prompt, w, h, start, seed)
             elif cfg["startModel"] == "flux2":
@@ -144,9 +150,14 @@ def make(root: Path, cfg: dict, sb: dict, s: dict, i: int, which: str) -> str:
                 generate(cfg["startModel"], prompt, (w, h), start, seed=seed)
         elif s.get("end_zoom"):
             zoom_frame(start, end, s["end_zoom"])
+        elif s.get("end_reframe"):
+            # the camera moves to a new angle on the same scene: Seedream Edit re-renders the start frame
+            # from there, so the room and the person stay the same while the viewpoint changes
+            from imagegen import generate
+            generate(ref_model, f"{s['end_reframe']}, {style}", (w, h), end, inputs=[start], seed=seed)
         elif s.get("end_prompt"):
             # the camera goes somewhere new (e.g. inside the TV): the end frame is its own image
-            prompt = f"{s['end_prompt']}, {sb['style']}"
+            prompt = f"{s['end_prompt']}, {style}"
             if pod_start:
                 pod_image(prompt, w, h, end, seed)
             else:
@@ -154,10 +165,12 @@ def make(root: Path, cfg: dict, sb: dict, s: dict, i: int, which: str) -> str:
                 generate(cfg["startModel"] if cfg["startModel"] != "flux2" else "seedream", prompt, (w, h), end, seed=seed)
         else:
             prompt = f"{s['end_edit']}. Keep the same scene, camera, framing, lighting and style."
+            if cfg["endModel"] == "codex":
+                prompt += " Keep every other pixel identical: same composition, crop and colours."
             if pod_end:
                 pod_image(prompt, w, h, end, seed, edit_from=start)
             elif cfg["endModel"] == "flux2":
-                flux(root, cfg["cloud"], end, f"{prompt} {sb['style']}", w, h, seed, edit_from=start)
+                flux(root, cfg["cloud"], end, f"{prompt} {style}", w, h, seed, edit_from=start)
             else:
                 from imagegen import generate
                 generate(cfg["endModel"], prompt, (w, h), end, inputs=[start], seed=seed)
@@ -172,7 +185,7 @@ def main() -> None:
     ap.add_argument("--ids", nargs="*", help="Shot ids to fill in (existing frames are kept)")
     ap.add_argument("--html", action="store_true", help="Only rebuild storyboard.html")
     args = ap.parse_args()
-    cfg = {"cloud": "runpod", "startModel": "seedream", "endModel": "qwen-edit"}
+    cfg = {"cloud": "runpod", "startModel": "codex", "endModel": "codex"}
     if (HERE / "config.json").exists():
         cfg.update(json.loads((HERE / "config.json").read_text()))
 

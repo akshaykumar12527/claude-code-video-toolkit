@@ -6,6 +6,10 @@
 
 Models (price per image, RunPod docs 2026-11): seedream $0.027, zimage $0.005, qwen-image $0.02,
 qwen-edit (Qwen Image Edit 2511) $0.02, seedream-edit $0.027.
+codex: ChatGPT's image model through codex-imagegen-mcp (npx), on the presenter's ChatGPT plan, no per-image bill.
+With input images it edits them ("Image 1" in the prompt). Unofficial, so on any failure (no sign-in, usage limit)
+it falls back to seedream, or qwen-edit when editing. Default since 2026-11-29: it got text (ALPHABET, an iPhone
+camera screen) and a single cable right first time, and its end frames drifted less from their starts.
 Local inputs are uploaded to R2 for a short-lived URL (the endpoints take URLs, not files).
 """
 import argparse
@@ -22,7 +26,42 @@ MODELS = {
     "qwen-image": ("qwen-image-t2i", "t2i"),
     "qwen-edit": ("qwen-image-edit-2511", "edit"),
     "seedream-edit": ("seedream-v4-edit", "edit"),
+    "codex": ("codex-imagegen-mcp", "codex"),
 }
+CODEX_RATIOS = {"1:1": 1, "4:5": 0.8, "5:4": 1.25, "4:3": 4 / 3, "3:4": 0.75, "3:2": 1.5, "2:3": 2 / 3,
+                "16:9": 16 / 9, "9:16": 9 / 16, "21:9": 21 / 9, "9:21": 9 / 21}
+
+
+def fit(src: Path, size: tuple[int, int], out: Path) -> None:
+    """Scale to cover `size` and crop the centre."""
+    from PIL import Image
+    im = Image.open(src).convert("RGB")
+    w, h = size
+    s = max(w / im.width, h / im.height)
+    im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    x, y = (im.width - w) // 2, (im.height - h) // 2
+    out.parent.mkdir(parents=True, exist_ok=True)
+    im.crop((x, y, x + w, y + h)).save(out)
+
+
+def codex(prompt: str, size: tuple[int, int], out: Path, inputs: list[Path] = ()) -> dict:
+    import math
+    import subprocess
+    import tempfile
+    ratio = min(CODEX_RATIOS, key=lambda k: abs(math.log(CODEX_RATIOS[k] * size[1] / size[0])))
+    if inputs:
+        prompt = ("Edit Image 1. " if len(inputs) == 1 else "") + prompt
+    t0 = time.time()
+    with tempfile.TemporaryDirectory() as td:
+        raw = Path(td) / "raw.png"
+        cmd = ["npx", "-y", "codex-imagegen-mcp", "generate", prompt, "-a", ratio, "-o", str(raw)]
+        for p in inputs:
+            cmd += ["-i", str(Path(p).resolve())]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=420)
+        if r.returncode or not raw.exists():
+            raise RuntimeError(f"codex: {(r.stderr or r.stdout).strip()[-300:]}")
+        fit(raw, size, out)
+    return {"seconds": round(time.time() - t0, 1), "cost": 0}
 
 
 def toolkit_root() -> Path:
@@ -53,6 +92,12 @@ def upload(root: Path, path: Path) -> str:
 
 
 def generate(model: str, prompt: str, size: tuple[int, int], out: Path, inputs: list[Path] = (), seed: int = -1) -> dict:
+    if model == "codex":
+        try:
+            return codex(prompt, size, out, inputs)
+        except Exception as e:
+            model = "qwen-edit" if inputs else "seedream"
+            print(f"  {out.name}: codex failed ({str(e)[:160]}), using {model}", file=sys.stderr, flush=True)
     root = toolkit_root()
     slug, kind = MODELS[model]
     body = {"prompt": prompt, "size": f"{size[0]}*{size[1]}", "seed": seed, "enable_safety_checker": True}

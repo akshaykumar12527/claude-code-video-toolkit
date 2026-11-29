@@ -120,7 +120,7 @@ def export() -> None:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(HERE / "out" / "final.mp4"), "-i", str(thumb),
                     "-map", "0", "-map", "1", "-c", "copy", "-c:v:1", "png", "-disposition:v:1", "attached_pic",
                     str(dest / f"{HERE.name}.mp4")], check=True)
-    for part in ("hook", "main"):
+    for part in ("hook", "main", "recording"):
         if (HERE / "out" / f"{part}.mp4").exists():
             shutil.copy(HERE / "out" / f"{part}.mp4", dest / f"{HERE.name}_{part}.mp4")
     post = meta.get("post", "").strip()

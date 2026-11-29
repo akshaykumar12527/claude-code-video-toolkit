@@ -57,6 +57,9 @@ class Comfy:
         self.url = (base or url()).rstrip("/")
         self.s = requests.Session()
         auth = auth or os.environ.get("COMFY_AUTH")
+        pod = HERE / "review" / "pod.json"
+        if not auth and pod.exists():  # the pod template's COMFYUI_PASSWORD, as Basic auth (any user name)
+            auth = json.loads(pod.read_text()).get("auth")
         if auth:
             self.s.headers["Authorization"] = "Basic " + base64.b64encode(auth.encode()).decode()
 

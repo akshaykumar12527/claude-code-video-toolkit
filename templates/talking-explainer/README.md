@@ -1,11 +1,13 @@
 # talking-explainer
 
-A 9:16 explainer narrated by the presenter on camera. One recording in, three videos out:
+A 9:16 explainer narrated by the presenter on camera. One recording in, four videos out:
 
 ```
-hook.mp4    generated clip on the top half, the presenter on the bottom half
-main.mp4    generated scene clips full screen under the presenter's voice, then the CTA on camera
-final.mp4   hook + main
+hook.mp4    the generated hook clips only (no presenter, no sound), for the presenter's own edit;
+            final.mp4 has the split-screen hook (clip on top, presenter below)
+main.mp4    the main scene clips only, assembled in order (no voice, no CTA), for the presenter's own edit
+recording.mp4  the presenter's take as recorded, voice cleaned and at -14 LUFS
+final.mp4   the finished video: split-screen hook, main clips under the voice, CTA on camera (-14 LUFS)
 ```
 
 Every visual is an image-to-video clip that moves from a start frame to an end frame, timed to the line
@@ -21,7 +23,7 @@ that costs money runs until the presenter has approved what it will make.
 | 3 | Transcribe, split into hook / main / CTA | agent | whisper `turbo`, local | free |
 | 4 | **Scene list**: one line per shot (time, the words, what we see at the start, what changes by the end, the motion) | agent, or the presenter writes any scene | `storyboard.json` | free |
 | 5 | **Gate 1: approve the scenes** in the studio (✅ or a note + Regenerate per scene) | presenter | `studio.py` | |
-| 6 | Start and end frames; the agent looks at every end frame and redoes broken edits | agent | `frames.py`: Seedream 4.0 + Qwen Image Edit 2511 (API) | ~$0.05 a shot |
+| 6 | Start and end frames; the agent looks at every end frame and redoes broken edits | agent | `frames.py`: ChatGPT images (`codex`), Seedream + Qwen Edit as fallback | free (ChatGPT plan) |
 | 7 | **Gate 2: approve the frames** (`storyboard.html`; redo one with `frames.py --only M03`) | presenter | | |
 | 8 | Start the pod (README "Pod"); hook clip, then the hook preview | agent | `clips.py --only H1`, `build.py --hook` | pod time |
 | 9 | **Gate 3: approve the hook** (the look and motion, before the main clips are paid for) | presenter | | |
@@ -32,8 +34,8 @@ that costs money runs until the presenter has approved what it will make.
 | 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (⑤ Publish) | presenter | | |
 | 15 | Export → `exports/<project>/`: the video with the cover embedded, hook and main, `thumbnail.png`, `caption.txt`, `tags.txt` | agent | `publish.py export` | free |
 
-Frames stay on the API (Seedream + Qwen Edit, the presenter's choice, ~$0.80 a video: Seedream is
-API-only). Clips, about 75% of the old cost, run on a GPU pod the agent starts at the clips and terminates
+Frames come from ChatGPT's image model on the presenter's ChatGPT plan (`codex`, no per-image bill),
+falling back to Seedream + Qwen Edit on the RunPod API (~$0.05 a shot) when it fails. Clips, about 75% of the old cost, run on a GPU pod the agent starts at the clips and terminates
 after: ~5 min of model download (38 GB) and ~35 min of clips on a 48 GB card (~$0.59/hr), so about $1 a
 video in total against ~$5 with Seedance (measured 2026-11-25). Seedance stays available in `config.json`.
 **Not yet run end to end on a live pod:** the first video on it is also its test.
@@ -115,10 +117,22 @@ static page for when no agent session is running.
 
 ## Frames (gate 2)
 
-Start frames come from Seedream 4.0 ($0.027) and end frames are Qwen Image Edit 2511 edits of them
-($0.02). On a side-by-side test Seedream read as film stills where FLUX.2 klein was murky and
-Z-Image Turbo flat (with gibberish text in the picture), and Qwen Edit changed only what was asked.
-`config.json` `startModel` / `endModel` switch models (`zimage`, `qwen-image`, `seedream-edit`, `flux2`).
+**Default: ChatGPT images (`"startModel"/"endModel": "codex"`).** `imagegen.py` calls
+[codex-imagegen-mcp](https://github.com/ShalomObongo/codex-imagegen-mcp) through `npx`: it uses the Codex
+sign-in already on the machine (`~/.codex/auth.json`, read-only) and counts against the ChatGPT plan's
+5-hour and weekly limits (`npx -y codex-imagegen-mcp status`), not a bill. Start frames are text-to-image;
+end frames and `start_ref` frames are edits of the given picture ("Edit Image 1 … keep every other pixel
+identical"). It returns 941x1672 (9:16) or 5:4 for the hook, cropped to the sizes below. It is unofficial,
+so on any failure (no sign-in, a usage limit) that frame falls back to Seedream or Qwen Edit on its own.
+
+Why (side-by-side test 2026-11-29, `how-mouse-works` M01, M04, M09): it drew a real iPhone camera screen,
+the words ALPHABET and PHABET and a single mouse cable right first time, shots that took three or more
+Seedream + Qwen Edit rounds or a PIL composite; its end frames changed less outside the edit (SSIM to
+the start 0.94 against 0.79 on the cable shot). About 30 s an image.
+
+Fallback and other models: Seedream 4.0 ($0.027) for starts, Qwen Image Edit 2511 ($0.02) for edits, which
+won the earlier test against FLUX.2 klein and Z-Image Turbo. `config.json` `startModel` / `endModel` also take
+`seedream`, `qwen-edit`, `zimage`, `qwen-image`, `seedream-edit`, `flux2`, `pod`.
 
 - **Look at every end frame before showing it.** Moving a hand that holds something can leave a second
   hand and a second object behind. Name what moves and what is now empty ("his right hand holding the
@@ -132,8 +146,8 @@ Z-Image Turbo flat (with gibberish text in the picture), and Qwen Edit changed o
 ## Pod (default for clips)
 
 One RunPod GPU pod runs ComfyUI with Wan 2.2 14B first-last-frame for the clips (`comfy.py`). It can also
-make the frames with Qwen-Image and Qwen-Image-Edit (`"startModel"/"endModel": "pod"`), but Seedream won the
-look test and is API-only, so frames stay on the API by default. The agent drives the pod with the RunPod
+make the frames with Qwen-Image and Qwen-Image-Edit (`"startModel"/"endModel": "pod"`), but frames default to
+ChatGPT images (free on the presenter's plan), so the pod only runs the clips. The agent drives the pod with the RunPod
 MCP tools:
 
 1. **When:** the presenter approves the frames (② → ③); with pod frames, at ① → ②. Read GPU stock first.
@@ -202,7 +216,7 @@ storyboard.json     parts, style, shots
 frames/  clips/     generated images and clips
 storyboard.html     gate 2 page;  compare.html when models are compared
 out/                hook.mp4, main.mp4, final.mp4 (+ .loudnorm.mp4 from qc --fix)
-config.json         startModel (seedream), endModel (qwen-edit), clipEngine (wan), clipSize (auto), faceCropY, captions
+config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, captions
 gpu_bench.json      (template) measured seconds per clip by card, written by clips.py
 review/pod.json     the running pod's id and ComfyUI URL (written by the agent, removed when it ends)
 ```

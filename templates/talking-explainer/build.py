@@ -95,7 +95,8 @@ def caption_chunks(text: str, a: float, b: float, words: list) -> list:
 
 def shot_visual(s: dict, w: int, h: int):
     dur = s["end"] - s["start"]
-    clip_path = HERE / "clips" / f"{s['id']}.mp4"
+    # "clipFile" swaps in an edited or borrowed clip (a re-cut, another shot's clip) without touching clips/
+    clip_path = HERE / s.get("clipFile", f"clips/{s['id']}.mp4")
     if clip_path.exists():
         v = VideoFileClip(str(clip_path)).without_audio()
         v = v.with_effects([vfx.MultiplySpeed(final_duration=dur)])
@@ -154,11 +155,39 @@ def main() -> None:
         return
     final.write_videofile(str(out / "final.mp4"), fps=FPS, codec="libx264", audio_codec="aac",
                           preset="medium", ffmpeg_params=["-crf", "18", "-pix_fmt", "yuv420p"], logger=None)
-    for name, a, b in (("hook", 0, parts["hook"]["end"]), ("main", parts["main"]["start"], end)):
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a}", "-to", f"{b}", "-i", str(out / "final.mp4"),
-                        "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", str(out / f"{name}.mp4")],
-                       check=True)
-    print(f"wrote {out}/final.mp4 ({end:.1f}s), hook.mp4, main.mp4 · {len(caps)} caption chunks")
+    # hook.mp4: only the generated hook clips (no presenter, no sound), timed to the hook's lines, so the presenter
+    # can lay out the hook in their own edit; final.mp4 keeps the split-screen hook
+    hook_vis = [shot_visual(s, W, H // 2).with_start(s["start"] - hk_a) for s in hook_shots]
+    CompositeVideoClip(hook_vis, size=(W, H // 2)).with_duration(hk_b - hk_a).write_videofile(
+        str(out / "hook.mp4"), fps=FPS, codec="libx264", audio=False, preset="medium",
+        ffmpeg_params=["-crf", "18", "-pix_fmt", "yuv420p"], logger=None)
+    # main.mp4: the main scene clips only (no voice, no CTA), timed to the main lines, for the presenter's own edit
+    ma, mb = parts["main"]["start"], parts["main"]["end"]
+    main_vis = [shot_visual(s, W, H).with_start(s["start"] - ma) for s in sb["shots"] if s["part"] == "main"]
+    CompositeVideoClip(main_vis, size=(W, H)).with_duration(mb - ma).write_videofile(
+        str(out / "main.mp4"), fps=FPS, codec="libx264", audio=False, preset="medium",
+        ffmpeg_params=["-crf", "18", "-pix_fmt", "yuv420p"], logger=None)
+    enhance_recording(HERE / sb["recording"], out / "recording.mp4")
+    print(f"wrote {out}/final.mp4 ({end:.1f}s), hook.mp4, main.mp4 (clips, silent), recording.mp4 (enhanced) · "
+          f"{len(caps)} caption chunks")
+
+
+# speech clean-up for a phone or USB-mic take: rumble cut, noise reduction, less mud, more presence, gentle compression
+VOICE_CHAIN = ("highpass=f=80,afftdn=nr=12:nf=-50:tn=1,equalizer=f=220:t=q:w=1:g=-2,"
+               "equalizer=f=3500:t=q:w=1.2:g=2.5,acompressor=threshold=-24dB:ratio=3:attack=5:release=120:makeup=2")
+
+
+def enhance_recording(src: Path, dst: Path) -> None:
+    """The presenter's take with the picture untouched and the voice cleaned and brought to -14 LUFS (two-pass)."""
+    m = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(src), "-af",
+                        VOICE_CHAIN + ",loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    j = json.loads(m[m.rindex("{"):m.rindex("}") + 1])
+    ln = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:"
+          f"measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-map", "0:v", "-map", "0:a",
+                    "-c:v", "copy", "-af", VOICE_CHAIN + "," + ln, "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", str(dst)], check=True)
 
 
 if __name__ == "__main__":

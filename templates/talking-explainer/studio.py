@@ -507,7 +507,7 @@ def main() -> None:
         for f in list(tpl.glob("*.py")) + list(tpl.glob("*.sh")):
             shutil.copy(f, dest)
         # frames on the API (Seedream + Qwen Edit, the presenter's choice), clips on the GPU pod (Wan)
-        (dest / "config.json").write_text(json.dumps({"cloud": "runpod", "startModel": "seedream", "endModel": "qwen-edit",
+        (dest / "config.json").write_text(json.dumps({"cloud": "runpod", "startModel": "codex", "endModel": "codex",
                                                       "clipEngine": "wan", "clipSize": "auto"}, indent=2) + "\n")
         print(dest)
     elif cmd in ("done", "fail", "review"):
