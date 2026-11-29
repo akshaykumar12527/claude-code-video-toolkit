@@ -179,6 +179,8 @@ VOICE_CHAIN = ("highpass=f=80,afftdn=nr=12:nf=-50:tn=1,equalizer=f=220:t=q:w=1:g
 
 def enhance_recording(src: Path, dst: Path) -> None:
     """The presenter's take with the picture untouched and the voice cleaned and brought to -14 LUFS (two-pass)."""
+    if dst.exists() and dst.stat().st_mtime > src.stat().st_mtime:
+        return  # the take has not changed since it was last cleaned
     m = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(src), "-af",
                         VOICE_CHAIN + ",loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
                        capture_output=True, text=True).stderr

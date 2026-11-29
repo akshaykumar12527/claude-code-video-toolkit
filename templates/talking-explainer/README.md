@@ -30,9 +30,9 @@ that costs money runs until the presenter has approved what it will make.
 | 10 | Main clips, then **terminate the pod** | agent | `clips.py`: Wan 2.2 first-last-frame on the pod | pod time |
 | 11 | Build and QC: `hook.mp4`, `main.mp4`, `final.mp4`, loudness to -14 LUFS | agent | `build.py`, `tools/qc.py --render … --fix` | free |
 | 12 | **Gate 4: approve the final video** (④ Final in the studio) | presenter | | |
-| 13 | Publish kit: 2-3 cover thumbnails, title, caption, SEO keywords, hashtags | agent | `publish.py thumbs`, `publish/meta.json` | free |
+| 13 | Publish kit: 3 covers drawn by ChatGPT images (English headline), title, caption, SEO keywords, hashtags | agent | `publish.py thumbs`, `publish/meta.json` | free |
 | 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (⑤ Publish) | presenter | | |
-| 15 | Export → `exports/<project>/`: the video with the cover embedded, hook and main, `thumbnail.png`, `caption.txt`, `tags.txt` | agent | `publish.py export` | free |
+| 15 | Export → `exports/<project>/`: the video with the cover embedded, hook, main and the cleaned recording, `thumbnail.png`, `caption.txt`, `tags.txt` | agent | `publish.py export` | free |
 
 Frames come from ChatGPT's image model on the presenter's ChatGPT plan (`codex`, no per-image bill),
 falling back to Seedream + Qwen Edit on the RunPod API (~$0.05 a shot) when it fails. Clips, about 75% of the old cost, run on a GPU pod the agent starts at the clips and terminates
@@ -143,6 +143,18 @@ won the earlier test against FLUX.2 klein and Z-Image Turbo. `config.json` `star
   slider with a speaker icon, eighty percent filled", or it draws an equaliser.
 - Sizes: hook 864x768 (the 1080x960 top half), main 864x1536.
 
+**One world across the shots.** Draw the first frame (usually H1, the presenter at the desk) and build the
+other shots from it with `"start_ref": "H1_start"`: each becomes a new camera shot in that room, not a copy.
+A shot carries over only what it needs: the place (room, desk, daylight) always, plus the recurring things
+its `start_prompt` names (the man, hands, mouse, monitor, phone, paper, cable, chair; `KEEP_WORDS` in
+`frames.py`). Anything else in the reference is left out, so a chip close-up does not bring the man along.
+`"keep": ["mouse", "phone"]` lists them by hand. One `style` for the whole video (the presenter asked for the
+first frame's bright room everywhere on 2026-11-29; a dark style per shot made the main part look like
+another video).
+
+**Settle scenes and frames before the pod starts.** On 2026-11-29 the scenes were rearranged during the
+clips, so about half the clips were made twice: ~$0.70 extra on a ~$0.65 run.
+
 ## Pod (default for clips)
 
 One RunPod GPU pod runs ComfyUI with Wan 2.2 14B first-last-frame for the clips (`comfy.py`). It can also
@@ -199,12 +211,35 @@ its line. What keeps it cheap:
   CFG 3.5, two model passes a step. RunPod measured ~71 s instead of ~513 s for a 5 s clip, about 7x less
   GPU time. Keep them on for every clip; a 20-step render only for a shot the presenter wants polished.
 - **fp8 weights:** half the memory, so a 32 to 48 GB card runs 720p without offloading.
-- **Frames follow the line:** a 3 s line renders 49 frames, not 81.
+- **Frames follow the line:** a 3 s line renders 49 frames, a 7 s line 113, at most 121 (7.5 s), rounded up to
+  4n+1, so each clip plays at real speed. Before 2026-11-29 the cap was 81 (5 s) and a 7.5 s line played
+  at 0.68x. Above 81 frames Wan is past its training length: watch those clips for looping motion.
+
+**Look at every clip before showing it.** Wan's weak spots, from the mouse video (2026-11-29):
+
+- **Words on a screen** get scrambled as they change (ALPHABET to PHABET came out as PLPHABIE).
+- **Things that change on their own** (a shell turning see-through, snapshots sliding together) get a hand
+  that walks in and does it. "No hands" in the motion prompt and a new seed did not stop it.
+- **Long flashes:** a camera flash in the end frame can turn the screen white for half the clip; ask for
+  "a very brief flash that fades within half a second".
+
+For the first two, give the shot `"clip": "dissolve"`: `clips.py` makes it on this machine with ffmpeg, the
+start frame dissolving into the end frame under a slow push-in (`"dissolveZoom"`, default 0.06), at the
+line's exact length. Free, and the text stays sharp because the frames carry the change. Good for diagrams,
+on-screen comparisons and reveals; keep Wan for real movement (a hand, a camera move, a cursor).
 
 Fallback: `"clipEngine": "seedance"` uses Seedance 1.5 Pro I2V on a RunPod Public Endpoint (`image` +
 `last_image`, 720p, $0.052 a second, 4 s minimum). The hook came back in 75 s for $0.36 and moved exactly
 from its start frame to its end frame. RunPod marks it deprecated (Seedance 2.5 replaces it at about 7x
 the price). Managed Wan endpoints take a start image only, which is why Wan runs on the pod.
+
+## Covers (⑤ Publish)
+
+Three covers, each drawn whole by ChatGPT images (`"engine": "codex"` in `publish/thumbs.json`, see
+`publish.py`): a two-line headline in English, one word in the accent cyan (#06B6D4) on a dark navy band,
+spelled out in the prompt. One cover has the presenter: give a still from the take (`work/face_4s.png`) as
+an input with the shot's frame, and ask the presenter to check the likeness, since the model redraws the
+face. The older PIL covers (a frame with a text band) still work without `engine`. Copy-lint the headlines.
 
 ## Files
 
@@ -215,7 +250,9 @@ work/transcript.json  whisper word timings
 storyboard.json     parts, style, shots
 frames/  clips/     generated images and clips
 storyboard.html     gate 2 page;  compare.html when models are compared
-out/                hook.mp4, main.mp4, final.mp4 (+ .loudnorm.mp4 from qc --fix)
+out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound),
+                    recording.mp4 (the take, voice cleaned, -14 LUFS; reused until the take changes)
+publish/            meta.json, thumbs.json, thumb_*.png
 config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, captions
 gpu_bench.json      (template) measured seconds per clip by card, written by clips.py
 review/pod.json     the running pod's id and ComfyUI URL (written by the agent, removed when it ends)

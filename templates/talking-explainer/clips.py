@@ -14,7 +14,8 @@ Engines (config.json "clipEngine"):
 
 Each storyboard shot becomes one clip that starts on frames/<id>_start.png and ends on
 frames/<id>_end.png. Frame count follows the shot's length (Wan runs at 16 fps and wants 4n+1
-frames, at most 81), so a 3 s line gets a 3 s clip that actually reaches its end frame.
+frames, up to 121), so a 3 s line gets a 3 s clip and a 7 s line a 7 s one, both at real speed.
+A shot with "clip": "dissolve" is made locally instead (dissolve_clip): no pod, no cost.
 The pod's models are set up by pod_setup.sh (README "Pod").
 """
 import argparse
@@ -44,10 +45,32 @@ NEGATIVE = ("text, letters, watermark, logo, subtitles, blurry, low quality, jpe
             "extra fingers, flicker, static frame, cartoon, oversaturated")
 
 
+MAX_FRAMES = 121  # 7.5 s at 16 fps. Wan was trained on 81; above that motion can loop, so check those clips
+
+
+def dissolve_clip(s: dict, w: int, h: int, dest: Path) -> None:
+    """"clip": "dissolve": the start frame dissolves into the end frame under a slow push-in, made locally with
+    ffmpeg at the line's exact length. For shots Wan gets wrong: words on a screen (it scrambles them) and
+    objects that should change without being touched (it adds hands). The frames carry the change."""
+    import subprocess
+    d = s["end"] - s["start"]
+    fade = min(2.5, d * 0.4)
+    zoom = s.get("dissolveZoom", 0.06)
+    n = max(1, round(d * 30) - 1)
+    fc = (f"[0]scale={w}:{h},setsar=1[a];[1]scale={w}:{h},setsar=1[b];"
+          f"[a][b]xfade=transition=fade:duration={fade:.2f}:offset={(d - fade) / 2:.2f},fps=30,"
+          f"zoompan=z='1+{zoom}*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps=30,format=yuv420p")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                    "-loop", "1", "-t", f"{d:.3f}", "-i", str(HERE / "frames" / f"{s['id']}_start.png"),
+                    "-loop", "1", "-t", f"{d:.3f}", "-i", str(HERE / "frames" / f"{s['id']}_end.png"),
+                    "-filter_complex", fc, "-t", f"{d:.3f}", "-c:v", "libx264", "-crf", "17", str(dest)], check=True)
+
+
 def frames_for(seconds: float) -> int:
-    n = round(seconds * FPS)
-    n = max(17, min(81, n))
-    return (n - 1) // 4 * 4 + 1
+    """Frames for a line of this length: 4n+1, rounded up, so the clip covers the line at real speed
+    instead of being slowed down to fit (a 5.6 s line was a 5 s clip played at 0.9x)."""
+    n = max(17, min(MAX_FRAMES, round(seconds * FPS)))
+    return min(MAX_FRAMES, (n + 2) // 4 * 4 + 1)
 
 
 def workflow(prompt: str, start: str, end: str, w: int, h: int, length: int, seed: int, steps: int = 4) -> dict:
@@ -167,10 +190,6 @@ def main() -> None:
     sizes = {"hook": (704, 640), "main": (720, 1280)} if size == "720p" else SIZES
     timings = []
     pod = None
-    if args.engine == "wan":
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import comfy as comfy_mod
-        pod = comfy_mod.Comfy()  # review/pod.json or COMFY_URL
     sb = json.loads((HERE / "storyboard.json").read_text())
     out = HERE / "clips"
     out.mkdir(exist_ok=True)
@@ -184,6 +203,17 @@ def main() -> None:
         length = frames_for(s["end"] - s["start"])
         seed = args.seed if args.seed is not None else 42 + i
         t0 = time.time()
+        if s.get("clip") == "dissolve":
+            try:
+                dissolve_clip(s, w, h, dest)
+                print(f"{s['id']}: dissolve {s['end'] - s['start']:.1f}s {w}x{h} (local, free)", flush=True)
+            except Exception as e:
+                print(f"{s['id']}: FAILED {e}", flush=True)
+            continue
+        if args.engine == "wan" and pod is None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import comfy as comfy_mod
+            pod = comfy_mod.Comfy()  # review/pod.json or COMFY_URL; only when a shot needs Wan
         if args.engine == "seedance":
             try:
                 info = seedance_clip(s, sb["style"], dest, seed, args.resolution)

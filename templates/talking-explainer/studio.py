@@ -95,7 +95,7 @@ def state() -> dict:
                       "media": {"start": mtime(HERE / "frames" / f"{i}_start.png"),
                                 "end": mtime(HERE / "frames" / f"{i}_end.png"),
                                 "clip": mtime(HERE / "clips" / f"{i}.mp4")}})
-    todo = [s for s in sb["shots"] if not (HERE / "clips" / f"{s['id']}.mp4").exists()]
+    todo = [s for s in sb["shots"] if not (HERE / "clips" / f"{s['id']}.mp4").exists() and s.get("clip") != "dissolve"]
     secs = sum(min(12, max(4, -(-(s["end"] - s["start"]) // 1))) for s in todo)
     cfg = json.loads((HERE / "config.json").read_text()) if (HERE / "config.json").exists() else {}
     if cfg.get("clipEngine", "wan") == "wan":

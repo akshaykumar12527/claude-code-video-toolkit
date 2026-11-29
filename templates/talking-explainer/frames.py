@@ -122,6 +122,29 @@ def pod_image(prompt: str, w: int, h: int, out: Path, seed: int, edit_from: Path
     c.fetch_first(outputs, out)
 
 
+# Things a shot can share with its reference frame. "keep" in a shot lists them by name; without it, the
+# place (room, desk, daylight) is kept plus every thing below that the shot's start_prompt mentions.
+KEEP_WORDS = {
+    "man, his face, hair and clothes": ("man", "presenter", "person"),
+    "hands and sleeves": ("hand", "hands", "finger", "thumb"),
+    "mouse": ("mouse",), "mouse pad": ("mouse pad", "mousepad"), "monitor and desktop on it": ("monitor", "desktop", "cursor"),
+    "keyboard": ("keyboard",), "phone": ("phone", "smartphone"), "printed paper": ("paper", "sheet"), "cable": ("cable",),
+    "chair": ("chair",),
+}
+
+
+def shot_keep(s: dict) -> list:
+    if s.get("keep"):
+        return list(s["keep"])
+    import re
+    text = s["start_prompt"].lower()
+    keep = ["room", "desk", "daylight and colours"]
+    keep += [k for k, words in KEEP_WORDS.items() if any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)]
+    if s.get("person") is False:  # older storyboards: "person": false
+        keep = [k for k in keep if k not in ("man, his face, hair and clothes", "hands and sleeves")]
+    return keep
+
+
 def make(root: Path, cfg: dict, sb: dict, s: dict, i: int, which: str) -> str:
     frames = HERE / "frames"
     w, h = SIZES[s["part"]]
@@ -132,8 +155,13 @@ def make(root: Path, cfg: dict, sb: dict, s: dict, i: int, which: str) -> str:
     style = s.get("style", sb["style"])  # a shot may set its own look (e.g. a bright hook in a dark video)
     try:
         if which == "start" and s.get("start_ref"):
-            # continuity: build this start frame from another shot's frame (same room, same person)
+            # continuity: build this start frame from another shot's frame, carrying over only what this shot needs
             ref, prompt = frames / f"{s['start_ref']}.png", f"{s['start_prompt']}, {style}"
+            if ref_model == "codex":  # a new shot in the reference's world, not a copy of the reference
+                keep = shot_keep(s)
+                prompt = (f"Image 1 is the reference. Keep exactly the same {', '.join(keep)} as in Image 1 "
+                          "(same look, colours, shapes and details). Anything else in Image 1 that is not in this list "
+                          f"and not described below must not appear. Make this new camera shot: {prompt}")
             if pod_end:
                 pod_image(prompt, w, h, start, seed, edit_from=ref)
             else:

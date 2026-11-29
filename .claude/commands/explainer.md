@@ -43,7 +43,7 @@ The page records clicks only; this session does the work by watching the project
 | `approve-stage` → clips | **Start the pod** (README "Pod": stock read, card by cost per clip (L40S, RTX 6000 Ada, RTX 5090, A40, RTX 4090 at 480p; `gpu_bench.json` has measured speeds), price stated, `pod_setup.sh`, `review/pod.json`, `uv run comfy.py` check); clips 2 to 3 at a time (`review/run_clip.sh`, Wan on the pod); inspect them | per shot `done clips <id>` |
 | `approve-stage` → final | **Terminate the pod** and read it back; remove `review/pod.json`. Then `build.py` (no burned-in captions), `tools/qc.py --render … --fix` on final, hook and main | `studio.py done final` |
 | `final-note` | Fix what the note asks, rebuild | `studio.py done final` |
-| `final-approve` | Write `publish/meta.json` (English title; one `post`: English caption, keywords, hashtags with blank lines between) and `publish/thumbs.json` (3 covers, 2-line hook, *accent* word); `publish.py thumbs`; copy-lint the text | `studio.py done publish` |
+| `final-approve` | Write `publish/meta.json` (English title; one `post`: English caption, keywords, hashtags with blank lines between) and `publish/thumbs.json` (3 covers drawn by ChatGPT images, `"engine": "codex"`: 2-line headline in English, one word in the accent cyan, a presenter still in `inputs` for one of them); `publish.py thumbs`; copy-lint the text | `studio.py done publish` |
 | `thumb-regen` (id, note) | Edit that entry in `thumbs.json`, `publish.py thumbs <name>` | `studio.py done thumb <file>` |
 | `publish-regen` (note) | Rewrite text and/or thumbnails | `studio.py done publish` |
 | `export` | `publish.py export` | `studio.py done publish` |

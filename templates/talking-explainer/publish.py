@@ -10,6 +10,8 @@ publish/thumbs.json (written by the agent):
   bg    an image from the project (a frame, a generated picture); cropped to fill
   face  true: the bottom 40% is the presenter, taken from the recording at `faceAt` seconds
   text  two lines at most; *words* in stars are drawn in the brand accent
+  or {"name": "a", "engine": "codex", "inputs": ["work/face_4s.png", "frames/H2_end.png"], "prompt": "..."}:
+        ChatGPT images draws the whole cover with its English headline (default since 2026-11-29)
 publish/meta.json (agent writes, presenter may edit in the studio):
   title  in English
   post   one text: caption, then SEO keywords (comma separated), then hashtags, a blank line between them
@@ -88,6 +90,15 @@ def thumbs() -> None:
             old.unlink()
     for t in spec:
         if only and t["name"] not in only:
+            continue
+        if t.get("engine") == "codex":
+            # the whole cover drawn by ChatGPT images, headline included (English, spelled out in the prompt);
+            # "inputs": frames and/or a presenter still (e.g. work/face_4s.png) it should keep
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from imagegen import generate
+            out = PUB / f"thumb_{t['name']}.png"
+            generate("codex", t["prompt"], (W, H), out, inputs=[HERE / i for i in t.get("inputs", [])])
+            print(out)
             continue
         bg = Image.open(HERE / t["bg"]).convert("RGB")
         if t.get("face"):

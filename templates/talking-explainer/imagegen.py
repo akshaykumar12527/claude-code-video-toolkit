@@ -50,7 +50,8 @@ def codex(prompt: str, size: tuple[int, int], out: Path, inputs: list[Path] = ()
     import tempfile
     ratio = min(CODEX_RATIOS, key=lambda k: abs(math.log(CODEX_RATIOS[k] * size[1] / size[0])))
     if inputs:
-        prompt = ("Edit Image 1. " if len(inputs) == 1 else "") + prompt
+        if "Image 1" not in prompt:
+            prompt = ("Edit Image 1. " if len(inputs) == 1 else "") + prompt
     t0 = time.time()
     with tempfile.TemporaryDirectory() as td:
         raw = Path(td) / "raw.png"
