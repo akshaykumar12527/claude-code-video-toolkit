@@ -1,12 +1,25 @@
 # Toolkit Changelog
 
-All notable changes to claude-code-video-toolkit.
+All notable changes to Agent Video Toolkit (claude-code-video-toolkit before v0.31.0).
 
 > Releases are automated via GitHub Actions. See `.github/workflows/release.yml`.
 
 ---
 
 ## Unreleased
+
+---
+
+## 2026-11-29 (v0.31.0)
+
+A new name. Claude Code Video Toolkit is now Agent Video Toolkit, after Codex, Claude Code and OpenCode each made
+a whole video from the same brief. Old links and clones keep working. Also in this release: Manim as an optional,
+experimental clip maker, tutorials about your own product in the how-to template, a brand's house style enforced by
+the copy lint, a spend receipt from every paid tool, and music on your own endpoint now that the hosted API is gone.
+
+### Changed
+
+- **The toolkit is now Agent Video Toolkit** (`agent-video-toolkit`), formerly Claude Code Video Toolkit. Codex, Claude Code and OpenCode each made a whole video from one brief (`examples/agent-comparison-manim`), and agents with no terminal make them through `tools/video_job.py`, so the old name said less than the toolkit does. GitHub redirects the old repository address, so existing clones, forks and links keep working; to point a clone at the new address run `git remote set-url origin https://github.com/digitalsamba/agent-video-toolkit.git`. The site moved to `digitalsamba.github.io/agent-video-toolkit` and the old pages redirect. The agent skill still finds a `claude-code-video-toolkit/` folder. Thanks to Asharib Ali for proposing the name and making the case for it in #240.
 
 ### Added
 
@@ -22,6 +35,8 @@ All notable changes to claude-code-video-toolkit.
 - **A brand's house style**: `brands/<name>/copy.md` to read and `copy.json` that `copy_lint.py --brand` enforces (spellings, product names, words it avoids, claims to check). The Digital Samba brand is read again from its site, logo and app: blue, not orange.
 
 ### Fixed
+
+- **Music runs on your own endpoint, since the hosted ACE-Step API was retired**: api.acemusic.ai, the free default, answers HTTP 410 since 2026-11-25, and it is out of the toolkit. `music_gen.py` uses Modal when its endpoint is set, then RunPod, and with neither stops with the setup command. `--cloud acemusic` and the options only it had (`--repaint`, `--continuation`, `--thinking`, `--sample-mode`, `--guidance-scale`, `--infer-method`) are gone. Agent video jobs pick the same endpoint and quote the bed at $0.03: before, a job quoted it at $0.00 and rendered without it. The ACE-Step 1.5 weights are MIT, so commercial use of the music is free and you pay only GPU time; the docs, `/setup`, skills and the site say so.
 
 - **A first Manim scene trips on less.** `ToolkitMovingCameraScene` moves the camera on a narration cue, `Voice.cue()` warns when a one-word cue matches more than once, and `docs/manim.md` covers SVG marks, empty text anchors, label draw order, shared baselines and `GrowFromEdge` in place of `GrowFromBottom` (#272). By @AsharibAli.
 

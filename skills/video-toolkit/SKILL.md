@@ -1,6 +1,6 @@
 ---
 name: video_toolkit
-description: Make short explainer videos from a brief with claude-code-video-toolkit — submit a scene spec, poll a job, get a QC-checked MP4. Also covers the individual tools (AI voiceover, images, clips, music, talking heads) for custom work.
+description: Make short explainer videos from a brief with agent-video-toolkit: submit a scene spec, poll a job, get a QC-checked MP4. Also covers the individual tools (AI voiceover, images, clips, music, talking heads) for custom work.
 metadata:
   openclaw:
     emoji: "🎬"
@@ -12,7 +12,7 @@ metadata:
 
 # Video Toolkit
 
-Turn a brief into a finished MP4 with [claude-code-video-toolkit](https://github.com/digitalsamba/claude-code-video-toolkit).
+Turn a brief into a finished MP4 with [agent-video-toolkit](https://github.com/digitalsamba/agent-video-toolkit).
 This skill is written for **any agent runtime**: Claude Code, OpenClaw, Codex, Hermes, a bare API loop with a
 `run_tool` call, or an MCP client. Nothing here depends on how your runtime backgrounds work, because the long
 work runs in a detached job you poll.
@@ -45,7 +45,7 @@ written, QC can judge the result, and there's a cost cap. Offer a `job` when one
 | A short explainer on a topic (Shorts, Reels, a 16:9 explainer) from a brief | `concept-explainer-short` via `video_job.py` | job | this file | `examples/sky-blue-short` |
 | A post or short video for someone who has a kit (a small business, a coach, a product team) | `video_job.py` with `"kit"`: their photos as `file` scenes, `text` scenes in their colours | job | `kits/README.md` | |
 | A walkthrough, feature demo or release-notes video of an app whose source you can read | synthetic UI: `templates/ds-release-notes`, components `Stage`, `Cursor`, `cues` (`Terminal` for a shell, `TerminalSession` for a Claude Code, Codex or other agent CLI session) | session | `.claude/skills/synthetic-ui-demo/SKILL.md` | `examples/ds-release-649`, `examples/ds-free-schedule-demo` |
-| A how-to or tutorial about a tool or CLI, in chapters, with Shorts cut from it | `templates/howto` (mark-and-track opening and close, ledger, figure, bars, split, `TerminalSession` and `screen` scenes for a product's rebuilt UI, all on narration cues, `facts.json`, chapters from the timeline; several episodes can share one project) | session | `templates/howto/README.md`, `.claude/skills/video-design/SKILL.md` | `templates/howto` itself (Getting started 1) |
+| A how-to or tutorial about a tool or CLI, in chapters, with Shorts cut from it | `templates/howto` (mark-and-track opening and close, ledger, figure, bars, split, `watch` (a clip in step with its own sound), `TerminalSession` and `screen` scenes for a product's rebuilt UI, all on narration cues, `facts.json`, chapters from the timeline; several episodes can share one project) | session | `templates/howto/README.md`, `.claude/skills/video-design/SKILL.md` | `templates/howto` itself (Getting started 1) |
 | The same, but you can't read the source | Playwright recording into `product-demo` | session | `.claude/skills/playwright-recording/` | |
 | A marketing or product launch video | `templates/product-demo` | session | the template's README | `examples/digital-samba-skill-demo` |
 | A sprint or monthly review | `templates/sprint-review`, `templates/sprint-review-v2` | session | the template's README | `examples/hello-world` |
@@ -103,10 +103,12 @@ Every command below runs **from the toolkit root**. Find it, in this order:
 
 1. `$VIDEO_TOOLKIT_ROOT` if set (also honoured by the toolkit's own scripts);
 2. `$VIDEO_TOOLKIT_DIR` (an alias some runtimes set);
-3. a `claude-code-video-toolkit/` directory under your workspace or home.
+3. an `agent-video-toolkit/` directory under your workspace or home (`claude-code-video-toolkit/` on a clone made before the rename).
 
 ```bash
-cd "${VIDEO_TOOLKIT_ROOT:-${VIDEO_TOOLKIT_DIR:-$HOME/claude-code-video-toolkit}}"
+root="${VIDEO_TOOLKIT_ROOT:-${VIDEO_TOOLKIT_DIR:-$HOME/agent-video-toolkit}}"
+[ -d "$root" ] || root="$HOME/claude-code-video-toolkit"   # a clone from before the rename
+cd "$root"
 uv run tools/verify_setup.py --json     # prerequisites, keys and endpoints; [x] means ready
 ```
 
@@ -412,8 +414,8 @@ uv run tools/music_gen.py --prompt "lofi, warm keys, no vocals" --duration 45 --
 uv run tools/pick_music.py bg_*.mp3 --target 45 --under voice --pick bg.mp3 --json   # takes the best, says why
 ```
 
-Presets: corporate-bg, upbeat-tech, ambient, dramatic, tension, hopeful, cta, lofi. Default provider is the
-acemusic API (free key); `--cloud modal` is the self-hosted fallback. Prompting and lyrics: `.claude/skills/acestep/`.
+Presets: corporate-bg, upbeat-tech, ambient, dramatic, tension, hopeful, cta, lofi. It runs on your Modal
+`music_gen` app when its endpoint is in `.env` (MIT weights: commercial use free, you pay GPU time). Prompting and lyrics: `.claude/skills/acestep/`.
 
 `pick_music.py` measures and can't listen, and good takes often tie. With a person in the loop, render the video
 once without music and let them watch each take under it:
@@ -439,6 +441,7 @@ uv run tools/qc.py --project projects/my-video --layout         # Remotion: text
 uv run tools/contact_sheet.py out/video.mp4                      # one frame per scene, to look at before delivering
 uv run tools/captions.py projects/my-video/public/audio/scenes  # word captions aligned to the script .txt
 uv run tools/captions.py public/audio/scenes --srt --vtt        # also subtitle files, timed per scene audio
+uv run tools/captions.py --help                                 # --joined: exact word times when one narration file is sentence clips joined with a gap
 uv run tools/cutdown.py --input out/video.mp4 --platform shorts  # 16:9 -> 9:16, blur-fit
 uv run tools/cutdown.py --input talk.mp4 --platform shorts --mode track   # follow one face (uv sync --extra vision)
 uv run tools/highlights.py --video talk.mp4 --transcript words.json --seconds 45 --output reel.mp4 --save-plan edit.json

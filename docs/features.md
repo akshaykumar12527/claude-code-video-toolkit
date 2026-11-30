@@ -87,7 +87,7 @@ See `examples/` for finished projects you can learn from (newest first, scroll d
 | 2025-12-10 | [digital-samba-skill-demo](https://demos.digitalsamba.com/video/digital-samba-skill-demo.mp4) | Product demo showcasing Claude Code skill |
 | 2025-12-05 | [sprint-review-cho-oyu](https://demos.digitalsamba.com/sprint-review-cho-oyu.mp4) | iOS sprint review with demos |
 
-Videos other people have made with the toolkit are in [Show and tell](https://github.com/digitalsamba/claude-code-video-toolkit/discussions/categories/show-and-tell). Share yours there: a link, the template or tools you used, and what it cost.
+Videos other people have made with the toolkit are in [Show and tell](https://github.com/digitalsamba/agent-video-toolkit/discussions/categories/show-and-tell). Share yours there: a link, the template or tools you used, and what it cost.
 
 ### Scene Transitions
 
@@ -153,7 +153,7 @@ Audio, video, and image tools in `tools/`:
 # AI voiceover, ElevenLabs or self-hosted Qwen3-TTS (9 voices + cloning)
 uv run tools/voiceover.py --provider qwen3 --speaker Ryan --scene-dir public/audio/scenes --json
 
-# AI music (ACE-Step, free cloud API)
+# AI music (ACE-Step on your own Modal or RunPod endpoint)
 uv run tools/music_gen.py --preset corporate-bg --duration 120 --output music.mp3
 
 # AI image generation (FLUX.2) and editing (Qwen-Image)
@@ -181,7 +181,7 @@ uv run tools/qwen3_tts.py --text "Hello world" --tone warm --output hello.mp3
 # Generate background music (ElevenLabs)
 uv run tools/music.py --prompt "Upbeat corporate" --duration 120 --output music.mp3
 
-# Generate background music (ACE-Step, free cloud API, XL Turbo 4B model)
+# Generate background music (ACE-Step XL Turbo 4B on your Modal endpoint)
 uv run tools/music_gen.py --preset corporate-bg --duration 120 --output music.mp3
 uv run tools/music_gen.py --prompt "Dramatic cinematic" --duration 30 --bpm 90 --key "D Minor" --output reveal.mp3
 uv run tools/music_gen.py --prompt "Upbeat indie rock" --duration 60 --variations 4 --output intro.mp3
@@ -263,7 +263,7 @@ uv run tools/youtube_upload.py --video out/video.mp4 --title "My video" --privac
 | `flux2` | AI image generation & editing | ~$0.02 |
 | `image_edit` | AI image editing & style transfer | ~$0.03 |
 | `upscale` | AI image upscaling (2x/4x) | ~$0.01 |
-| `music_gen` | AI music generation (8 scene presets) | Free (acemusic) / ~$0.05 (self-hosted) |
+| `music_gen` | AI music generation (8 scene presets) | ~$0.01-0.03 a take on your own endpoint; MIT, commercial use free |
 | `soulx` | Talking head video from portrait + audio: holds identity over long takes | ~$0.0024/sec |
 | `sadtalker` | Talking head video, warp-based: fast, cheap drafts | ~$0.10 |
 | `ltx2` | AI video generation (text-to-video, image-to-video) | ~$0.23 |
@@ -279,7 +279,7 @@ See [docs/modal-setup.md](modal-setup.md) and [docs/runpod-setup.md](runpod-setu
 ## Project Structure
 
 ```
-claude-code-video-toolkit/
+agent-video-toolkit/
 ├── .claude/
 │   ├── skills/          # Domain knowledge for Claude
 │   └── commands/        # Slash commands (/video, /brand, etc.)

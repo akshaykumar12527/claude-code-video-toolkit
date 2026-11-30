@@ -99,7 +99,7 @@ say). `result` carries `size_bytes`, and a file still over the cap shows up in `
 | `scenes[].visual.prompt` / `caption` | `prompt` for `ltx` and `flux`. For `ideogram`, always a JSON `caption`: `presets --json` prints `ideogram_caption_template` to fill in (a plain `prompt` works but adds filler text to the card). Optional per-scene `speed`, `numFrames`, `negativePrompt` (LTX gets a text-and-logo-excluding default), `seed`. An `ltx` prompt that names no style gets a live-action footage suffix; a top-level `ltxStyle` replaces it (`""` disables). |
 | `voice` | An object merged over the template's voice block (`provider`, `speaker`, `tone`, `refAudio` + `refText` for a clone, `maxWpm`, `brand`, `voiceId`), or a preset name: `assets/voices/<name>.json` (a clone; the audio file beside it is gitignored, copy it) or a brand with a `voice.json`. `--voice <name>` on the CLI. |
 | `captions` | `{"enabled": true, "engine": "auto"}`. `auto` is Scribe when `ELEVENLABS_API_KEY` is set, else local whisper; neither available means the job renders without captions and says so. |
-| `music` | On by default (a subtle ambient bed from the free acemusic API, looped and ducked under the narration); `false`, a prompt string, or `{"enabled", "prompt", "provider"}`. Skipped with a log line when the key is missing. |
+| `music` | On by default (a subtle ambient bed, looped and ducked under the narration, about $0.03 on the host's own endpoint: Modal, then RunPod); `false`, a prompt string, or `{"enabled", "prompt", "provider"}` with `modal` or `runpod`. Skipped with a log line when the host has no music endpoint. |
 | `titleCard` | On by default: the title animates in over the first scene for 2.8 s (so frame 0, the Shorts cover, is never empty). `false` to skip, or `{"text", "seconds"}`. |
 | `ideogram.speed` | `TURBO` $0.03, `DEFAULT` $0.06, `QUALITY` $0.10 per image. |
 | `brand`, `palette` | A `brands/<name>` for voice and Ideogram colours; palette overrides for the placeholder cards and caption pills. |
@@ -301,11 +301,11 @@ Claude Desktop or Claude Code config:
 
 ```json
 {"mcpServers": {"video-toolkit": {"command": "uv",
-  "args": ["run", "--directory", "/path/to/claude-code-video-toolkit", "--extra", "mcp", "tools/video_mcp.py"]}}}
+  "args": ["run", "--directory", "/path/to/agent-video-toolkit", "--extra", "mcp", "tools/video_mcp.py"]}}}
 ```
 
 ```bash
-claude mcp add video-toolkit -- uv run --directory /path/to/claude-code-video-toolkit --extra mcp tools/video_mcp.py
+claude mcp add video-toolkit -- uv run --directory /path/to/agent-video-toolkit --extra mcp tools/video_mcp.py
 ```
 
 Any other client spawns that command and speaks MCP over stdin/stdout. Tools: `video_estimate`,
