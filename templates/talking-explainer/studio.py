@@ -12,6 +12,8 @@ review/status.json and the media folders and updates in place.
     uv run studio.py done frames M02 M10          # agent: these shots' frames are ready for review
     uv run studio.py fail clips M07 "reason"      # agent: show an error on the card
     uv run studio.py stage clips                  # agent: move the page to a stage
+    uv run studio.py done avatar-image            # agent: the avatar photo is checked (fail ... "reason" to refuse it)
+    uv run studio.py done avatar-frame hook cta   # agent: avatar frames ready for review (avatar-clip for the clips)
     uv run studio.py show                         # print status
 """
 import fcntl
@@ -30,8 +32,12 @@ HERE = Path.cwd()
 REVIEW = HERE / "review"
 STATUS = REVIEW / "status.json"
 QUEUE = REVIEW / "queue.jsonl"
-STAGES = ["script", "record", "scenes", "frames", "clips", "final", "publish"]
+STAGES = ["script", "record", "avatar", "scenes", "frames", "clips", "final", "publish"]  # avatar: audio-only takes
 PUBLISH = HERE / "publish"
+AVATAR = HERE / "avatar"
+AUDIO_EXT = {".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg", ".opus", ".caf", ".aiff", ".aif"}
+LAST_AVATAR_DIR = HERE.parent / ".avatar-last"  # the last avatar photo, offered again on the next audio-only video
+AVATAR_ITEMS = ("hook", "cta")
 SEEDANCE_PER_S = 0.052  # 720p, RunPod docs 2026-11
 POD_PER_HR, POD_S_PER_CLIP = 0.79, 80  # default card L40S (community, 2026-11 read); Wan 4-step 720p, estimate
 
@@ -113,13 +119,38 @@ def state() -> dict:
     script = (HERE / "script.md").read_text() if (HERE / "script.md").exists() else ""
     brief = (HERE / "brief.md").read_text() if (HERE / "brief.md").exists() else ""
     rec = next((f for f in sorted((HERE / "recording").glob("source.*"))), None) if (HERE / "recording").exists() else None
+    photo = avatar_photo()
+    last = next(iter(sorted(LAST_AVATAR_DIR.glob("avatar.*"))), None) if LAST_AVATAR_DIR.exists() else None
+    av = st.get("avatar", {})
+    avatar = {"phase": av.get("phase", "image"), "image": av.get("image", {}),
+              "photo": f"{photo.name}?v={mtime(photo)}" if photo else None, "last": bool(last),
+              "items": {k: {**av.get(k, {}), "frameV": mtime(AVATAR / f"{k}_start.png"), "clipV": mtime(AVATAR / f"{k}.mp4"),
+                            "line": avatar_line(k)} for k in AVATAR_ITEMS}}
     return {"title": sb.get("title", ""), "stage": st["stage"], "shots": shots, "final": st.get("final", {}),
             "script": {**st.get("script", {}), "text": script, "brief": brief,
                        "raw": (HERE / "raw.md").read_text() if (HERE / "raw.md").exists() else ""},
             "record": {**st.get("record", {}), "file": rec.name if rec else None,
+                       "kind": "audio" if rec and rec.suffix.lower() in AUDIO_EXT else ("video" if rec else None),
                        "mb": round(rec.stat().st_size / 1e6, 1) if rec else None},
+            "avatar": avatar,
             "clipEstimate": clip_cost, "out": out,
             "publish": {**st.get("publish", {}), "meta": meta, "thumbs": thumbs, "exports": exports}}
+
+
+def avatar_photo():
+    rd = HERE / "recording"
+    return next(iter(sorted(rd.glob("avatar.*"))), None) if rd.exists() else None
+
+
+def avatar_line(name: str) -> str:
+    """The script words the avatar speaks in that part (the hook, or the CTA)."""
+    txt = (HERE / "script.md").read_text() if (HERE / "script.md").exists() else ""
+    m = re.search(rf"\[{name}\]\s*(.*?)(?=\n\[|\Z)", txt, re.S | re.I)
+    return " ".join(m.group(1).split()) if m else ""
+
+
+def avatar_card(st: dict, name: str, kind: str) -> dict:
+    return st.setdefault("avatar", {}).setdefault(name, {}).setdefault(kind, {"status": "review", "note": "", "error": ""})
 
 
 def advance(st: dict, stage: str) -> None:
@@ -173,6 +204,37 @@ def act(body: dict) -> dict:
                 st["stage"] = "record"
         elif action in ("recording-uploaded", "recording-path"):
             st["record"] = {**st.get("record", {}), "status": "pending", "note": note, "error": ""}
+        elif action == "avatar-use-last":  # copy the last avatar photo into this project
+            import shutil
+            last = next(iter(sorted(LAST_AVATAR_DIR.glob("avatar.*"))), None)
+            if last:
+                (HERE / "recording").mkdir(exist_ok=True)
+                for old in (HERE / "recording").glob("avatar.*"):
+                    old.unlink()
+                shutil.copy(last, HERE / "recording" / last.name)
+                action, note = "avatar-image", "last avatar image"
+            st["avatar"] = {"phase": "image", "image": {"status": "pending", "note": note, "error": ""}}
+        elif action == "avatar-image":  # photo uploaded, or "use last avatar image"
+            st["avatar"] = {"phase": "image", "image": {"status": "pending", "note": note, "error": ""}}
+        elif action in ("avatar-regen", "avatar-approve") and sid in AVATAR_ITEMS:
+            av = st.setdefault("avatar", {})
+            kind = "frame" if av.get("phase") == "frames" else "clip"
+            card = avatar_card(st, sid, kind)
+            card.update({"note": note, "error": "", "status": "pending" if action == "avatar-regen" else "approved"})
+            if action == "avatar-approve" and all(avatar_card(st, k, kind)["status"] == "approved" for k in AVATAR_ITEMS):
+                if kind == "frame":  # both frames approved: the agent starts the pod and renders the clips
+                    av["phase"] = "clips"
+                    for k in AVATAR_ITEMS:
+                        avatar_card(st, k, "clip")["status"] = "pending"
+                    action = "avatar-clips"
+                else:  # both clips approved: on to the scenes; the agent terminates the avatar pod
+                    av["phase"] = "done"
+                    st["stage"] = "scenes"
+                    action = "avatar-approve-all"
+        elif action == "avatar-reject":  # "I'll record myself": back to the upload, the avatar work is dropped
+            st["avatar"] = {"phase": "rejected"}
+            st["record"] = {**st.get("record", {}), "status": "review", "note": "", "error": ""}
+            st["stage"] = "record"
         elif action == "final-note":
             st["final"] = {"status": "pending", "note": note}
         elif action == "final-approve":
@@ -216,6 +278,19 @@ def mark(stage: str, ids: list, status: str, error: str = "") -> None:
             for i in ids:
                 pend.pop(i, None)
             ids = []
+        elif stage == "avatar-image":  # studio.py done avatar-image  (photo checked, frames are being made)
+            av = st.setdefault("avatar", {})
+            av["image"] = {**av.get("image", {}), "status": "approved" if status == "review" and not error else "review",
+                           "error": error}
+            if not error:
+                av["phase"] = "frames"
+                for k in AVATAR_ITEMS:
+                    avatar_card(st, k, "frame")["status"] = "pending"
+            ids = []
+        elif stage in ("avatar-frame", "avatar-clip"):  # studio.py done avatar-frame hook cta
+            for i in ids:
+                avatar_card(st, i, stage.split("-")[1]).update({"status": status, "error": error})
+            ids = []
         elif stage == "brief":  # studio.py done brief
             st.setdefault("script", {}).update({"briefStatus": status, "error": error})
         elif stage in ("final", "publish", "script", "record"):
@@ -250,7 +325,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             return self._json(state())
         f = (HERE / path.lstrip("/")).resolve()
-        if not re.match(r"^/(frames|clips|out|publish|exports)/[\w.\-/]+$", path) or ".." in path or not f.is_file():
+        ok = re.match(r"^/(frames|clips|out|publish|exports|avatar)/[\w.\-/]+$", path) or re.match(r"^/recording/avatar\.\w+$", path)
+        if not ok or ".." in path or not f.is_file():
             return self._json({"error": "not found"}, 404)
         size = f.stat().st_size
         rng = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
@@ -281,20 +357,29 @@ class Handler(BaseHTTPRequestHandler):
                 left -= len(chunk)
 
     def do_POST(self):
-        if self.path == "/api/upload":  # the presenter's take, streamed straight to recording/source.<ext>
-            name = os.path.basename(self.headers.get("X-Filename", "take.mp4"))
-            ext = (Path(name).suffix or ".mp4").lower()
+        if self.path in ("/api/upload", "/api/upload-avatar"):  # the take (video or audio), or the avatar photo
+            is_photo = self.path == "/api/upload-avatar"
+            name = os.path.basename(self.headers.get("X-Filename", "avatar.png" if is_photo else "take.mp4"))
+            ext = (Path(name).suffix or (".png" if is_photo else ".mp4")).lower()
+            stem = "avatar" if is_photo else "source"
             (HERE / "recording").mkdir(exist_ok=True)
-            for old in (HERE / "recording").glob("source.*"):
+            for old in (HERE / "recording").glob(f"{stem}.*"):
                 old.unlink()
             left = int(self.headers.get("Content-Length", 0))
-            with open(HERE / "recording" / f"source{ext}", "wb") as f:
+            with open(HERE / "recording" / f"{stem}{ext}", "wb") as f:
                 while left > 0:
                     chunk = self.rfile.read(min(1 << 20, left))
                     if not chunk:
                         break
                     f.write(chunk)
                     left -= len(chunk)
+            if is_photo:  # keep a copy for the next audio-only video ("use last avatar image")
+                import shutil
+                LAST_AVATAR_DIR.mkdir(exist_ok=True)
+                for old in LAST_AVATAR_DIR.glob("avatar.*"):
+                    old.unlink()
+                shutil.copy(HERE / "recording" / f"avatar{ext}", LAST_AVATAR_DIR / f"avatar{ext}")
+                return self._json(act({"stage": "avatar", "action": "avatar-image", "note": name}))
             return self._json(act({"stage": "record", "action": "recording-uploaded", "note": name}))
         if self.path != "/api/action":
             return self._json({"error": "not found"}, 404)
@@ -331,8 +416,9 @@ figcaption{color:var(--dim);font-size:12px;text-align:center}
 <header><div class="bar"><h1 id="title">Studio</h1><span class="info" id="count"></span><button id="stageBtn"></button></div>
 <div class="steps" id="steps"></div></header><div id="ov"><div><span class="spin"></span><span id="ovt"></span></div></div><main><p class="info" id="help"></p><div id="list"></div></main>
 <script>
-const NAMES={script:"⓪ Script",record:"⓵ Recording",scenes:"① Scenes",frames:"② Frames",clips:"③ Clips",final:"④ Final",publish:"⑤ Publish"},
- ORDER=["script","record","scenes","frames","clips","final","publish"];
+const NAMES={script:"⓪ Script",record:"⓵ Recording",avatar:"⓵½ Avatar",scenes:"① Scenes",frames:"② Frames",clips:"③ Clips",final:"④ Final",publish:"⑤ Publish"},
+ ORDER=["script","record","avatar","scenes","frames","clips","final","publish"];
+const showStep=k=>k!=="avatar"||(S.record&&S.record.kind==="audio")||S.stage==="avatar";
 let lastStage=null;
 let S=null, view=null, notes={}, sig="";
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -353,7 +439,8 @@ function help(){return {scenes:"Read each scene. Fine? Press Approve. Not fine? 
  frames:"Each scene's start and end picture. The clip will move from the first to the second. Approve, or note and Regenerate.",
  clips:"Each scene's clip. Press play. Approve, or note and Regenerate.",final:"The finished videos. Leave a note for changes, or approve.",
  script:"Paste your raw inputs. Claude structures them into Hook, Main and CTA. Edit here, or leave a note and Regenerate. Approve when it's ready to shoot.",
- record:"Shoot the approved script in one 9:16 take, then upload it here. Claude checks it, transcribes it and writes the scenes.",
+ record:"Upload one 9:16 video of the approved script, or just the audio. With audio only, add a photo of yourself and Claude makes your hook and CTA with an avatar first, so you can decide before anything else is made.",
+ avatar:"Your avatar for the hook and CTA. First the two start pictures (free), then the clips on a GPU pod. Approve both, or say you'll record yourself instead.",
  publish:"Pick a thumbnail, check the title, caption, keywords and hashtags (edit them directly or leave a note), then Export."}[view]}
 function card(s){const st=s[view], pend=st.status==="pending", err=st.error;
  let m="";const v=`?v=${s.media.start}${s.media.end}${s.media.clip}`;
@@ -368,12 +455,13 @@ function card(s){const st=s[view], pend=st.status==="pending", err=st.error;
  <button class="ghost" onclick="act('${view}','${s.id}','regen')">↻ Regenerate</button><button ${ready?"":"disabled"} onclick="act('${view}','${s.id}','approve')">✅ Approve</button></div>`}</section>`}
 function render(){document.getElementById("title").textContent=S.title;
  const cur=ORDER.indexOf(S.stage);
- document.getElementById("steps").innerHTML=ORDER.map((k,i)=>`<span class="step ${k===view?"on":i<cur?"done":""}" onclick="view='${k}';sig='';render()">${NAMES[k]}</span>`).join("");
+ document.getElementById("steps").innerHTML=ORDER.map((k,i)=>showStep(k)?`<span class="step ${k===view?"on":i<cur?"done":""}" onclick="view='${k}';sig='';render()">${NAMES[k]}</span>`:"").join("");
  document.getElementById("help").textContent=help();
  const btn=document.getElementById("stageBtn");
  if(ORDER.indexOf(view)>cur){document.getElementById("list").innerHTML=`<p class="hold">This stage opens after ${NAMES[S.stage]} is approved.</p>`;btn.style.display="none";return}
  if(view==="script"){renderScript();btn.style.display="none";document.getElementById("count").textContent="";return}
  if(view==="record"){renderRecord();btn.style.display="none";document.getElementById("count").textContent="";return}
+ if(view==="avatar"){renderAvatar();btn.style.display="none";document.getElementById("count").textContent="";return}
  if(view==="final"){renderFinal();btn.style.display="none";document.getElementById("count").textContent="";return}
  if(view==="publish"){renderPublish();btn.style.display="none";document.getElementById("count").textContent="";return}
  if(ORDER.indexOf(view)>cur){document.getElementById("list").innerHTML=`<p class="hold">This stage opens after ${NAMES[S.stage]} is approved.</p>`;btn.style.display="none";return}
@@ -450,20 +538,51 @@ function renderScript(){const P=S.script||{},busy=P.status==="pending",has=(P.te
   <div class="row"><textarea data-k="script-note" placeholder="Note for Claude (shorter hook, simpler words, add an example…)" oninput="notes['script-note']=this.value">${esc(notes['script-note']||"")}</textarea>
   <button class="ghost" onclick="post({stage:'script',action:'script-regen',note:notes['script-note']||'',text:notes['script-text']??S.script.text});notes['script-note']='';delete notes['script-text']">↻ Regenerate</button>
   ${P.status==="approved"&&notes['script-text']===undefined?"":`<button onclick="post({stage:'script',action:'script-approve',text:notes['script-text']??S.script.text})">✅ ${P.status==="approved"?"Approve changes":"Approve script"}</button>`}</div>`}`:""}</div>`}
-function renderRecord(){const R=S.record||{},busy=R.status==="pending";
+function renderRecord(){const R=S.record||{},busy=R.status==="pending",A=S.avatar||{},audio=R.kind==="audio";
+ const img=A.image||{},imgBusy=img.status==="pending";
  document.getElementById("list").innerHTML=`<div class="card ${busy?"pending":R.status||""}">
-  ${busy?`<p><span class="spin"></span>Checking the take, transcribing it and writing the scenes…</p>`:""}${R.error?`<p class="err">${esc(R.error)}</p>`:""}
-  ${R.file?`<p>Uploaded: <b>${esc(R.file)}</b> (${R.mb} MB)</p>`:""}
-  <h3 style="margin:6px 0">Upload your take</h3><p class="info">One 9:16 video, the three parts in order, face in the upper middle of the frame.</p>
-  <div class="row"><input type="file" id="take" accept="video/*" ${busy?"disabled":""} style="flex:1;color:var(--ink)">
+  ${busy?`<p><span class="spin"></span>${audio?"Checking the audio, transcribing it and splitting it into hook, main and CTA…":"Checking the take, transcribing it and writing the scenes…"}</p>`:""}${R.error?`<p class="err">${esc(R.error)}</p>`:""}
+  ${R.file?`<p>Uploaded: <b>${esc(R.file)}</b> (${R.mb} MB) · ${audio?"🎙 audio only: your hook and CTA will use your avatar":"🎥 video"}</p>`:""}
+  <h3 style="margin:6px 0">Upload your take</h3><p class="info">One 9:16 video, the three parts in order, face in the upper middle of the frame. Or only the audio of the script: then add a photo of yourself below.</p>
+  <div class="row"><input type="file" id="take" accept="video/*,audio/*" ${busy?"disabled":""} style="flex:1;color:var(--ink)">
   <button ${busy?"disabled":""} onclick="upload()">⬆ Upload</button></div>
-  <div id="prog" class="info" style="margin-top:6px"></div>
+  <div id="prog" class="info" style="margin-top:6px"></div></div>
+  ${audio?`<div class="card ${imgBusy?"pending":img.error?"error":img.status||""}"><h3 style="margin:4px 0">Your avatar photo</h3>
+  <p class="info">A photo of you facing the camera, mouth closed, good light, face and shoulders in frame (a phone photo or a frame from an old video). Claude animates it into your hook and CTA.</p>
+  ${A.photo?`<div class="media"><figure><img src="/recording/${A.photo}"><figcaption>current photo</figcaption></figure></div>`:""}
+  ${imgBusy?`<p><span class="spin"></span>Checking the photo and making the avatar pictures…</p>`:""}${img.error?`<p class="err">${esc(img.error)}</p>`:""}
+  <div class="row"><input type="file" id="avatarFile" accept="image/*" ${imgBusy?"disabled":""} style="flex:1;color:var(--ink)">
+  <button ${imgBusy?"disabled":""} onclick="upload('avatarFile','/api/upload-avatar','prog2')">⬆ Upload photo</button>
+  ${A.last?`<button class="ghost" ${imgBusy?"disabled":""} onclick="post({stage:'avatar',action:'avatar-use-last'})">↺ Use last avatar image</button>`:""}</div>
+  <div id="prog2" class="info" style="margin-top:6px"></div>
+  ${A.phase&&A.phase!=="image"&&A.phase!=="rejected"?`<div class="row" style="margin-top:8px"><button onclick="view='avatar';sig='';render()">Go to ⓵½ Avatar →</button></div>`:""}</div>`:""}
+  <div class="card">
   <details style="margin-top:14px"><summary class="info" style="cursor:pointer">Read the approved script</summary>
   <pre style="white-space:pre-wrap;font:inherit;color:var(--ink)">${esc(S.script.text||"")}</pre></details></div>`}
-function upload(){const f=document.getElementById("take").files[0];if(!f)return;const x=new XMLHttpRequest();
- x.open("POST","/api/upload");x.setRequestHeader("X-Filename",f.name);
- x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("prog").textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%`};
- x.onload=()=>{document.getElementById("prog").textContent="Uploaded";poll(true)};x.send(f)}
+function upload(input="take",url="/api/upload",prog="prog"){const f=document.getElementById(input).files[0];if(!f)return;const x=new XMLHttpRequest();
+ x.open("POST",url);x.setRequestHeader("X-Filename",f.name);
+ x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById(prog).textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%`};
+ x.onload=()=>{document.getElementById(prog).textContent="Uploaded";poll(true)};x.send(f)}
+function renderAvatar(){const A=S.avatar||{},ph=A.phase||"image",kind=ph==="frames"?"frame":"clip";
+ if(ph==="image"||ph==="rejected"){document.getElementById("list").innerHTML=`<p class="hold">${ph==="rejected"?"You chose to record yourself: upload your video in ⓵ Recording.":"Upload your avatar photo in ⓵ Recording first."}</p>`;return}
+ const label={hook:"Hook · you on the bottom half",cta:"CTA · you full screen"};
+ const cards=["hook","cta"].map(k=>{const it=A.items[k]||{},c=it[kind]||{},pend=c.status==="pending",err=c.error;
+  const v=`?v=${it.frameV}${it.clipV}`;
+  const media=kind==="frame"?(it.frameV?`<figure><img src="/avatar/${k}_start.png${v}"><figcaption>start picture</figcaption></figure>`:"")
+   :(it.clipV?`<figure><video src="/avatar/${k}.mp4${v}" controls playsinline preload="metadata"></video><figcaption>avatar clip</figcaption></figure>`:"")
+    +(it.frameV?`<figure><img src="/avatar/${k}_start.png${v}"><figcaption>start picture</figcaption></figure>`:"");
+  const ready=kind==="frame"?it.frameV:it.clipV;
+  const badge=pend?`<span class="badge b-pending"><span class="spin"></span>${c.note?"regenerating":"generating"}</span>`:err?`<span class="badge b-error">error</span>`:c.status==="approved"?`<span class="badge b-approved">approved</span>`:"";
+  return `<section class="card ${pend?"pending":err?"error":c.status||""}"><div class="meta"><span class="id">${label[k]}</span>${badge}</div>
+   <p class="say">“${esc(it.line)}”</p><div class="media">${media}</div>${err?`<p class="err">${esc(err)}</p>`:""}
+   ${pend?"":`<div class="row"><textarea data-k="av-${k}" placeholder="What should change? (optional)" oninput="notes['av-${k}']=this.value">${esc(notes['av-'+k]??"")}</textarea>
+   <button class="ghost" onclick="post({stage:'avatar',id:'${k}',action:'avatar-regen',note:notes['av-${k}']||''});notes['av-${k}']=''">↻ Regenerate</button>
+   <button ${ready?"":"disabled"} onclick="post({stage:'avatar',id:'${k}',action:'avatar-approve',note:notes['av-${k}']||''})">✅ Approve</button></div>`}</section>`}).join("");
+ const head=ph==="frames"?`<p class="info">Step 1 of 2 · the start pictures (free). When both are approved, Claude starts a GPU pod and animates them on your audio (about 25 min, ≈ $0.45).</p>`
+  :ph==="clips"?`<p class="info">Step 2 of 2 · your avatar speaking your hook and CTA. Approve both to go on to the scenes.</p>`
+  :`<p class="info">✅ Avatar approved. It goes into the hook and CTA of the final video.</p>`;
+ document.getElementById("list").innerHTML=head+cards+(ph==="done"?"":`<div class="card"><div class="row" style="align-items:center"><span class="info" style="flex:1">Not happy with the avatar? Record the script on camera instead: the avatar is dropped and the video path takes over.</span>
+  <button class="ghost" onclick="post({stage:'avatar',action:'avatar-reject'})">🎥 I'll record myself</button></div></div>`)}
 poll(true);setInterval(()=>{const a=document.activeElement;if(!a||(a.tagName!=="TEXTAREA"&&a.tagName!=="INPUT"))poll()},2000);
 </script></body></html>"""
 

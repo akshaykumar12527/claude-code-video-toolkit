@@ -77,7 +77,11 @@ class Comfy:
         pid = r.json()["prompt_id"]
         t0 = time.time()
         while time.time() - t0 < timeout:
-            h = self.s.get(f"{self.url}/history/{pid}", timeout=30).json()
+            try:
+                h = self.s.get(f"{self.url}/history/{pid}", timeout=30).json()
+            except (requests.ConnectionError, requests.Timeout, ValueError):  # the pod proxy drops a poll now and then
+                time.sleep(5)
+                continue
             if pid in h:
                 st = h[pid].get("status", {})
                 if st.get("status_str") == "error":

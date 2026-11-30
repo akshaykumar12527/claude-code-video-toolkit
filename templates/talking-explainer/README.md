@@ -20,6 +20,7 @@ that costs money runs until the presenter has approved what it will make.
 |---|------|-----|------|------|
 | 1 | Presenter picks the topic; agent drafts the script (`[Hook]`, `[Main]`, `[CTA]`, Roman Hinglish) → presenter edits and **approves** → `script.md` | agent drafts, presenter decides | | free |
 | 2 | Presenter shoots the approved script (one 9:16 take) and shares the file → `recording/source.mp4` | presenter | | |
+| 2½ | Audio only instead: presenter uploads the audio and a photo; the agent makes the avatar hook and CTA first (**gate: approve the avatar, or record yourself**) | presenter, agent | `avatar.py`, avatar pod | ≈ $0.45 |
 | 3 | Transcribe, split into hook / main / CTA | agent | whisper `turbo`, local | free |
 | 4 | **Scene list**: one line per shot (time, the words, what we see at the start, what changes by the end, the motion) | agent, or the presenter writes any scene | `storyboard.json` | free |
 | 5 | **Gate 1: approve the scenes** in the studio (✅ or a note + Regenerate per scene) | presenter | `studio.py` | |
@@ -74,12 +75,58 @@ before that approval.
 After approving the script, the page opens ⓵ Recording. The presenter shoots it and uploads the take
 there (it streams to `recording/source.<ext>`). The agent checks it before anything else: 9:16, has audio,
 length, the face position for the hook crop, and the audio level.
+An audio-only upload takes the avatar path instead ("Audio only: the avatar" below).
 
 - Frame the face in the upper-middle of the picture: the hook crops the presenter to the bottom half
   from `faceCropY` (150 px down in a 1080x1920 take).
 - One take, the three sections in order. The split is found from the script, so no clapper is needed.
 - A lav mic recorded at -31 LUFS on the first video. `qc.py --fix` brings it to the -14 target, but a
   little more gain at the source gives cleaner sound.
+
+## Audio only: the avatar (⓵½ Avatar)
+
+The presenter can upload only the audio of the script instead of a video (any of m4a, mp3, wav, aac, flac,
+ogg, opus). Then they also upload a photo of themselves on the same page (or press **Use last avatar image**:
+the last photo is kept in `projects/.avatar-last/`), and the hook and the CTA are spoken by an avatar made
+from that photo. The avatar comes **before the scenes**, so the presenter sees it before anything else is made
+and can press **I'll record myself** to go back and upload a video instead.
+
+1. **Upload** (`recording-uploaded`, an audio file): check the level and length, transcribe, split, write
+   `storyboard.json` as for a video, then `studio.py stage avatar` and `studio.py done record`.
+2. **Photo** (`avatar-image`): look at `recording/avatar.*` and run `avatar.py check`, which measures size,
+   sharpness and light and cuts `avatar/hook.wav` and `avatar/cta.wav` from the parts. Refuse a photo with the
+   face small, cut off or covered, or the mouth wide open: `studio.py fail avatar-image "reason"`. Otherwise
+   write `avatar/avatar.json` (the hook prompt names the topic's prop in his hand; the CTA one keeps his hands
+   empty), `studio.py done avatar-image`, then `avatar.py frames` and `studio.py done avatar-frame hook cta`.
+   Look at both pictures first: same face as the photo, mouth closed, the prop in focus.
+3. **Frames approved** (`avatar-clips`): start the **avatar pod** (README "Pod", same card choice), copy
+   `pod_setup.sh` and run `sh pod_setup.sh avatar` (avatar models only, ~17 GB, the RIFE and SeedVR2 nodes,
+   LatentSync and its worker, then a ComfyUI restart). `avatar.py pod-check` must show nothing missing and the
+   worker running. Then `avatar.py clips` (hook, then CTA) and `studio.py done avatar-clip hook cta`.
+4. **Both clips approved** (`avatar-approve-all`): terminate the pod and read it back; the page moves to
+   ① Scenes. **Regenerate** on a clip reruns `avatar.py clips <name>` (pod still up); on a frame, edit
+   `avatar.json` from the note and rerun `avatar.py frames <name>`.
+5. **I'll record myself** (`avatar-reject`): terminate the pod if one is up; the page is back on ⓵ Recording.
+   Leave `avatar/` in place; a video upload simply takes the video path.
+
+`build.py` sees an audio recording and puts `avatar/hook.mp4` on the hook's bottom half (crop from
+`avatarCropY`, default 540 px: the avatar pictures sit lower than a phone take) and `avatar/cta.mp4` full screen for the CTA, under the uploaded audio.
+
+**The clip pipeline** (`avatar.py clips`, one part at a time; settings from the 2026-11-29 test on the mouse
+video, `projects/how-mouse-works/work/avatar_test/`):
+
+| Step | What | Why |
+|---|---|---|
+| Wan 2.2-S2V 14B, fp8, 4-step lightx2v LoRA, 720x1280, 16 fps | animates the start picture on the part's audio | the full-quality setting (bf16, 20 steps) lip-synced better but dropped the prop from his hand, and took 24 min |
+| RIFE 4.9, 16 to 32 fps | smooth motion | ffmpeg's interpolation smears hands |
+| LatentSync 1.6 (worker on the pod, outside ComfyUI) | redraws the mouth from the audio | Whisper-based, so Hinglish syncs; the presenter's pick over plain S2V. Outputs 25 fps |
+| SeedVR2 3B, to 1080x1920 | restores skin, beard and cloth detail | temporally stable, unlike Real-ESRGAN per frame |
+
+No colour grade: the test grade (brightness, sharpen, grain) made it worse, and there is no camera footage to
+match. Known limits: the hands mostly keep the start picture's pose; the mouth is slightly softer than the
+rest of the face; a start picture with the mouth open or the prop blurred carries into every frame.
+About 15 min of GPU for ~12 s of avatar plus ~7 min of setup: ≈ $0.45 on an L40S. LatentSync needs the GPU
+memory ComfyUI holds, so `avatar.py` frees it (`POST /free`) before each mouth pass.
 
 ## Transcript and captions
 
@@ -245,7 +292,8 @@ face. The older PIL covers (a frame with a text band) still work without `engine
 
 ```
 script.md           the script, with [Hook] [Main] [CTA]
-recording/          the take
+recording/          the take (source.*), and in audio mode the presenter's photo (avatar.*)
+avatar/             audio mode: avatar.json (start-picture prompts), hook/cta .wav, _start.png, .mp4, timings.json
 work/transcript.json  whisper word timings
 storyboard.json     parts, style, shots
 frames/  clips/     generated images and clips
@@ -253,7 +301,7 @@ storyboard.html     gate 2 page;  compare.html when models are compared
 out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound),
                     recording.mp4 (the take, voice cleaned, -14 LUFS; reused until the take changes)
 publish/            meta.json, thumbs.json, thumb_*.png
-config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, captions
+config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, avatarCropY, captions
 gpu_bench.json      (template) measured seconds per clip by card, written by clips.py
 review/pod.json     the running pod's id and ComfyUI URL (written by the agent, removed when it ends)
 ```
