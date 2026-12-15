@@ -28,12 +28,27 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path.cwd()
 PUB = HERE / "publish"
 W, H = 1080, 1920
-ACCENT, INK, BAND = (6, 182, 212), (255, 255, 255), (11, 18, 32)
+ACCENT, INK, BAND = (255, 90, 31), (243, 240, 232), (20, 20, 20)
 FONTS = ["/System/Library/Fonts/Supplemental/Arial Black.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 
 
+# Brand font (Archivo, variable: weight then width), from brands/akshay-tech-core/assets/fonts; Arial if missing.
+BRAND_FONT = Path(__file__).resolve().parents[2] / "brands" / "akshay-tech-core" / "assets" / "fonts" / "Archivo[wdth,wght].ttf"
+
+
+def brand_font(size: int, weight: int, width: int):
+    if BRAND_FONT.exists():
+        f = ImageFont.truetype(str(BRAND_FONT), size)
+        f.set_variation_by_axes([weight, width])
+        return f
+    return None
+
+
 def font(size):
+    b = brand_font(size, 900, 62)  # thumbnail titles: Black, condensed
+    if b:
+        return b
     for f in FONTS:
         if Path(f).exists():
             return ImageFont.truetype(f, size)
@@ -127,8 +142,13 @@ def export() -> None:
     dest.mkdir(parents=True)
     thumb = dest / "thumbnail.png"
     shutil.copy(PUB / choice, thumb)
-    # the final video with the thumbnail embedded as its cover image
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(HERE / "out" / "final.mp4"), "-i", str(thumb),
+    # the final video with the thumbnail embedded as its cover image: with sound effects and at -14 LUFS when
+    # those were made (config.json "exportFinal" names another out/*.mp4 to override)
+    cfg = json.loads((HERE / "config.json").read_text()) if (HERE / "config.json").exists() else {}
+    final = next(HERE / "out" / f"{n}.mp4" for n in (cfg.get("exportFinal"), "final.sfx.loudnorm", "final.loudnorm", "final")
+                 if n and (HERE / "out" / f"{n}.mp4").exists())
+    print("export:", final.name)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(final), "-i", str(thumb),
                     "-map", "0", "-map", "1", "-c", "copy", "-c:v:1", "png", "-disposition:v:1", "attached_pic",
                     str(dest / f"{HERE.name}.mp4")], check=True)
     for part in ("hook", "main", "recording"):

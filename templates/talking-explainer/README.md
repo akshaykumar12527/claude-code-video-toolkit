@@ -7,7 +7,9 @@ hook.mp4    the generated hook clips only (no presenter, no sound), for the pres
             final.mp4 has the split-screen hook (clip on top, presenter below)
 main.mp4    the main scene clips only, assembled in order (no voice, no CTA), for the presenter's own edit
 recording.mp4  the presenter's take as recorded, voice cleaned and at -14 LUFS
-final.mp4   the finished video: split-screen hook, main clips under the voice, CTA on camera (-14 LUFS)
+final.mp4   the finished video: split-screen hook, main clips under the voice, CTA on camera, then the brand
+            end card (ident and "Follow for more", 2 dB under the CTA) (-14 LUFS)
+endcard.mp4 the end card alone, for the presenter's own edit
 ```
 
 Every visual is an image-to-video clip that moves from a start frame to an end frame, timed to the line
@@ -73,9 +75,46 @@ before that approval.
 ## Step 2: shooting
 
 After approving the script, the page opens ⓵ Recording. The presenter shoots it and uploads the take
-there (it streams to `recording/source.<ext>`). The agent checks it before anything else: 9:16, has audio,
-length, the face position for the hook crop, and the audio level.
-An audio-only upload takes the avatar path instead ("Audio only: the avatar" below).
+there: one file or several pieces, in one go or a few at a time. Each upload lands in
+`recording/parts/` and opens in the page's editor, which works like a phone edit app: play the whole
+timeline, split at the playhead, trim a piece's start or end, delete, duplicate, reorder, speed
+(a bar from 0.5x to 3x), volume or mute, mirror, undo. The timeline is saved in `review/edit.json`.
+Stopping the playhead on a cut (it snaps) offers **Join**: two halves of a split become one piece again;
+any other two pieces become one joined piece (the same `g` in `edit.json`) that is selected, moved, sped
+up and deleted as one, with every cut inside it kept, so nothing deleted comes back. On a cut inside a
+joined piece the button is **Unjoin**.
+**⏸ Pauses** finds the silences in every upload (ffmpeg `silencedetect`, 0.4 s or longer, 22 dB under the
+take's speech level; measured once a file and kept in `edit.json`) and splits each one inside a piece out as
+its own piece, marked in orange (`"pause": true`), with 0.1 s of quiet left on the speech side so no word is
+clipped. Nothing is deleted: tap one to watch it, then **Delete pause** or **Keep pause**, or **Delete N
+pauses** with nothing selected; undo brings them back. On the noise video's takes speech sat near -28 dB and
+pauses near -63 dB.
+**✨ Auto** merges the timeline (if the preview is stale) and measures it: loudness and true peak of the
+sound, and brightness, contrast and colour of the presenter's face (the middle of the frame, one frame a
+second; a white wall would fool a whole-frame average). It then makes `recording/preview_enhanced.mp4`:
+the voice chain of `build.py`, plain gain to -14 LUFS with a limiter under -2 dBFS (not loudnorm: a quiet take needs so much gain
+that it falls back to its dynamic mode and flattens the speech), and an `eq` only
+for a value out of range (face brightness 41 to 67 %, spread 110 to 200, colour 26 to 45), plus light
+sharpening. **Original** and **Enhanced** switch at the same moment while it plays, under a report of what
+was measured and changed. With **Use the enhancement in my take** on, **Use as my take** applies it at full
+quality and writes `recording/source.enhanced.json`, so `build.py` doesn't clean the voice twice. On the
+first real take: -27.7 to -14.0 LUFS, the face already well exposed (sharpening only), 21 s for 1:37.
+The live preview plays the pieces through two stacked players, the next one already running under the
+shown one, so a cut doesn't stall.
+**Merge & play** joins the whole timeline into `recording/preview.mp4` (540x960, a few seconds for a
+minute and a half) and plays it in one go, to hear the take as it will be before using it.
+**Use this as my take** joins it at full size with ffmpeg in the studio itself (no agent, nothing paid) into
+`recording/source.mp4` (`source.m4a` for audio only; one untouched piece is copied as it is), then
+queues `recording-uploaded` with a note such as `edited take: 3 pieces, 58.2 s`. Both joins are hard
+cuts in the picture with the sound blended: each piece's sound runs 80 ms past its cut and crossfades
+(equal power) into the next, and each piece is a whole number of frames with its sound cut to match, so
+the lips stay in sync however many cuts there are. A take uploaded before
+the editor existed can be opened in it with **Edit this take**.
+
+The agent checks the take before anything else: 9:16, has audio, length, the face position for the hook
+crop, and the audio level. An audio-only take goes the avatar path instead ("Audio only: the avatar" below).
+Pieces of different sizes are fitted to the first video piece's size with black bars; mixing video and
+audio-only pieces is refused.
 
 - Frame the face in the upper-middle of the picture: the hook crops the presenter to the bottom half
   from `faceCropY` (150 px down in a 1080x1920 take).
@@ -140,6 +179,11 @@ leaves the video clean. `config.json` `"captions": {"enabled": true}` turns them
 - Shot boundaries sit on whisper segment edges and are contiguous, so no line is left without a picture.
 
 ## Step 3 onward: the studio (all gates on one page)
+
+**On a phone:** `uv run studio.py serve --lan` also listens on the Wi-Fi and prints the address to open
+(e.g. http://192.168.1.7:8765/). The page is laid out for phones under 700 px: the stage tabs scroll sideways,
+a clip card shows the clip full width with its start and end frames under it, and the editor's tools wrap onto
+two lines. There is no login, so anyone on that Wi-Fi can use the page: only on a home network.
 
 `uv run studio.py serve` opens http://127.0.0.1:8765, one page with four stages:
 ① Scenes → ② Frames → ③ Clips → ④ Final. Each card shows the time, the line and one plain sentence of
@@ -280,6 +324,18 @@ Fallback: `"clipEngine": "seedance"` uses Seedance 1.5 Pro I2V on a RunPod Publi
 from its start frame to its end frame. RunPod marks it deprecated (Seedance 2.5 replaces it at about 7x
 the price). Managed Wan endpoints take a start image only, which is why Wan runs on the pod.
 
+## Sound effects (optional, after ④ Final is built)
+
+`sfx_mix.py` lays effects under the narration: `out/final.mp4` + `sfx.json` (cues `{name, file, at, vol, dur, skip,
+fade_in, fade_out, note}`, times in the final) -> `out/final.sfx.mp4`, limited at -2 dBFS so a final at -14 LUFS stays at the standard as mixed; copy it to
+`final.sfx.loudnorm.mp4` (avoid `qc.py --fix` when the level is already right: for a small peak trim loudnorm
+switches to its dynamic mode and flattens the speech), which ④ Final shows beside the version without effects and the export prefers
+(`config.json "exportFinal"` names another). Sounds: `tools/sfx_search.py` (Freesound CC0 first: no credit needed),
+`tools/sfx.py` (ElevenLabs) for what isn't there, or a tone made with ffmpeg. Place hits with `tools/sync_check.py`
+and then look at the frames: on the first video it put an arrow clash 3 s late, on the growing flash instead of the
+meeting. Measure each effect alone against the voice at its moment: 13 to 21 dB under the voice read well; a swoosh
+35 dB under was inaudible, a click 7 dB under poked through the words.
+
 ## Covers (⑤ Publish)
 
 Three covers, each drawn whole by ChatGPT images (`"engine": "codex"` in `publish/thumbs.json`, see
@@ -292,16 +348,17 @@ face. The older PIL covers (a frame with a text band) still work without `engine
 
 ```
 script.md           the script, with [Hook] [Main] [CTA]
-recording/          the take (source.*), and in audio mode the presenter's photo (avatar.*)
+recording/          the take (source.*, rendered by the editor from parts/), and in audio mode the presenter's photo (avatar.*)
 avatar/             audio mode: avatar.json (start-picture prompts), hook/cta .wav, _start.png, .mp4, timings.json
 work/transcript.json  whisper word timings
 storyboard.json     parts, style, shots
 frames/  clips/     generated images and clips
 storyboard.html     gate 2 page;  compare.html when models are compared
-out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound),
+out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound), endcard.mp4,
                     recording.mp4 (the take, voice cleaned, -14 LUFS; reused until the take changes)
 publish/            meta.json, thumbs.json, thumb_*.png
-config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, avatarCropY, captions
+config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, avatarCropY, captions,
+                    endcard (true; false leaves the end card off)
 gpu_bench.json      (template) measured seconds per clip by card, written by clips.py
 review/pod.json     the running pod's id and ComfyUI URL (written by the agent, removed when it ends)
 ```
