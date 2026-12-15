@@ -1,0 +1,47 @@
+/* Hallmark · shape: proof sheet, four renders of one idea then the same at avatar size · genre: editorial · theme: custom · job: try · idea: "one idea, the key A on a tech globe, shown in four finishes and judged at the size people see it" · vibe: "proof sheet, honest verdicts, one recommendation"
+ * paper: oklch(95.6% 0.011 85) · accent: oklch(67% 0.21 38) · display: Archivo at 62% width · body: Archivo · hero: the headline over the four renders · nav: wordmark and anchors · footer: the decision · imagery: the four generated renders · signature: the same mark shrunk to 24 px beside its full render
+ * axes: light/display-condensed/warm · posture: proof sheet · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V3 · weakest: V, shares the brand pages' system on purpose */
+/* waive 79: the hero is a statement; the four renders start right under it */
+@import url("./tokens.css");
+@import url("./base.css");
+:root { --container: 1200px; }
+.display { font-family: var(--font-display); font-weight: 900; font-stretch: 62%; line-height: 0.9; letter-spacing: var(--tracking-display); }
+h1.display { font-size: clamp(3rem, 6vw + 1rem, 7rem); }
+h2.display { font-size: var(--text-section); }
+.lead { font-size: var(--text-lead); line-height: 1.45; color: var(--color-muted); max-width: 54ch; }
+.ink .lead { color: var(--color-on-ink-muted); }
+.nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-md); padding-block: var(--space-md); }
+.nav__mark { font-family: var(--font-display); font-weight: 900; font-stretch: 62%; font-size: var(--text-xl); text-decoration: none; }
+.nav ul { display: flex; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; }
+.nav a.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-sm); font-weight: 700; font-size: var(--text-sm); text-decoration: none; border-radius: var(--radius-card); transition: background-color var(--dur-short) var(--ease-out); }
+.nav a.link:hover { background: var(--color-paper-3); }
+.nav a.link:active { background: var(--color-rule); }
+.hero { padding-block: var(--space-2xl) 0; display: grid; gap: var(--space-lg); }
+.band { padding-block: var(--section-gap); }
+.ink { background: var(--color-ink); color: var(--color-paper); }
+.head { display: grid; gap: var(--space-md); margin-bottom: var(--space-xl); max-width: 50rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl) var(--space-xl); }
+.v { display: grid; gap: var(--space-md); align-content: start; }
+.v__img { width: 100%; height: auto; border-radius: var(--radius-card); }
+.v__t { font-family: var(--font-display); font-weight: 900; font-stretch: 62%; font-size: var(--text-2xl); line-height: 1; }
+.v__d { display: grid; gap: var(--space-sm); margin: 0; }
+.v__d div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-md); padding-top: var(--space-xs); border-top: 1px solid var(--color-rule); }
+.v__d dt { font-weight: 700; font-size: var(--text-sm); }
+.v__d dd { margin: 0; color: var(--color-muted); }
+.sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl); margin: 0; padding: 0; list-style: none; }
+.sizes li { display: grid; gap: var(--space-md); }
+.v__n { font-weight: 700; }
+.row { display: flex; align-items: end; gap: var(--space-md); }
+.av { border-radius: 50%; object-fit: cover; flex: none; }
+.pick { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.pick__img { width: 100%; height: auto; border-radius: 50%; }
+@media (max-width: 60rem) { .pick { grid-template-columns: minmax(0, 1fr); } }
+.rec { display: grid; gap: var(--space-lg); max-width: 50rem; }
+.rec ol { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-sm); font-size: var(--text-lead); line-height: 1.45; }
+.skip { position: absolute; left: var(--space-md); top: calc(-1 * var(--space-3xl)); z-index: var(--z-toast); padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-paper); }
+.skip:focus-visible { top: var(--space-md); }
+@media (prefers-reduced-motion: reduce) { .nav a.link { transition: none; } }
+@media (max-width: 40rem) { .sizes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) { .grid { grid-template-columns: minmax(0, 1fr); } .sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .sizes { grid-template-columns: minmax(0, 1fr); } }

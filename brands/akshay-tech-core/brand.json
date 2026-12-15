@@ -1,0 +1,134 @@
+{
+  "name": "Akshay Tech Core",
+  "description": "Making computer science interesting: simple explainers for CS, AI, cybersecurity and everyday technology",
+  "version": "2.0.0",
+  "colors": {
+    "primary": "#FF5A1F",
+    "primaryLight": "#FF8A5C",
+    "primaryDark": "#D9420F",
+    "support": "#22D3EE",
+    "supportDark": "#0891B2",
+    "textDark": "#141414",
+    "textMedium": "#3A3936",
+    "textLight": "#A8A39A",
+    "textOnDark": "#F3F0E8",
+    "textOnDarkMuted": "#A8A39A",
+    "bgLight": "#F3F0E8",
+    "bgDark": "#141414",
+    "bgPanel": "#232220",
+    "bgOverlay": "rgba(20, 20, 20, 0.92)",
+    "divider": "#2E2D2A",
+    "shadow": "rgba(0, 0, 0, 0.18)"
+  },
+  "fonts": {
+    "primary": "Archivo, system-ui, sans-serif",
+    "display": "Archivo, system-ui, sans-serif",
+    "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+    "googleFonts": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@500;700&display=swap",
+    "roles": {
+      "titles": {
+        "family": "Archivo",
+        "weight": 900,
+        "width": "62%",
+        "note": "Thumbnail titles and big on-screen words, condensed Black"
+      },
+      "captions": {
+        "family": "Archivo",
+        "weight": 800,
+        "width": "100%",
+        "note": "Reel and video captions, normal width ExtraBold"
+      },
+      "labels": {
+        "family": "Archivo",
+        "weight": 600,
+        "width": "100%",
+        "note": "Diagram labels, lower thirds, small text"
+      },
+      "code": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "note": "Code and terminal lines only"
+      }
+    },
+    "note": "Chosen 2026-12-15. One family for everything except code. English and Hinglish in Roman script only; no Devanagari on screen. Keep thumbnails clean and flat (no outlines or glows) to stay distinct from ezExplains' Impact-style thumbnails.",
+    "files": {
+      "archivo": "assets/fonts/Archivo[wdth,wght].ttf",
+      "archivoItalic": "assets/fonts/Archivo-Italic[wdth,wght].ttf",
+      "mono": "assets/fonts/JetBrainsMono[wght].ttf",
+      "license": "SIL Open Font License 1.1 (assets/fonts/*-OFL.txt), from github.com/google/fonts"
+    }
+  },
+  "spacing": {
+    "xs": 8,
+    "sm": 16,
+    "md": 24,
+    "lg": 48,
+    "xl": 80,
+    "xxl": 120
+  },
+  "borderRadius": {
+    "sm": 6,
+    "md": 10,
+    "lg": 16
+  },
+  "typography": {
+    "h1": {
+      "size": 88,
+      "weight": 900
+    },
+    "h2": {
+      "size": 72,
+      "weight": 900
+    },
+    "h3": {
+      "size": 48,
+      "weight": 800
+    },
+    "body": {
+      "size": 44,
+      "weight": 600
+    },
+    "label": {
+      "size": 34,
+      "weight": 600
+    }
+  },
+  "assets": {
+    "logo": "assets/logo.png",
+    "logoLight": "assets/logo-light.png",
+    "avatar": "assets/avatar-800.png",
+    "watermark": "assets/watermark-150.png",
+    "logoEmblem": "assets/logo-emblem.png",
+    "lockup": "assets/lockup-horizontal-dark.png",
+    "lockupLight": "assets/lockup-horizontal-light.png",
+    "lockupStacked": "assets/lockup-stacked-dark.png",
+    "lockupStackedLight": "assets/lockup-stacked-light.png",
+    "wordmark": "assets/wordmark-dark.png",
+    "wordmarkLight": "assets/wordmark-light.png",
+    "lockupSmall": "assets/lockup-small-dark.png",
+    "youtubeBanner": "assets/youtube-banner.png",
+    "instagramHighlights": "assets/instagram-highlights/",
+    "endcardReel": "assets/endcard/reel-follow-9x16.mp4",
+    "endcardYoutube": "assets/endcard/youtube-end-16x9.mp4"
+  },
+  "palette_note": "Chosen 2026-12-15: orange, black and cyan (palette 2). Orange is the brand and the emotion: the logo, the key word in a title, the spoken word in captions. Cyan only marks what is being explained: arrows, wires, data and highlights in diagrams. Never use cyan for titles or captions, and never put orange and cyan side by side as equals. Ground is black, text warm white.",
+  "wordmark_note": "Chosen 2026-12-15: lockup A, AKSHAY over TECH CORE in Archivo Black condensed, emblem on the left (or on top for square). Sentence case 'Akshay Tech Core' in ExtraBold only at small sizes. Replaces the AI-drawn logo-name.png and logo-wide.png.",
+  "reel_graphics": {
+    "captions": "Style A: dark pill rgba(20,20,20,0.82), Archivo 800, text #F3F0E8, spoken word #FF5A1F, 3-4 words a line, radius 0.32 x size",
+    "lowerThird": "Dark card, orange left edge, emblem, AKSHAY in Archivo 900 at 62% width, 'Tech explained in Hinglish' in muted",
+    "diagramCard": "Dark card in the top half; boxes outlined muted, the active path and box in cyan #22D3EE; code in JetBrains Mono",
+    "termCallout": "Dark card; term in orange Archivo 900 condensed, meaning in Archivo 800, detail in muted",
+    "safeZones": "1080x1920: keep clear of top 250px, bottom 480px, right 190px from y 820 down (Instagram Reels and YouTube Shorts)",
+    "examples": "reel/make_reel_graphics.py"
+  },
+  "ident": {
+    "default": "roll-lock",
+    "note": "Globe rolls in, key-A into the keyhole, turns, grows into the A, logo lands on a two-note chime (E5, B5). Full 3.3 s for YouTube long videos after the hook; short 1.4 s at the end of reels and Shorts. Files and frames in ident/ident.json; generator ident/make_idents.py.",
+    "signatureSound": "two-note chime E5 then B5 over a low boom"
+  },
+  "endcard": {
+    "reel": "Short roll-lock ident, then FOLLOW (orange) / FOR MORE, 3.4 s, English only. Append to every reel.",
+    "youtube": "20 s: short ident then 'Watch this next' + 'Subscribe for more'. In YouTube Studio > End screen, place two video elements at x1060 y140 and y590 (720x405) and subscribe at x140 y700 (d250); see assets/endcard/youtube-end-guides.png.",
+    "nextVideoTease": "Optional per-video variant in endcard/make_endcards.py (reel-b-next) for series."
+  }
+}

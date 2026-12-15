@@ -1,0 +1,32 @@
+[
+ {
+  "shape": "test bench",
+  "theme": "custom",
+  "axes": "light/display-condensed/warm",
+  "hero": "question head over the five marks on ink",
+  "nav": "wordmark and three anchors",
+  "footer": "next step over the wordmark",
+  "imagery": "none",
+  "photos": [],
+  "entry": "index.html",
+  "fingerprint": "logo-options-atc",
+  "sections": [
+   "hero",
+   "size test",
+   "option 1",
+   "option 2",
+   "option 3",
+   "option 4",
+   "option 5",
+   "scores",
+   "footer"
+  ],
+  "signature": "size test slider down to 24 px",
+  "waived": [
+   "65"
+  ],
+  "prompt": "Akshay Tech Core logo options",
+  "date": "2026-12-14",
+  "mode": "build"
+ }
+]

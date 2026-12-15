@@ -1,0 +1,10 @@
+# Rebuilt by the make_*.py scripts in each folder
+out/
+page/
+_frames/
+# Screenshots of other creators: kept on this machine only
+competitors/
+
+# The voice recordings and their transcripts: kept on this machine only
+voice.json
+assets/voice-reference*.wav
