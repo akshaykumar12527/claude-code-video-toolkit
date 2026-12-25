@@ -1,0 +1,5 @@
+{
+  "reference": {},
+  "blueHour": {"Key":{"intensity":5,"color":[0.18,0.42,1]},"Rim":{"color":[1,0.35,0.09]}},
+  "gold": {"Key":{"intensity":42},"Fill":{"intensity":3}}
+}

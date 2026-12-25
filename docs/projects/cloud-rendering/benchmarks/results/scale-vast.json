@@ -1,0 +1,652 @@
+{
+  "prediction_eligible": false,
+  "provider": "vast",
+  "picture_hash": "d133d46fd905fc547e793b1b488f996810dc78a446a2a388c1dd2a0d603db9c2",
+  "inputs": {
+    "blend": "scene.blend",
+    "blender_build": "02f0899d78e3",
+    "blender_version": "5.3.0",
+    "compiler_version": "1e0f3e980630116858d339b12b83c733d8f28d3b3776ec55152b3be0c9e5fbe3",
+    "files": {
+      "scene.blend": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1"
+    },
+    "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+    "independence": "independent",
+    "scene": "Scene",
+    "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+    "toolkit_revision": "b01d86d"
+  },
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "exposure_by_frame": {
+      "1": -12.899999618530273,
+      "45": -0.9098672866821289
+    },
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "stats": {
+    "compute_model_usd": 0.16480730431867235,
+    "usd_per_frame": 0.005493576810622412,
+    "lease_span_s": 98.4635078907013,
+    "elapsed_s": 378.54798674583435,
+    "first_claim_s": 115.19027400016785,
+    "min_ssim": 0.999646,
+    "frames_per_worker": [
+      7,
+      6,
+      10,
+      7
+    ],
+    "attempts": 30
+  },
+  "workers": [
+    {
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.4988888888888888,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T19:11:11.998528Z",
+        "expires": "2026-12-17T19:13:11.998528Z",
+        "capacity": 1,
+        "cpu_cores": 12.0,
+        "ram_gib": 46.96484375,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9960889,
+        "power_w": 450.0,
+        "down_usd_gb": 1.3020833333333334e-05,
+        "up_usd_gb": 1.3020833333333334e-05,
+        "available_s": 2588416
+      },
+      "confirmed_at": "2026-12-17T19:11:12.926596Z",
+      "reserved_usd": 0.7,
+      "start": "2026-12-17T19:11:13.598890+00:00",
+      "through_closure_s": 318.71824407577515,
+      "compute_model_usd": 0.04416805295988365
+    },
+    {
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.4083333333333333,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T19:11:11.998528Z",
+        "expires": "2026-12-17T19:13:11.998528Z",
+        "capacity": 1,
+        "cpu_cores": 12.0,
+        "ram_gib": 62.623046875,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9988006,
+        "power_w": 400.0,
+        "down_usd_gb": 0.00390625,
+        "up_usd_gb": 0.00390625,
+        "available_s": 6472344
+      },
+      "confirmed_at": "2026-12-17T19:11:16.160164Z",
+      "reserved_usd": 0.698635,
+      "start": "2026-12-17T19:11:16.875895+00:00",
+      "through_closure_s": 375.27098178863525,
+      "compute_model_usd": 0.04256545858250724
+    },
+    {
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.6708333333333333,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T19:11:11.998528Z",
+        "expires": "2026-12-17T19:13:11.998528Z",
+        "capacity": 1,
+        "cpu_cores": 64.0,
+        "ram_gib": 503.7353515625,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9995869,
+        "power_w": 450.0,
+        "down_usd_gb": 0.009114583333333334,
+        "up_usd_gb": 0.01171875,
+        "available_s": 5526051
+      },
+      "confirmed_at": "2026-12-17T19:11:18.784071Z",
+      "reserved_usd": 0.697615,
+      "start": "2026-12-17T19:11:19.324091+00:00",
+      "through_closure_s": 233.90111923217773,
+      "compute_model_usd": 0.04358574096803312
+    },
+    {
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.4405555555555556,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T19:11:11.998528Z",
+        "expires": "2026-12-17T19:13:11.998528Z",
+        "capacity": 1,
+        "cpu_cores": 12.0,
+        "ram_gib": 62.443359375,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9987093,
+        "power_w": 450.0,
+        "down_usd_gb": 0.0026041666666666665,
+        "up_usd_gb": 0.00390625,
+        "available_s": 32784227
+      },
+      "confirmed_at": "2026-12-17T19:11:21.422057Z",
+      "reserved_usd": 0.69647,
+      "start": "2026-12-17T19:11:22.071203+00:00",
+      "through_closure_s": 281.81913709640503,
+      "compute_model_usd": 0.034488051808248335
+    }
+  ],
+  "failed_attempts": [],
+  "frames": [
+    {
+      "frame": 1,
+      "worker": 2,
+      "digest": "0d8810cfbe4327e8a9d618fa5076a3c0e2f9e7c1d09d6983896ed11c637dffce",
+      "start": 1797534788.789164,
+      "end": 1797534797.6085708,
+      "ssim": 1.0,
+      "mae": [
+        0.0,
+        0.0,
+        4.822530864197531e-07
+      ],
+      "peak": 1,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 45,
+      "worker": 3,
+      "digest": "73d62e267034a421fef99e811a36d9568fefa38228c3f87c17a4d4d59803618e",
+      "start": 1797534788.792703,
+      "end": 1797534800.743455,
+      "ssim": 0.999983,
+      "mae": [
+        0.002194733796296296,
+        0.0010923032407407407,
+        0.0009399112654320988
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 49,
+      "worker": 0,
+      "digest": "e1e1387d309638f7eb4f981ab58e02ae2ca430ca0c435c96e256727e747a1c83",
+      "start": 1797534788.799077,
+      "end": 1797534802.8219461,
+      "ssim": 0.999984,
+      "mae": [
+        0.0020698302469135802,
+        0.001115451388888889,
+        0.000931712962962963
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 60,
+      "worker": 1,
+      "digest": "cff064d3e2caa0920fffa373c9a445c8ca0f70c68bfb42d854fd53d228b106e7",
+      "start": 1797534788.811796,
+      "end": 1797534801.826936,
+      "ssim": 0.999978,
+      "mae": [
+        0.0029460841049382715,
+        0.0014419367283950617,
+        0.0010575810185185185
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 69,
+      "worker": 2,
+      "digest": "94e53de1fcc9ced935058387c72c9a8270163c586f3b51425d230661ccf43e69",
+      "start": 1797534797.836725,
+      "end": 1797534807.5009332,
+      "ssim": 0.99998,
+      "mae": [
+        0.0026885609567901233,
+        0.00142602237654321,
+        0.0010397376543209876
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 73,
+      "worker": 3,
+      "digest": "a9b64b2b05b515875db480ee715f2797f4cd88f420cca827e5f2abaed4281580",
+      "start": 1797534800.938983,
+      "end": 1797534813.0186481,
+      "ssim": 0.999979,
+      "mae": [
+        0.0028838734567901234,
+        0.0014347029320987655,
+        0.0011578896604938272
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 90,
+      "worker": 1,
+      "digest": "7ec68dc7a88894ba73439f49964a7e6803d48859b34a16787bee94595a1a624e",
+      "start": 1797534802.009696,
+      "end": 1797534816.379158,
+      "ssim": 0.999978,
+      "mae": [
+        0.0031790123456790125,
+        0.0016155478395061729,
+        0.0011641589506172839
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 120,
+      "worker": 0,
+      "digest": "834081f93bdfe38a627d6a206401b5b4f64bd138aec36d473adc64a2ef5d92f8",
+      "start": 1797534803.0648582,
+      "end": 1797534817.162836,
+      "ssim": 0.999977,
+      "mae": [
+        0.0035363618827160496,
+        0.001654610339506173,
+        0.001171875
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 125,
+      "worker": 2,
+      "digest": "6b578abad3ac88939ebfd1e6d15b5d918e3e8cdf8d92c4f16deb0e550452e276",
+      "start": 1797534807.706663,
+      "end": 1797534817.640359,
+      "ssim": 0.999978,
+      "mae": [
+        0.0034693287037037036,
+        0.0016001157407407407,
+        0.0011419753086419754
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 135,
+      "worker": 3,
+      "digest": "51bad30486f9f06547c6b0b7b52d598f88a7fd25f5e5b9cb43b68bc9641155ca",
+      "start": 1797534813.235052,
+      "end": 1797534826.137899,
+      "ssim": 0.999978,
+      "mae": [
+        0.0033024691358024692,
+        0.001623263888888889,
+        0.0011260609567901234
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 145,
+      "worker": 1,
+      "digest": "d7d50530b9f8fedf645022b0c2be352cedb365ed2320288e430567f5809cc70b",
+      "start": 1797534816.67964,
+      "end": 1797534830.456873,
+      "ssim": 0.999977,
+      "mae": [
+        0.0035440779320987654,
+        0.0016391782407407407,
+        0.0011439043209876543
+      ],
+      "peak": 17,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 158,
+      "worker": 0,
+      "digest": "3669d1c4ac9167f8d1dfca9c7f2f352cf52435508262ff94c58a012177c3800a",
+      "start": 1797534817.374615,
+      "end": 1797534831.262805,
+      "ssim": 0.999976,
+      "mae": [
+        0.003626543209876543,
+        0.001704764660493827,
+        0.0012316743827160495
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 168,
+      "worker": 2,
+      "digest": "23b841d027791fd1f7d8b0266c1e5bccd9e50bfe9f417a150b49b93aff9f6398",
+      "start": 1797534817.852661,
+      "end": 1797534826.507622,
+      "ssim": 0.999978,
+      "mae": [
+        0.0033154899691358024,
+        0.0016073495370370371,
+        0.0012003279320987655
+      ],
+      "peak": 19,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 169,
+      "worker": 3,
+      "digest": "7eb6856668fd49ece7a47c41093b7c4ee75da18375ffcad960d8380925c54118",
+      "start": 1797534826.416189,
+      "end": 1797534839.6093419,
+      "ssim": 0.999978,
+      "mae": [
+        0.0033540702160493826,
+        0.0015610532407407407,
+        0.0011983989197530865
+      ],
+      "peak": 19,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 170,
+      "worker": 2,
+      "digest": "83106dff29c6616eab32d155e48dbc14be89b489260548e9def9ebbe79b1ff81",
+      "start": 1797534826.728787,
+      "end": 1797534835.354739,
+      "ssim": 0.999978,
+      "mae": [
+        0.003295235339506173,
+        0.0015359760802469136,
+        0.0011762152777777778
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 181,
+      "worker": 1,
+      "digest": "e00959d342a366ed370b4aa33deb7a2e8e82d9778b8ca4fd5a6fcc22d3266e9d",
+      "start": 1797534830.66408,
+      "end": 1797534845.214373,
+      "ssim": 0.999956,
+      "mae": [
+        0.005964023919753087,
+        0.0029465663580246913,
+        0.0019150270061728395
+      ],
+      "peak": 15,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 193,
+      "worker": 0,
+      "digest": "9a0f034b7b7341063a4a27341fa3221ca1c37648addff3eea7e736da77259705",
+      "start": 1797534831.4640179,
+      "end": 1797534844.699062,
+      "ssim": 0.999941,
+      "mae": [
+        0.007219810956790124,
+        0.0036805555555555554,
+        0.0026007908950617283
+      ],
+      "peak": 16,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 205,
+      "worker": 2,
+      "digest": "0a72d4fa8a3648fb68dd031d2089709ea25bcab3c5463575f8875228ea0d8f55",
+      "start": 1797534835.563436,
+      "end": 1797534845.276976,
+      "ssim": 0.999935,
+      "mae": [
+        0.007628761574074074,
+        0.0043055555555555555,
+        0.003273533950617284
+      ],
+      "peak": 23,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 217,
+      "worker": 3,
+      "digest": "4c58d76462c4dc309273d1d119e78d31746e44cc6f8198a55eae0359877663a1",
+      "start": 1797534839.8254058,
+      "end": 1797534852.09352,
+      "ssim": 0.99993,
+      "mae": [
+        0.007781635802469136,
+        0.004556809413580247,
+        0.003956404320987654
+      ],
+      "peak": 17,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 229,
+      "worker": 0,
+      "digest": "f2ad4f05953553f9fb30c410fdf4cef0e386cf25f39ea1ad90d5b2c8cd01e073",
+      "start": 1797534845.0815449,
+      "end": 1797534858.957315,
+      "ssim": 0.999931,
+      "mae": [
+        0.007898823302469136,
+        0.004596836419753086,
+        0.003940489969135802
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 235,
+      "worker": 1,
+      "digest": "8b245e7e875ffd22b653e6e740450cfbce128f86e505b79b74e8b1cb20da26d7",
+      "start": 1797534845.41788,
+      "end": 1797534860.325501,
+      "ssim": 0.999931,
+      "mae": [
+        0.007880497685185185,
+        0.004619020061728395,
+        0.003918788580246913
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 250,
+      "worker": 2,
+      "digest": "7ce17cff9e06666535ce6f1e36c2684be82628ac920ca6b2543da84413ba8137",
+      "start": 1797534845.501101,
+      "end": 1797534854.1320288,
+      "ssim": 0.999926,
+      "mae": [
+        0.008493923611111112,
+        0.00511766975308642,
+        0.00457079475308642
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 265,
+      "worker": 3,
+      "digest": "87933dbc45de40fb7d8bbb62782d85d128689a0e66c716ebf12146693e94b3b9",
+      "start": 1797534852.308417,
+      "end": 1797534865.077745,
+      "ssim": 0.999646,
+      "mae": [
+        0.045182291666666666,
+        0.02830198688271605,
+        0.021385030864197532
+      ],
+      "peak": 16,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 280,
+      "worker": 2,
+      "digest": "6f57b4d6b10852e019866f7e5fe0f1cd5a750852c3a5ecd6032c8ec17af14c0b",
+      "start": 1797534854.320538,
+      "end": 1797534862.953567,
+      "ssim": 0.999698,
+      "mae": [
+        0.03955439814814815,
+        0.024200424382716048,
+        0.017504340277777777
+      ],
+      "peak": 27,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 295,
+      "worker": 0,
+      "digest": "dec1c0fdc826ff29f580b245a2fb81a9fb7a63013db9fd1cf3bb0ea8f3c2d742",
+      "start": 1797534859.169421,
+      "end": 1797534873.142506,
+      "ssim": 0.999917,
+      "mae": [
+        0.010115258487654322,
+        0.006280381944444444,
+        0.004841338734567901
+      ],
+      "peak": 7,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 310,
+      "worker": 1,
+      "digest": "a5afe66c773800b225e122b02c365aff196a6515e81da22b58316d2f80fcc900",
+      "start": 1797534860.503541,
+      "end": 1797534875.628788,
+      "ssim": 0.999922,
+      "mae": [
+        0.009224054783950617,
+        0.005692515432098765,
+        0.004360050154320987
+      ],
+      "peak": 6,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 325,
+      "worker": 2,
+      "digest": "bdadeb33179c26e1743743bba83b5be456cf09bd062793b27f92696b3c9cdf2d",
+      "start": 1797534863.1514938,
+      "end": 1797534871.534723,
+      "ssim": 0.999724,
+      "mae": [
+        0.02855324074074074,
+        0.016978202160493828,
+        0.01429542824074074
+      ],
+      "peak": 6,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 333,
+      "worker": 3,
+      "digest": "685bc44669bc83e0edd7b23618075566441f60e8033c93f3367fd291fb3f114e",
+      "start": 1797534865.282418,
+      "end": 1797534877.192582,
+      "ssim": 0.999938,
+      "mae": [
+        0.00523485725308642,
+        0.003677662037037037,
+        0.003347318672839506
+      ],
+      "peak": 2,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 334,
+      "worker": 2,
+      "digest": "65f8dadcb224baa349e559cc33941f3fea86fc01b441d46388a9933c1dc7d165",
+      "start": 1797534871.769355,
+      "end": 1797534881.5053818,
+      "ssim": 0.999938,
+      "mae": [
+        0.0052102623456790126,
+        0.0036554783950617283,
+        0.0033270640432098765
+      ],
+      "peak": 3,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 348,
+      "worker": 0,
+      "digest": "15033bfb0cc2e2a12f0b0a10d8844c1ca9f87c1120ae544abeb9d22476f5b754",
+      "start": 1797534873.3641899,
+      "end": 1797534887.252672,
+      "ssim": 0.999733,
+      "mae": [
+        0.024634934413580247,
+        0.0151195987654321,
+        0.013668981481481482
+      ],
+      "peak": 4,
+      "passes_numeric_gate": true
+    }
+  ],
+  "billing_snapshot": {
+    "as_of_utc": "2026-12-17T19:18Z",
+    "currency": "USD",
+    "source": "Vast instance charges",
+    "amounts": [
+      0.048,
+      0.058,
+      0.04,
+      0.049
+    ],
+    "settled": false,
+    "order": "unsorted"
+  }
+}

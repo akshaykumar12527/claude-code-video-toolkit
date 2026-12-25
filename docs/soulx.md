@@ -287,6 +287,8 @@ uv run modal run docker/modal-soulx/app.py::populate_weights
 uv run modal deploy docker/modal-soulx/app.py
 # Add the printed generate_web URL to .env:
 #   MODAL_SOULX_ENDPOINT_URL=https://....modal.run
+# The endpoint refuses a call without a proxy token: MODAL_PROXY_TOKEN_ID and
+# MODAL_PROXY_TOKEN_SECRET in .env ("Proxy token" in docs/modal-setup.md).
 ```
 
 Modal-only. There is no RunPod path.

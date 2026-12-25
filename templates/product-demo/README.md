@@ -59,9 +59,26 @@ Then add them to scenes:
 
 ### 3. Add Audio (Optional)
 
-Place audio files in `public/audio/`:
-- `voiceover.mp3` - Main narration
-- `background-music.mp3` - Background track
+Narration a scene at a time is the way that keeps words and picture together. Write one text file per scene,
+voice the folder, name each file on its scene, and let the timing tool set the lengths (from the toolkit root):
+
+```bash
+# public/audio/scenes/01-title.txt, 02-problem.txt, ...
+uv run tools/voiceover.py --provider qwen3 --scene-dir projects/my-demo/public/audio/scenes
+uv run tools/sync_timing.py --project projects/my-demo --apply
+uv run tools/qc.py --project projects/my-demo --fix        # pace, and every line to one level
+```
+
+```typescript
+{ type: 'title', durationSeconds: 4, audioFile: 'scenes/01-title.mp3', content: { ... } }
+```
+
+A scene's `audioFile` starts 12 frames into the scene (`audio.sceneLeadFrames`), and its captions show over the
+scene once `captions.py` has run on the folder. One file for the whole video still works
+(`audio.voiceoverFile`, played from `voiceoverStartFrame`), but it drifts from the scenes as soon as a duration
+changes, and it is not played once any scene has an `audioFile` that exists.
+
+- `public/audio/background-music.mp3` - Background track
 
 ### 4. Customize Theme (Optional)
 

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare two renders</title>
+<style>
+  :root { color-scheme: dark; --accent: #ffcd83; font: 16px system-ui, sans-serif }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 18px; background: #101113; color: #ecece8 }
+  main { width: min(100%, 1240px, var(--width, 100vw)); min-width: 0 }
+  header, #buttons, footer { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap }
+  h1 { font-size: 1.03rem; font-weight: 600; margin: 0 }
+  small, label { color: #c3c4c6; font-size: .89rem }
+  .labels { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 1.1rem 0 .55rem; color: var(--accent) }
+  b { font-size: .94rem; font-weight: 550; overflow-wrap: anywhere }
+  b + b { text-align: right }
+  #shot { position: relative; background: #202225; overflow: hidden; border-radius: 6px; --split: 50% }
+  canvas { width: 100%; display: block }
+  video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none }
+  #split { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+  #line { position: absolute; left: var(--split); inset-block: 0; width: 2px; margin-left: -1px; background: white; box-shadow: 0 0 3px #000; pointer-events: none }
+  #line::before { content: '‹  ›'; white-space: pre; position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); padding: 0 8px 3px; border-radius: 18px; background: #111d; color: white; font: 22px system-ui; border: 1px solid }
+  #shot:focus-within, :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  #shot:focus-within #line { background: var(--accent) }
+  #status { color: var(--accent); margin: .6rem 0 }
+  footer { margin-top: .9rem }
+  output { font: 14px ui-monospace, monospace; color: var(--accent) }
+  #scrub { display: block; width: 100%; height: 36px; margin: 0 0 6px; accent-color: var(--accent); cursor: pointer }
+  button { border: 1px solid #47484b; color: inherit; background: #242628; min-height: 44px; padding: 0 .9rem; border-radius: 7px; cursor: pointer; font: inherit }
+  button:hover { border-color: var(--accent) }
+  button:disabled { opacity: .5; cursor: default }
+  #play, button[aria-pressed=true] { background: var(--accent); color: #181410 }
+  #play { min-width: 6rem; font-weight: 600 }
+  #slow { margin-left: auto }
+  @media (max-width: 420px) { body { padding: 12px } button { padding: 0 .6rem } #play { min-width: 4.7rem } #buttons { gap: .32rem } }
+</style>
+<main>
+  <header><h1>Compare renders</h1><small id="info"></small></header>
+  <div class="labels"><b id="a">{{LEFT}}</b><b id="b">{{RIGHT}}</b></div>
+  <div id="shot">
+    <video muted playsinline preload="auto" aria-hidden="true"></video>
+    <canvas role="img" aria-label="Two renders of the same frame"></canvas>
+    <div id="line" aria-hidden="true"></div>
+    <input id="split" type="range" min="0" max="100" value="50" aria-label="Visible share of the left render" disabled>
+  </div>
+  <p id="status" role="status">Loading both renders…</p>
+  <footer><label for="scrub">Source frame</label><output id="number" for="scrub" aria-live="off"></output></footer>
+  <input id="scrub" type="range" min="0" value="0" disabled>
+  <div id="buttons">
+    <button id="play" disabled>Play</button>
+    <button id="prev" aria-label="Previous frame" disabled>−1</button>
+    <button id="next" aria-label="Next frame" disabled>+1</button>
+    <button id="slow" aria-pressed="false" disabled>Half speed</button>
+  </div>
+  <p><small>Drag the divider to compare. Use the timeline or step one frame at a time.</small></p>
+  <noscript>Enable JavaScript to compare the two views.</noscript>
+</main>
+<script>
+  'use strict';
+  const [first, count, fps, width, height] = {{SETTINGS}};
+  const $ = name => document.querySelector(name);
+  const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d', {alpha: false});
+  const split = $('#split'), scrub = $('#scrub'), play = $('#play'), slow = $('#slow'), statusLine = $('#status');
+  const last = count - 1;
+  let index = 0, loop = 0, failed = false;
+  canvas.width = width;
+  canvas.height = height;
+  $('main').style.setProperty('--width', 'max(300px, calc((100svh - 260px) * '+(width/height)+'))');
+  $('#info').textContent = width+' × '+height+' · '+fps+' fps';
+  scrub.max = last;
+  function message(text) {
+    statusLine.hidden = false;
+    statusLine.textContent = text;
+  }
+  function stop() {
+    failed = true;
+    video.pause();
+    cancelAnimationFrame(loop);
+    document.querySelectorAll('button, input').forEach(el => { el.disabled = true });
+    message('Could not read the comparison. Keep pair.mp4 beside this page and use a browser with H.264 playback.');
+  }
+  function controls(n) {
+    index = Math.max(0, Math.min(last, n));
+    scrub.value = index;
+    $('#number').value = (first+index)+' / '+(first+last);
+    scrub.setAttribute('aria-valuetext', 'Frame '+(first+index));
+    play.textContent = !video.paused ? 'Pause' : index === last && last ? 'Replay' : 'Play';
+    $('#prev').disabled = failed || !index;
+    $('#next').disabled = failed || index === last;
+  }
+  function draw() {
+    if (failed || video.seeking || video.readyState < 2) return;
+    if (video.videoWidth !== width || video.videoHeight !== height*2) return stop();
+    const x = Math.round(width * Number(split.value)/100);
+    if (x) ctx.drawImage(video, 0, 0, x, height, 0, 0, x, height);
+    if (x < width) ctx.drawImage(video, x, height, width-x, height, x, 0, width-x, height);
+    $('#shot').style.setProperty('--split', split.value+'%');
+    $('#line').hidden = !x || x === width;
+    split.setAttribute('aria-valuetext', split.value+'% '+$('#a').textContent+', '+(100-split.value)+'% '+$('#b').textContent);
+    split.disabled = false;
+    scrub.disabled = play.disabled = slow.disabled = !last;
+    statusLine.hidden = true;
+    controls(video.ended ? last : video.paused ? index : Math.floor(video.currentTime*fps+1e-5));
+  }
+  function tick() {
+    draw();
+    if (!video.paused && !failed) loop = requestAnimationFrame(tick);
+  }
+  function seek(n) {
+    video.pause();
+    controls(n);
+    video.currentTime = (index+.25)/fps;
+  }
+  split.oninput = draw;
+  scrub.oninput = () => seek(Number(scrub.value));
+  $('#prev').onclick = () => seek(index-1);
+  $('#next').onclick = () => seek(index+1);
+  play.onclick = () => {
+    if (!video.paused) return video.pause();
+    if (video.ended || index === last) seek(0);
+    video.play().catch(err => {
+      if (!failed && err.name !== 'AbortError') message('Playback failed. Try the timeline to inspect individual frames.');
+    });
+  };
+  slow.onclick = () => {
+    video.playbackRate = video.playbackRate === 1 ? .5 : 1;
+    slow.setAttribute('aria-pressed', String(video.playbackRate === .5));
+  };
+  video.onplay = () => { cancelAnimationFrame(loop); tick() };
+  video.onpause = video.onended = () => {
+    if (!video.paused) return;
+    cancelAnimationFrame(loop);
+    if (!failed && !video.seeking) {
+      controls(video.ended ? last : Math.floor(video.currentTime*fps+1e-5));
+      draw();
+    }
+  };
+  video.onloadeddata = video.onseeked = draw;
+  video.onerror = stop;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause() });
+  video.src = 'pair.mp4';
+</script>
+</html>

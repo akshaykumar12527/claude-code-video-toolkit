@@ -19,6 +19,34 @@ uv run modal setup         # Opens browser to authenticate, saves token to ~/.mo
 uv run modal app list      # Verify it works
 ```
 
+### Proxy token
+
+Every app in `docker/modal-*` is deployed with `requires_proxy_auth=True`. Modal turns
+away a call to its URL that carries no proxy token, before a container starts, so
+nobody who learns or works out the URL can run jobs on your bill.
+
+1. Open https://modal.com/settings/proxy-auth-tokens and create a token.
+2. Turn on the environment your apps are deployed in for that token (`main` unless you
+   chose another). A new token can come with no environment turned on, and Modal then
+   answers `invalid credentials` to a token that is otherwise correct (seen 2026-12-11).
+3. Add both halves to `.env`:
+
+```bash
+MODAL_PROXY_TOKEN_ID=wk-...
+MODAL_PROXY_TOKEN_SECRET=...
+```
+
+This is a different token from the one `modal setup` saved in `~/.modal.toml`: it opens
+web endpoints and nothing else. One token serves every app in an environment it is turned on for. The tools
+send it as the `Modal-Key` and `Modal-Secret` headers, and `modal_setup.py` warns when
+it is missing.
+
+**Deployed before this was added?** The apps in your workspace are still public. Pull,
+create the token, then deploy again (`uv run tools/modal_setup.py --all`, plus `ltx2` if
+you use it). The URLs stay the same. A tool that answers "This Modal endpoint needs a
+proxy token" has the new app and no token; an app that still answers without one has not
+been deployed again.
+
 ### Windows prerequisites
 
 Two Windows-specific issues will otherwise make the commands in this guide fail in ways
@@ -38,8 +66,8 @@ Reopen your terminal afterwards so new processes inherit it.
 **Make sure `python3` isn't the Microsoft Store stub.** A default Windows install puts
 `C:\Users\<you>\AppData\Local\Microsoft\WindowsApps` ahead of your real Python on
 `PATH`. That directory holds zero-byte App Execution Aliases which fail with
-`Permission denied` — and since this toolkit's docs and commands all invoke
-`python3 tools/...`, everything breaks. Check what resolves:
+`Permission denied`. The toolkit's own commands go through `uv run` and don't meet it, but
+anything else that calls `python3` does. Check what resolves:
 
 ```powershell
 (Get-Command python3).Source
@@ -101,6 +129,10 @@ uv run modal deploy docker/modal-soulx/app.py
 # Video generation (see the LTX-2 prerequisites note below)
 uv run modal deploy docker/modal-ltx2/app.py
 ```
+
+**A deploy with no changes takes seconds.** Modal keeps each built image, so running `--all` again prints
+`Deployment skipped: no changes detected!` for every app (eight apps in about 40 s on 2026-11-25). Only the first
+deploy, or one after an app file changed, builds an image, and that takes minutes: 9 to 15 for the largest.
 
 **Deploy them one at a time.** Modal rate-limits `AppCreate`; launching several
 `modal deploy` calls in parallel makes most of them fail with
@@ -216,6 +248,8 @@ MODAL_DEWATERMARK_ENDPOINT_URL=https://yourname--video-toolkit-dewatermark-...mo
 MODAL_LTX2_ENDPOINT_URL=https://yourname--video-toolkit-ltx2-...modal.run
 ```
 
+A deploy by hand needs the [proxy token](#proxy-token) in `.env` as well.
+
 When an endpoint label exceeds Modal's length limit, Modal truncates it and appends a
 hash — `dewatermark` typically becomes `...-dewatermark-de-3e6418.modal.run`. Copy the
 URL Modal actually prints; don't reconstruct it from the pattern. Note that the deploy
@@ -227,7 +261,7 @@ the pieces.
 
 ## Cloudflare R2 (Recommended)
 
-R2 is free file storage that bridges your local machine and cloud GPUs. Without it, tools fall back to free upload services (slower, less reliable).
+R2 is free file storage that bridges your local machine and cloud GPUs. Without it, or when an upload to it fails, some tools use free public file hosts (slower, less reliable, and anyone with the link can fetch the file until it expires).
 
 **R2 free tier:** 10GB storage, 10 million operations/month, zero egress fees.
 
@@ -286,6 +320,12 @@ uv run tools/dewatermark.py --input video.mp4 --region 1080,660,195,40 --output 
 | `soulx` | SoulX-FlashHead 1.3B Pro + Lite | Talking head video, aspect-preserving (`--model lite` for drafts) | Pro ~$0.0024 / Lite ~$0.0004 per second of output |
 | `dewatermark` | ProPainter | AI video inpainting | ~$0.05-0.50 |
 
+Licences differ, so check the one you rely on before commercial work. Read on 2026-11-25: Qwen3-TTS, FLUX.2
+klein 4B, Qwen-Image-Edit-2511 and SoulX-FlashHead Pro are Apache-2.0; Real-ESRGAN is BSD 3-Clause; ACE-Step 1.5
+is MIT; SadTalker is Apache 2.0 with third-party parts excepted; SoulX's Lite variant uses a VAE under RAIL-M;
+LTX-2.3 is under the LTX-2 Community License. **ProPainter is under the S-Lab License 1.0, which allows
+non-commercial use only**, so `dewatermark` is for personal and research work unless you have the authors' leave.
+
 Most apps use A10G GPUs (24GB VRAM). The exceptions: `flux2` moves to an L40S (48GB)
 when deployed with klein-9B, which is ~35GB resident in bf16; `image_edit` and `ltx2` run
 on an A100-80GB.
@@ -325,7 +365,13 @@ First request after idle triggers a cold start while Modal loads the model:
 | `soulx` | ~15s + ~600s first-call torch.compile | 6.4-7.9x realtime |
 | `dewatermark` | ~60-70s | varies by video length |
 
-After 60 seconds of no requests, containers scale back to zero. No charges while idle.
+After 60 seconds of no requests, containers scale back to zero. No charges while idle. `soulx` is the exception:
+it holds its container for 10 minutes (`scaledown_window=600`), because its first call compiles the model, and
+those minutes are billed. A six second talking head made on its own cost $0.39 on the bill on 2026-11-25 where
+the tool's line said $0.23.
+
+A cold start varies from day to day. The same Qwen3-TTS line that took 45 s on 2026-11-16 took 119 s on
+2026-11-25, and 11 s when called again straight after. Time the second call if you want to know a tool's speed.
 
 That last minute is billed, and so is a cold start, so what a clip or an image costs depends on how many you make
 in a run. A tool's `Est. cost` line counts the seconds of its own call and nothing else. Measured on 2026-11-16
@@ -349,6 +395,9 @@ uv run modal billing report --for today --json
 # View container logs
 uv run modal app logs video-toolkit-upscale
 
+# Remove an app you no longer want (it stops for good; deploy it again to bring it back)
+uv run modal app stop video-toolkit-upscale
+
 # Which apps are deployed, and does .env agree?
 uv run tools/modal_setup.py --list
 
@@ -369,7 +418,7 @@ The client-side abstraction lives in `tools/cloud_gpu.py`, which routes `call_cl
 
 ## RunPod (Alternative)
 
-RunPod is also supported as a fallback provider. Use `--cloud runpod` on any tool.
+RunPod is also supported as a fallback provider. Use `--cloud runpod` on any tool except `soulx`, `ltx2` and `ltx_extend`, which are Modal only.
 
 | Aspect | Modal | RunPod |
 |--------|-------|--------|
@@ -377,6 +426,6 @@ RunPod is also supported as a fallback provider. Use `--cloud runpod` on any too
 | **Setup** | `tools/modal_setup.py` | `--setup` flag per tool |
 | **Cold start** | Faster (cached layers) | Slower (Docker pull) |
 | **Invocation** | Synchronous POST | Async submit + poll |
-| **Auth** | Token optional for web endpoints | `RUNPOD_API_KEY` required |
+| **Auth** | [Proxy token](#proxy-token) required | `RUNPOD_API_KEY` required |
 
 See [runpod-setup.md](runpod-setup.md) for RunPod-specific instructions.

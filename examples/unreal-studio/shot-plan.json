@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "engine": "5.9.0-61469031",
+  "files": {
+    "Stage.uproject": {
+      "sha256": "098b1bab1a8aa444ca5e6b794a371e0334ae1d994169c6f4b1f4c64578d37ff1",
+      "bytes": 291
+    }
+  },
+  "map": "SyntheticStage",
+  "audio": "synthetic-sync-cue-v1",
+  "profile": "hd",
+  "fps": 30,
+  "preset": {
+    "samples": 1, "warmup": 32, "exposure": "fixed",
+    "colour": "sRGB", "channels": "RGB", "seed": 1
+  },
+  "cuts": [[0, "wide"], [92, "detail"], [100, "wide"], [150, "next"]],
+  "stop": 300,
+  "before": 6,
+  "after": 2,
+  "setups": {
+    "wide": {"start": 0, "sequence": "A", "camera": "Wide", "action": "arc1", "history": "independent"},
+    "detail": {"start": 0, "sequence": "B", "camera": "Detail", "action": "arc1", "history": "independent"},
+    "next": {"start": 150, "sequence": "C", "camera": "Next", "action": "arc2", "history": "independent"}
+  }
+}

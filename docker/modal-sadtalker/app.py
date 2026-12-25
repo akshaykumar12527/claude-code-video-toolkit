@@ -36,7 +36,6 @@ image = (
     modal.Image.from_registry(
         "nvidia/cuda:11.8.0-cudnn8-devel-ubuntu22.04",
         add_python="3.10",
-        force_build=True,
     )
     .apt_install(
         "ffmpeg", "git", "wget", "unzip", "cmake", "build-essential",
@@ -133,7 +132,7 @@ class SadTalkerGen:
         ckpt = Path("/app/SadTalker/checkpoints")
         print(f"Checkpoints: {[f.name for f in ckpt.iterdir()][:6]}")
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def generate(self, request: dict) -> dict:
         import base64
         import shutil

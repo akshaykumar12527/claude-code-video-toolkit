@@ -1,0 +1,6 @@
+run,clock,seconds,images,billed_s,posted_usd
+Metal A,through last file,181.193,9,,
+Metal B,through last file,93.595,5,,
+Timeout 1,lease,244.132114,0,243.027,0.094183
+Timeout 2,lease,241.880143,0,240.923,0.093370
+RTX 5090,lease,244.564133,14,243.711,0.094447

@@ -6,20 +6,42 @@ description: Record, test, and save a cloned voice to a brand profile
 
 Guided workflow to set up Qwen3-TTS voice cloning for a brand. Records or imports reference audio, tests the clone, and saves the profile so `--brand` loads it automatically.
 
+## Local route on Apple silicon
+
+For offline requests, use the [local instructions](../../docs/voiceover.md#local-voice-cloning-on-apple-silicon).
+Check for the isolated Python, FFmpeg, Metal access and downloaded Base weights.
+No cloud setup is needed. Use Steps 2 to 4 for a recording the owner has agreed
+to clone. For Step 5 run the isolated Python with `tools/voiceover.py --provider mlx`,
+`--mlx-model`, the recording and exact transcript. Use a short line from the actual
+film. Review the take before saving a new profile. In Step 7 keep using
+`--provider mlx --mlx-model PATH`. Never switch an offline request to a remote
+provider. The endpoint and upload instructions below apply only to cloud cloning.
+
 ## Step 1: Check Dependencies
 
-Verify the environment is ready:
+Qwen3-TTS runs on your own cloud GPU: Modal by default, RunPod with `--cloud runpod`. Check `.env` for the one
+in use (Grep for the key names, never print the values):
 
 ```
-1. Check .env for RUNPOD_API_KEY
+Modal (the default):
+1. MODAL_QWEN3_TTS_ENDPOINT_URL
+   - If missing: run `uv run tools/modal_setup.py qwen3_tts` (or `/setup`)
+
+RunPod (only if the user chose it, or Modal is not set up and RunPod is):
+1. RUNPOD_API_KEY
    - If missing: "Add `RUNPOD_API_KEY=your_key` to `.env`"
-2. Check .env for RUNPOD_QWEN3_TTS_ENDPOINT_ID
-   - If missing and API key exists: offer to run `uv run tools/qwen3_tts.py --setup`
-   - If API key also missing: guide user to add it first
-3. Only proceed once both are confirmed
+2. RUNPOD_QWEN3_TTS_ENDPOINT_ID
+   - If missing: offer to run `uv run tools/qwen3_tts.py --setup --cloud runpod`
 ```
 
-Use Grep to check `.env` for both keys. If the endpoint is missing but the API key exists, offer to run setup automatically.
+Only proceed once one of the two is confirmed. On RunPod, add `--cloud runpod` to every command below.
+
+**Where the recording goes.** With R2 set up (`/setup`), the recording is uploaded to your own bucket, fetched by
+your own endpoint and deleted after the call. If R2 is missing, or the upload to it fails, the tools try a public
+temporary file host (a link anyone can fetch for a day or more), and `qwen3_tts.py` prints a warning afterwards. Run
+`uv run tools/verify_setup.py --remote` to see whether R2 works, and tell the user what will happen, that fallback
+included, before any recording is sent. Clone only a voice whose owner
+has agreed.
 
 ## Step 2: Choose Brand
 
@@ -61,10 +83,12 @@ Options:
   3. Use an existing file (enter path)
 ```
 
-**Read it at the pace you want the clone to narrate at.** The clone inherits
-its speaking rate from the reference, and temperature/regeneration cannot
-correct pace afterwards — a short, snappy reference reliably produces rushed
-(170-210 wpm) narration on every take.
+**Speak slower than you want the clone to narrate, with real pauses.** The clone
+runs faster than its reference: takes at 168-183 wpm gave clones at 190-250 wpm,
+and a take at 130 wpm with a pause of a second or two between sentences gave
+145-195. Temperature and regeneration can't fix pace afterwards. Freestyling
+about something real sounds livelier than reading this script; then transcribe
+it (Whisper) and correct the transcript by hand.
 
 Once the user provides the audio file:
 1. Verify the file exists and is a supported format (wav, mp3, m4a, flac, ogg)
@@ -76,6 +100,9 @@ Once the user provides the audio file:
      tone; the clone will sound rushed and flat. Recommend re-recording.
    - Duration **8-12s**: usable, but suggest a longer take if convenient.
    - Duration **12-25s**: ideal.
+   - Duration **over 25s**: cut two windows of about 20s on sentence breaks and
+     test both in Step 5 on the video's own lines. Windows from one take can
+     give clones 30 wpm apart, and the ear decides.
    - Also sanity-check content: fewer than ~25 words of varied, full-sentence
      speech (e.g. a repeated short phrase like "Thank you. Thank you.") gives
      the model no narration pacing to copy — warn and offer to proceed anyway.
@@ -125,20 +152,17 @@ If the user wants to retry, go back to Step 3.
 
 ## Step 6: Save to Brand
 
-Before saving, ask about a default voice tone for this brand:
+A cloned voice takes its tone from the recording: `tone` and `instruct` are ignored when a clone is used
+(`voiceover.py` says so when both are given). So do not ask about a tone for the clone. Ask only if the brand
+also wants a default tone for the built-in speakers, and save it in `tone` (a preset) or `instruct` (raw text):
 
 ```
-Would you like to set a default tone for this brand's Qwen3-TTS voice?
+The clone's tone comes from your recording. Do you also want a default tone
+for this brand's built-in voices (used when no clone is)?
 
-  1. Neutral (no instruction)
-  2. Warm — friendly, conversational
-  3. Professional — clear, measured
-  4. Tutorial — patient, step-by-step
-  5. Custom instruction (type your own)
-  6. Skip — no default tone
+  1. No (recommended)
+  2. Warm, professional, tutorial, or your own instruction
 ```
-
-If a tone is selected, save it in the `tone` field. If a custom instruction is provided, save it in the `instruct` field instead.
 
 Update `brands/{name}/voice.json` to add/update the `qwen3` section (including clone and tone):
 
@@ -161,7 +185,7 @@ Update `brands/{name}/voice.json` to add/update the `qwen3` section (including c
 
 Important:
 - `refAudio` path is **relative to the brand directory**
-- `tone` is a named preset (e.g., "warm", "professional"). `instruct` is raw text override. `instruct` takes precedence over `tone`.
+- `tone` is a named preset (e.g., "warm", "professional"). `instruct` is raw text override. `instruct` takes precedence over `tone`. Neither changes a cloned voice.
 - Preserve all existing fields in voice.json (ElevenLabs config, etc.)
 - If no `qwen3` section exists yet, create one with sensible defaults
 - If `qwen3` exists but no `clone`, add just the `clone` sub-object
@@ -200,7 +224,7 @@ Share these with the user:
 
 - **Recording quality matters** — use a quiet room, consistent mic distance
 - **12-25 seconds** of reference audio is ideal (too short = poor quality + rushed pace, too long = diminishing returns)
-- **The clone copies your pace** — read the reference at narration speed; rushed or punchy references produce rushed clones, and no generation setting fixes it afterwards (use `--max-wpm 165` on voiceover.py/qwen3_tts.py as a deterministic safety net)
+- **The clone runs faster than your reference**: speak at about 130 wpm with pauses between sentences; rushed or punchy references produce rushed clones, and no generation setting fixes it afterwards (use `--max-wpm 165` on voiceover.py/qwen3_tts.py as a deterministic safety net)
 - **Varied intonation** helps — include questions, emphasis, and natural pauses; avoid repeating one short phrase
 - **Transcript accuracy** is critical — must match the audio exactly
 - **Supported formats:** wav, mp3, m4a, flac, ogg (wav or m4a preferred)

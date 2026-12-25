@@ -13,7 +13,7 @@ mouth from the model's own marks instead:
   * eyelids: a shell over each eye that turns down to shut it, in the model's own skin colour, with a lash line.
     A shut eye is then a lid, not the white squashed to a dash.
 
-Marks come from the fit (`face` in fit.json, see docs/blender.md): "mouth" is where the lips meet (the lower edge
+Marks come from the fit (`face` in fit.json, see docs/blender/characters.md): "mouth" is where the lips meet (the lower edge
 of a moustache), "mouth_width" is corner to corner, "moustache" says the upper lip is under hair, "chin" is the
 height of the chin's underside.
 """
@@ -46,7 +46,7 @@ MOUTHS = {
 # the painted corners, and teeth are for a grin (or for talking)
 MOUTHS_PAINT = {**MOUTHS, "neutral": (0.0, 0.0, 0.0, 0.0), "happy": (0.8, 0.0, 0.0, 0.0),
                 "content": (0.5, 0.0, 0.0, 0.0), "relieved": (0.45, 0.0, 0.0, 0.0),
-                "worried": (0.0, 1.0, 0.0, 0.0), "hopeful": (0.3, 0.0, 0.2, 0.0)}
+                "worried": (0.0, 1.0, 0.0, 0.0), "hopeful": (0.55, 0.0, 0.2, 0.0)}  # (0.3 was 5 mm from worried at the mouth's furthest point: too near to tell)
 KEYS = ("smile", "frown", "open", "round")
 SINK = 0.012       # how far behind the lips a kept face's mouth waits while it is shut (m, on a head 0.42 m wide)
 JAW = 0.032        # how far the chin drops with the mouth fully open (m, on a head 0.42 m wide)
@@ -285,6 +285,7 @@ def mouth(name, body, marks: dict, mats: dict, parent, to_parent, hides: bool = 
 
 
 KEPT_COLS, KEPT_ROWS = 41, 7
+KEPT_PROUD = 0.006  # how far the foot of a kept face's dark stands off the face with the jaw fully down (m, on a head 0.42 m wide)
 
 
 def _kept_mouth(name, body, marks: dict, lips: Lips, mats: dict, parent, to_parent):
@@ -327,6 +328,14 @@ def _kept_mouth(name, body, marks: dict, lips: Lips, mats: dict, parent, to_pare
     teeth[n_dark + KEPT_COLS:, 2] -= np.minimum(
         0.013 * k * np.clip(1 - np.abs((xs - lips.mid) / (0.8 * lips.half)) ** 3, 0, 1), 0.5 * drop)
 
+    # with the jaw down the dark stands a little further off the face toward its foot: the face's own triangles
+    # stretch in straight lines across the strip and the sheet follows the field point by point, so at the
+    # sheet's first 1 mm the lower lip's triangles came through it as teeth of a saw along the lip's edge
+    jawed = moved(lips.jaw)
+    for j in range(KEPT_ROWS):
+        jawed[j * KEPT_COLS:(j + 1) * KEPT_COLS, 1] -= KEPT_PROUD * k * j / (KEPT_ROWS - 1)
+    jawed[n_dark:, 1] -= 0.6 * KEPT_PROUD * k  # (the teeth stay in front of the dark's upper half, where they are)
+
     bm = bmesh.new()
     vs = [bm.verts.new(to_parent(Vector(p))) for p in rest]
     for j in range(KEPT_ROWS - 1):
@@ -345,7 +354,7 @@ def _kept_mouth(name, body, marks: dict, lips: Lips, mats: dict, parent, to_pare
     shapes = (("smile", rest), ("frown", rest), ("open", rest), ("round", moved(lips.pucker)),
               ("follow_smile", moved(lambda co: _corners(co, marks, *SMILE))),
               ("follow_frown", moved(lambda co: _corners(co, marks, *FROWN))),
-              ("follow_jaw", moved(lips.jaw)), ("teeth", teeth),
+              ("follow_jaw", jawed), ("teeth", teeth),
               ("shut", rest + np.array([0, SINK * k, 0], dtype=np.float32)))
     for name_, pts in shapes:
         kb = ob.shape_key_add(name=name_)

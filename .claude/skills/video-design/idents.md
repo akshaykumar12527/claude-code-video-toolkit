@@ -58,8 +58,8 @@ shapes and ids in each.
    the sound on. A choice made from stills picks the best still, not the best move.
 2. **One family, not one ident.** Keep the move and the sound; vary the staging. The toolkit has the mark alone
    on a dark stage (everywhere, and the only one for Shorts) and the same clap on a keycap (full episodes).
-3. **Build from a spec.** `tools/blender_render.py` with a `logo` prop and an `ident` shot (`docs/blender.md`,
-   "A logo and an ident"; the `blender` skill has the verbs). The timing is the list of beats, so a change is a
+3. **Build from a spec.** `tools/blender_render.py` with a `logo` prop and an `ident` shot (`docs/blender/ident.md`;
+   the `blender` skill has the verbs). The timing is the list of beats, so a change is a
    number, and the vertical version is the same spec at `--res 1080x1920`.
 4. **Put the sound on the picture's biggest change.** That frame is what the eye takes as the hit. `render`
    checks it for every `hit`. With `tools/sync_check.py`, measure a hit with `--kind peak`: as an `impact` it

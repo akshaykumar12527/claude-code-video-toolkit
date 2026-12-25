@@ -1,0 +1,12 @@
+{
+  "Floor": {"type": "cube", "position": [0, 0, -5], "scale": [20, 20, 0.1]},
+  "Backdrop": {"type": "cube", "position": [200, 0, 300], "scale": [0.1, 20, 6]},
+  "Plinth": {"type": "cylinder", "position": [0, 0, 9], "scale": [1.25, 1.25, 0.18]},
+  "Body": {"type": "cylinder", "position": [0, 0, 48], "scale": [0.64, 0.64, 0.6]},
+  "Cap": {"type": "cylinder", "position": [0, 0, 83], "scale": [0.48, 0.48, 0.09]},
+  "Dial": {"type": "sphere", "position": [-31, 0, 56], "scale": [0.1, 0.21, 0.21]},
+  "Key": {"type": "light", "position": [-90, -105, 155], "intensity": 24, "color": [1, 0.55, 0.23]},
+  "Rim": {"type": "light", "position": [95, 65, 125], "intensity": 43, "color": [0.16, 0.56, 1]},
+  "Fill": {"type": "light", "position": [-130, 120, 75], "intensity": 9, "color": [0.5, 0.65, 1]},
+  "Camera": {"type": "camera", "position": [-265, 32, 92], "target": [0, 0, 50], "lens": 29}
+}

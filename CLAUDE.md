@@ -8,10 +8,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 **Key capabilities:**
 - Programmatic video creation with Remotion (React-based)
-- AI voiceover generation with ElevenLabs or Qwen3-TTS
+- AI voiceover with ElevenLabs or Qwen3-TTS (cloud GPU, or a local clone on Apple silicon)
 - AI music generation with ACE-Step 1.5 (text-to-music, vocals, covers, stems)
 - Browser demo recording with Playwright
 - Asset processing with FFmpeg
+
+## Bring project lessons back to the toolkit
+
+This workflow applies to every project maintainers build in the toolkit workspace. Other users can
+opt in with the owner's permission.
+
+Bring all reusable lessons and useful discoveries back to the shared toolkit. Include failed
+approaches that another project could repeat. Write down what you tried, what you measured and where
+the result stops working. Put the finding beside the relevant tool or in its discovery notes and
+link it from the guide people use to start. When a fix applies across projects, include the change
+and a regression check. Generalise the example before committing or sharing it for review. Remove
+personal and client names, unreleased product details, credentials, voice and likeness data and
+identifying details from text, examples, media and metadata. Check branch names, commit messages, PR
+titles and descriptions too. Keep private assets, briefs, logs and session links out of Git.
+
+Use focused pull requests. Start from current upstream, separate unrelated changes and test each
+one. Maintainers get an Opus review of each PR, address the findings and have Opus review any
+revisions. Other contributors can request independent review and leave merging to the maintainers.
+Maintainers merge only when review findings are resolved and the checks pass on the final revision.
+Confirm the merge and record the PR in the project handoff. If blocked, record what remains open.
+
+Follow the owner's permissions for pushing, sharing changes with a reviewer and merging. If
+permission is missing, prepare the change locally and ask. Keep private project deliverables local
+unless the owner authorises their release separately.
 
 ## Registry
 
@@ -33,7 +57,7 @@ Walks through cloud GPU, file transfer (R2), and voice configuration. Most featu
 
 This command will:
 1. Scan for existing projects (resume or create new)
-2. Choose template (sprint-review, product-demo)
+2. Choose template
 3. Choose brand (or create one with `/brand`)
 4. Plan scenes interactively
 5. Create project with VOICEOVER-SCRIPT.md
@@ -44,7 +68,8 @@ This command will:
 
 ## Templates
 
-Templates live in `templates/`. Most are standalone Remotion projects; concept-explainer-short is pure Python. See registry `templates` section for the full list.
+Templates live in `templates/`. Most are standalone Remotion projects; concept-explainer-short is pure
+Python. Read a template's README before using it. See registry `templates` section for the full list.
 
 ### sprint-review
 Config-driven sprint review videos with theme system, config-driven content (`sprint-config.ts`), pre-built slides (Title, Overview, Summary, Credits), demo components (single video, split-screen), and audio integration.
@@ -59,26 +84,24 @@ pace and pitch. Ships as the finished release 650 build, so it renders as is; fo
 replace `src/scenes/` and the voice phrases. Method in the `synthetic-ui-demo` skill.
 
 ### lecture
-A presenter at a chalkboard (experimental, needs Blender): a fitted character rendered as one transparent clip a
-segment, standing at a board Remotion draws, with chalk written on the narration's words and windows the camera goes
-into. A lecture is its script, `lecture.json` and the timeline `tools/lecture.py timeline` writes; the code is
-`lib/lecture` and `tools/lecture.py`, so a new lecture copies none. `"opening": {}` starts it on the whole hall, a
-segment's `"closes"` cut to a closer second camera on the presenter, and `"shorts"` cut vertical Shorts from
-segments. The README is the walkthrough; `docs/blender.md` "A lecture" is the method.
+A presenter at a chalkboard (experimental, needs Blender): a fitted character rendered as transparent clips, standing
+at a board Remotion draws, with chalk written on the narration's words. A lecture is its script, `lecture.json` and
+the timeline `tools/lecture.py timeline` writes; the code is shared, so a new lecture copies none. `"opening": {}`
+starts it on the whole hall, a segment's `"closes"` cut to a closer camera, and `"shorts"` cut vertical Shorts from
+segments. The method is in `docs/blender/lecture.md`.
 
 ### howto
-Tutorial episodes about a tool, in chapters, with a 9:16 Short cut from each. One mark carries the series: a
-terminal prompt whose chevron fills into a play triangle and whose caret becomes the playhead on a track with a
-stop per chapter (the opening draws it, chapter cards move the playhead, the close rolls it back into a blinking
-prompt). Scenes are `ledger`, `figure`, `bars`, `statement`, `session` (`TerminalSession` filling the frame),
-`command` and `split` (who does what, with a count under each column), and every prop is a function of `cue`, so nothing is timed by hand. Numbers live in `facts.json` with
-their source and the day they were checked. A `session` shows only what a real run printed: capture the
-commands first, and mark in `facts.json` what is captured and what is quoted. `scripts/chapters.py` writes YouTube
-chapters from the timeline (not `publish_kit.py`, which makes one per narration file). Ships as the toolkit's own
-Getting started 1, "What it costs".
+Tutorial episodes about a tool, in chapters, with a 9:16 Short cut from each. Every prop is a function of `cue`, so
+nothing is timed by hand. Numbers live in `facts.json` with their source and the day they were checked. A `session`
+shows only what a real run printed: capture the commands first, and mark in `facts.json` what is captured and what is
+quoted. `scripts/chapters.py` writes YouTube chapters from the timeline (not `publish_kit.py`, which makes one per
+narration file). Ships as the toolkit's own Getting started 1, "What it costs".
 
 ### concept-explainer-short
-9:16 vertical concept-explainer shorts (TikTok/Reels/YouTube Shorts). **Python/moviepy, not Remotion** — the whole video derives from `scenes.json` (per-scene narration + visual asset). Pipeline: `gen_vo.py` (per-scene TTS via voiceover.py, clone or built-in, `--max-wpm` pacing clamp) → `gen_captions.py` (whisper word timing force-aligned to script text, needs `uv sync --extra whisper`) → `build.py` (audio-anchored composite: Ken Burns on stills, boomerang-looped clips, burned karaoke caption pills, ducked music). Renders at every stage — placeholder cards before assets, silent before audio. Visuals follow the FLUX/Ideogram/LTX split: Ideogram cards at `1440x2560` for anything text-bearing, LTX b-roll at `576x1024` for motion.
+9:16 vertical explainers (TikTok/Reels/YouTube Shorts). **Python/moviepy, not Remotion**: the whole video derives from
+`scenes.json` (narration and one visual per scene) and renders at every stage, with placeholder cards before assets and
+silent before audio. Ideogram cards at `1440x2560` for anything with text on it, LTX b-roll at `576x1024` for motion.
+For Chinese, Japanese or Thai set `font` in `config.json`.
 
 ## Blender (optional)
 
@@ -94,7 +117,24 @@ from a JSON shot spec. It needs Blender 4.2 or later and nothing else in the too
   machine and out of the repo.
 
 Format, verbs and shot grammar are in the `blender` skill. Setup, timings and a summary of every use are in
-`docs/blender.md`.
+`docs/blender.md`, which lists the pages in `docs/blender/` that hold the method for each kind of work (fitted
+characters, cloth, the painted look, the lecture, sets, idents, a film over several sessions). Read the page for
+the job before starting it, and write what a session learns into that page.
+
+For a run of pose, camera or light alternatives read [Blender studio](docs/blender-cloud-studio.md) first.
+Use a checked blend locally unless the director explicitly approves a quoted cloud budget and asset upload.
+For delegated refinement agree on a visible goal and limits, reserve each take, inspect it and record a decision
+using the [review loop](docs/blender/performance-review.md). Stop at the first limit or acceptance.
+Finish by recording evidence and failed attempts on the relevant Blender page or in docs/blender/discoveries/.
+Keep private decisions with the project. Promote repeatable lessons to tests, helpers and skill guidance.
+
+## Local studio storage
+
+For Unreal and Blender studio sessions, run `uv run tools/studio_storage.py audit` at handoff. Run `uv run tools/studio_storage.py worktrees` to locate large project and scratch folders in other checkouts. Keep the latest verified archive ID in private continuity notes. At project sign-off, [test a fresh restore against the live project](docs/studio-storage.md#retire-a-project). Report counts only. Review ignored work and shared dependencies before retiring a worktree. Review duplicate plans with the user before deleting any files.
+
+## Unreal Engine (experimental)
+
+Read [Unreal studio](docs/unreal-cloud-studio.md) and its discovery notes. Use the private example stage for local camera and light comparisons. Ask before engine installation or asset transfer. The local controller cannot rent GPUs. The [managed studio command](examples/unreal-studio/README.md#operate-a-saved-take-from-the-laptop) can. Run `uv run tools/unreal_cloud.py quote` first, explain the resource, expected cost and limits, and obtain an explicit budget from the user before using `start --authorize-spend`. Never start a lease unasked. Verify deletion and reconcile charges. Record findings with evidence and version before finishing.
 
 ## Manim (optional, experimental)
 
@@ -151,7 +191,7 @@ Read the file before using a tool in its row. Each holds the commands, the choic
 
 | Task | Read |
 |------|------|
-| Voiceover, 60db, a cloned voice that is flat or rushed, pronunciation | `docs/voiceover.md` |
+| Voiceover, 60db, local cloning on Apple silicon, a cloned voice that is flat or rushed, pronunciation | `docs/voiceover.md` |
 | Scene durations, word budgets, `sync_timing.py`, TTS drift, audio-anchored timelines | `docs/timing.md` |
 | `qc.py` (project, `--render`, `--layout`, loudness), sound effects on generated movement | `docs/qc.md` |
 | Burned captions, SRT and VTT | `docs/captions.md` |
@@ -161,7 +201,9 @@ Read the file before using a tool in its row. Each holds the commands, the choic
 | Talking heads (SoulX is the default, SadTalker when Modal is unavailable) | `docs/soulx.md`, `docs/sadtalker.md` |
 | Agent video jobs (`tools/video_job.py`, brief in, MP4 out) | `docs/agent-video-jobs.md` |
 | YouTube upload, publish kit, stats | `docs/youtube-upload.md`, the `youtube-stats` skill |
+| Thumbnails: what is known to work, how sure anybody is, testing on little traffic | `docs/thumbnails.md` |
 | Channel art (banner, avatar, watermark) and what a real channel set taught | `docs/youtube-channel-art.md` |
+| Cutting a release, and the Short that goes out with it (`tools/release_short.py`) | `docs/releasing.md` |
 | Running a series across sessions (a hub with state and approvals, a bible, a shared library) | `docs/series.md` |
 | Diagrams, code changes, 2D idents and looping backgrounds drawn by Manim (optional) | `docs/manim.md` |
 | Transitions | `lib/transitions/README.md` |
@@ -211,7 +253,7 @@ subjects. Old text is fixed when it's next touched. Web pages also go through ta
 9. **Iterate** - Adjust timing, content, styling with Claude Code
 10. **QC** - `uv run tools/qc.py --project projects/my-video` before rendering
 11. **Render** - `npm run render`, then `qc.py --render out/video.mp4 [--fix]` for loudness
-12. **Thumbnail** - Run `/thumbnail` for a 1280×720 Ideogram 4 thumbnail (hook phrase + brand colours)
+12. **Thumbnail** - Run `/thumbnail` for a 1280×720 thumbnail (compare real frames with the title, optional text; `docs/thumbnails.md`)
 13. **Publish** - Run `/publish` to upload the render to YouTube (metadata and thumbnail auto-filled from `project.json`)
 
 ## Project Lifecycle
@@ -221,16 +263,6 @@ Projects move through phases tracked in `project.json`:
 ```
 planning → assets → review → audio → editing → rendering → complete
 ```
-
-| Phase | Description |
-|-------|-------------|
-| `planning` | Defining scenes, writing script |
-| `assets` | Recording demos, gathering materials |
-| `review` | Scene-by-scene review in Remotion Studio (`/scene-review`) |
-| `audio` | Generating voiceover, music |
-| `editing` | Adjusting timing, previewing |
-| `rendering` | Final render in progress |
-| `complete` | Done |
 
 See `lib/project/README.md` for details on the project system.
 
@@ -252,7 +284,7 @@ timelines are in `docs/timing.md`. Read it before writing a script and after gen
 
 **Never use a raw HTML `<video>` tag** — Remotion requires its own component for frame-accurate rendering.
 
-The toolkit's templates use `<OffthreadVideo>` and `<Audio>` from the `remotion` package. Stick with these for consistency with existing templates. Upstream Remotion now also documents `<Video>` and `<Audio>` from the newer `@remotion/media` package (see `.claude/skills/remotion-official/`) — those add trim props, pitch shifting via `toneFrequency`, and richer loop behavior. Migrate per-template only if you need those features; both APIs render correctly.
+The toolkit's templates use `<OffthreadVideo>` and `<Audio>` from the `remotion` package. Stick with these. Migrate a template to `@remotion/media` only if it needs trim props, pitch shifting or richer looping (see `.claude/skills/remotion-official/`).
 
 ```tsx
 <OffthreadVideo src={staticFile('demo.mp4')} />

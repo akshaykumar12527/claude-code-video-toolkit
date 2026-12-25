@@ -1,0 +1,64 @@
+{
+  "provider": "salad",
+  "gpu_request": "RTX 4090",
+  "priority": "medium",
+  "backend_request": "CUDA",
+  "frame": 181,
+  "scene": "Fireside",
+  "blend_sha256": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1",
+  "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+  "blender": "5.3.0",
+  "sdk": "v0.7.0",
+  "sdk_binary_sha256": "9c5dc42439a9d8fad84b640b6e00746fc382db10b4299747c653dce7cb216c89",
+  "currency": "USD",
+  "pricing_source": "SaladCloud GPU classes medium",
+  "rate_cap_usd_h": 0.36,
+  "worker_limit_s": 600,
+  "ancillary_hold_usd": 0.06,
+  "runs": [
+    {
+      "state": "FAILED",
+      "estimated_compute_usd": 0.0302278,
+      "settled_usd": null,
+      "elapsed_s": 314.535,
+      "retries": 0,
+      "quoted_at": "2026-12-18T16:08:07.159042Z",
+      "hourly_usd": 0.347,
+      "reserved_usd": 0.12,
+      "reserved_to_close_s": 313.6025,
+      "attempts": 1,
+      "group_delete_ack": true,
+      "queue_absence_reads": 2,
+      "create_to_receipt_s": 20.551,
+      "queue_lifetime_to_second_absence_s": 320.432,
+      "revoked_targets": 1,
+      "queue_status": "cancelled",
+      "replay_confirmed": false,
+      "submitted_to_result_s": 144.136,
+      "running_to_deadline_s": 190.0,
+      "deadline_to_ack_s": 15.029,
+      "ack_to_empty_s": 16.32,
+      "queue_detail_group_counts": [
+        0,
+        0,
+        0
+      ],
+      "queue_list_group_count": 0,
+      "group_connection_matched": true,
+      "job_events": [
+        "created",
+        "cancelled"
+      ]
+    }
+  ],
+  "valid_frames": 0,
+  "estimated_compute_usd": 0.0302278,
+  "reserved_usd": 0.12,
+  "settled_usd": null,
+  "effective_cost_per_valid_frame_usd": null,
+  "prediction_eligible": false,
+  "stages": [
+    "salad_sdk started",
+    "salad_sdk ready"
+  ]
+}

@@ -610,7 +610,7 @@ class SoulXFlashHead:
         print(f"persisted to volume soulx-out as {label}.mp4")
         return {"success": True, "video": video_bytes, "stats": stats}
 
-    @modal.fastapi_endpoint(method="GET")
+    @modal.fastapi_endpoint(method="GET", requires_proxy_auth=True)
     def health(self) -> dict:
         return {
             "ok": self.pipeline is not None,
@@ -621,7 +621,7 @@ class SoulXFlashHead:
             "load_seconds": round(getattr(self, "load_seconds", -1), 1),
         }
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def generate_web(self, request: dict) -> dict:
         import base64
         import subprocess

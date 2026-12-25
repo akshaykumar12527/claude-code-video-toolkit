@@ -6,7 +6,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Captions, captionsFor } from '../components/Captions';
 import { loadFont } from '@remotion/google-fonts/Inter';
-import { Board, BoardDrawn } from './Board';
+import { Board, BoardDrawn, H, LookContext, W, useLook } from './Board';
 import { Camera } from './Camera';
 import { Chalk, ChalkDefs, SIZE, Seg, Stroke, Tap, WHITE, YELLOW, arrow, box, cross, line, ring, tick, under } from './chalk';
 import defaults from './defaults.json';
@@ -31,6 +31,7 @@ const sourceLines = (source: string | undefined, w: number, t: number) => (sourc
 const Pane: React.FC<{ item: NonNullable<BoardItem['pane']>; at: number; out?: number; videoFrames?: number; rect?: Rect; t?: number }> = ({ item, at, out, videoFrames, rect, t = 1 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const look = useLook();
   if (frame < at || (out !== undefined && frame > out + 8)) return null;
   const o = interpolate(frame, [at, at + 10], [0, 1], clamp) * (out === undefined ? 1 : interpolate(frame, [out, out + 8], [1, 0], clamp));
   // (a short places it on its own frame, `rect`, and sets its title and source line `t` times their size)
@@ -41,7 +42,7 @@ const Pane: React.FC<{ item: NonNullable<BoardItem['pane']>; at: number; out?: n
   const skip = Math.round((item.from ?? 0) * fps);
   const last = Math.max(skip, (videoFrames ?? Infinity) - 1);
   return (
-    <div data-qc="product" style={{ position: 'absolute', left: x, top: y, width: w, height: h, opacity: o, background: '#1b2422',
+    <div data-qc="product" style={{ position: 'absolute', left: x, top: y, width: w, height: h, opacity: o, background: look.pane,
       border: '2px solid rgba(243,240,230,0.75)', borderRadius: 6, fontFamily: SANS, color: WHITE, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', left: 20, top: 12 * t, fontSize: 26 * t, fontWeight: 600 }}>{title}</div>
       {image ? <Img src={staticFile(image)} style={box} /> : null}
@@ -54,9 +55,9 @@ const Pane: React.FC<{ item: NonNullable<BoardItem['pane']>; at: number; out?: n
       ) : null}
       {code ? (
         <pre style={{ position: 'absolute', left: 20, top: 56, right: 20, margin: 0, fontFamily: 'Menlo, Consolas, monospace', fontSize: 26,
-          lineHeight: 1.35, color: '#d9e0dc', whiteSpace: 'pre' }}>{code}</pre>
+          lineHeight: 1.35, color: look.pane_text, whiteSpace: 'pre' }}>{code}</pre>
       ) : null}
-      {source ? <div style={{ position: 'absolute', left: 20, bottom: 10 * t, fontSize: 22 * t, color: '#aebbb4' }}>{source}</div> : null}
+      {source ? <div style={{ position: 'absolute', left: 20, bottom: 10 * t, fontSize: 22 * t, color: look.pane_source }}>{source}</div> : null}
     </div>
   );
 };
@@ -117,14 +118,22 @@ const strokePath = (item: BoardItem, seed: number): string => {
 /** One segment's items on the board, chalked on their words, wiped before the next segment. */
 const SegmentBoard: React.FC<{ L: LectureTimeline; lecture: Lecture; n: number; custom: Custom; written?: number; until?: number }> = ({ L, lecture, n, custom, written, until }) => {
   const seg = lecture.segments[n];
+  // a heading stays up through the segments after it that are marked `continues`: the board under it is wiped
+  // for each, the heading with the last of them
+  let last = n;
+  while (seg.heading && lecture.segments[last + 1]?.continues) last += 1;
+  const from = written ?? (n === 0 && L.first > 0 ? L.first : L.S(n) - 12);
+  const heading = seg.heading ? (
+    <Chalk x={HX} y={HB} size={SIZE.l} at={written !== undefined ? -100 : L.S(n) - 4} quiet={written !== undefined}>{seg.heading}</Chalk>
+  ) : null;
   // `written`: the frame a short starts on, with this segment's heading already up (its first frame is the cover)
   return (
-    <Seg from={written ?? (n === 0 && L.first > 0 ? L.first : L.S(n) - 12)} to={until ?? L.N(n) - 20}>
+    <>
+    {last > n && until === undefined ? <Seg from={from} to={L.N(last) - 20} quiet>{heading}</Seg> : null}
+    <Seg from={from} to={until ?? L.N(n) - 20}>
       {/* after the room shots, the title they showed on the wall is still up, and goes with the first segment */}
       {n === 0 && L.first > 0 ? <Title lecture={lecture} /> : null}
-      {seg.heading ? (
-        <Chalk x={HX} y={HB} size={SIZE.l} at={written !== undefined ? -100 : L.S(n) - 4} quiet={written !== undefined}>{seg.heading}</Chalk>
-      ) : null}
+      {last > n && until === undefined ? null : heading}
       {(seg.board ?? []).map((item, k) => {
         const at = L.at(n, item.at);
         if (item.chalk !== undefined) {
@@ -146,6 +155,7 @@ const SegmentBoard: React.FC<{ L: LectureTimeline; lecture: Lecture; n: number; 
         return null;
       })}
     </Seg>
+    </>
   );
 };
 
@@ -170,13 +180,20 @@ export const Title: React.FC<{ lecture: Lecture }> = ({ lecture }) => (
 /** The compositions of a lecture: the video, the bare board (a still the video uses) and the titled board. */
 export const makeLecture = (lecture: Lecture, timeline: Timeline, custom: Custom = {}) => {
   const L = makeTimeline(lecture, timeline);
-  const tone = defaults.room_tone;
-  const Video: React.FC = () => (
+  const tone = timeline.roomTone ?? defaults.room_tone;  // (a fireside's is its fire)
+  // (every composition draws with the lecture's look: the board's colours, a chalkboard's unless lecture.json says)
+  const withLook = (C: React.FC): React.FC => () => <LookContext.Provider value={L.look}><C /></LookContext.Provider>;
+  const Video: React.FC = () => {
+    // (the fade the video ends on: the picture and the room's bed go together; a segment's own audio is left alone)
+    const frame = useCurrentFrame();
+    const fo = L.tl.fadeOut;
+    const lit = fo ? interpolate(frame, [fo.from, fo.from + fo.frames - 3], [1, 0], clamp) : 1;
+    return (
     <AbsoluteFill style={{ background: '#000' }}>
       <ChalkDefs />
       {L.first > 0 ? <Sequence durationInFrames={L.first}><Room L={L} /></Sequence> : null}
       <Sequence from={L.first} layout="none">
-        <AbsoluteFill style={{ overflow: 'hidden', background: '#222d2a' }}>
+        <AbsoluteFill style={{ overflow: 'hidden', background: L.look.ground }}>
           <Sequence from={-L.first} layout="none">
             <Camera moves={L.tl.moves}>
               <Board />
@@ -203,11 +220,13 @@ export const makeLecture = (lecture: Lecture, timeline: Timeline, custom: Custom
         </Sequence>
       ))}
       <Loop durationInFrames={tone.frames} layout="none">
-        <Audio src={staticFile(tone.file)} volume={(f) => tone.volume * Math.min(1, f / 20, (tone.frames - f) / 20)} />
+        <Audio src={staticFile(tone.file)} volume={(f) => tone.volume * lit * Math.min(1, f / 20, (tone.frames - f) / 20)} />
       </Loop>
       <PropSounds L={L} lecture={lecture} />
+      {lit < 1 ? <AbsoluteFill style={{ background: '#000', opacity: 1 - lit }} /> : null}
     </AbsoluteFill>
-  );
+    );
+  };
   const BoardTitle: React.FC = () => (
     <AbsoluteFill>
       <ChalkDefs />
@@ -218,7 +237,7 @@ export const makeLecture = (lecture: Lecture, timeline: Timeline, custom: Custom
   // The board alone on any frame of the video (its chalk and panes, no presenter, the camera at home): the still a
   // closer shot's hall hangs on its wall (`tools/lecture.py boards`).
   const BoardAt: React.FC = () => (
-    <AbsoluteFill style={{ background: '#222d2a' }}>
+    <AbsoluteFill style={{ background: L.look.ground }}>
       <ChalkDefs />
       <Board />
       <AbsoluteFill style={{ filter: 'url(#chalkFx)' }}>
@@ -229,8 +248,10 @@ export const makeLecture = (lecture: Lecture, timeline: Timeline, custom: Custom
   );
   const shorts = (lecture.shorts ?? []).map((spec) => makeShort(L, lecture, spec, custom, tone));
   const sv = { ...defaults.short, ...(lecture.shorts?.[0] ?? {}) };
+  const BoardBg: React.FC = () => <BoardDrawn />;
   const BoardShortBg: React.FC = () => <BoardDrawn w={sv.width} h={sv.height} tray={shortTray(L, sv)} />;
-  return { Video, BoardBg: BoardDrawn, BoardTitle, BoardAt, BoardShortBg, shorts, durationInFrames: L.tl.totalFrames, fps: L.tl.fps, L };
+  return { Video: withLook(Video), BoardBg: withLook(BoardBg), BoardTitle: withLook(BoardTitle), BoardAt: withLook(BoardAt),
+    BoardShortBg: withLook(BoardShortBg), shorts, durationInFrames: L.tl.totalFrames, fps: L.tl.fps, L };
 };
 
 type ShortLayout = typeof defaults.short;
@@ -292,12 +313,12 @@ const makeShort = (L: LectureTimeline, full: Lecture, spec: Short, custom: Custo
   const [ty0, ty1] = o.takeover_band;
   const tbox: Rect = { x: 0, y: ty0, w: o.width, h: ty1 - ty0 };
   const Video: React.FC = () => (
-    <AbsoluteFill style={{ background: '#222d2a' }}>
+    <AbsoluteFill style={{ background: L.look.ground }}>
       <ChalkDefs />
       <Board still="board/bg-short.png" w={o.width} h={o.height} tray={shortTray(L, o)} />
       <Sequence from={-from} layout="none">
         {/* the board's chalk, a column of it, scaled to the width */}
-        <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: '0 0',
+        <div style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0',
           transform: `translate(${-cx * k}px, ${o.top - cy * k}px) scale(${k})` }}>
           <AbsoluteFill style={{ filter: 'url(#chalkFx)' }}>
             {idx.map((n) => <SegmentBoard key={n} L={L} lecture={lecture} n={n} custom={custom} written={n === n0 ? from : undefined}
@@ -341,5 +362,6 @@ const makeShort = (L: LectureTimeline, full: Lecture, spec: Short, custom: Custo
       </Loop>
     </AbsoluteFill>
   );
-  return { id: spec.id, Video, durationInFrames: to - from, width: o.width, height: o.height, from };
+  const Lit: React.FC = () => <LookContext.Provider value={L.look}><Video /></LookContext.Provider>;
+  return { id: spec.id, Video: Lit, durationInFrames: to - from, width: o.width, height: o.height, from };
 };

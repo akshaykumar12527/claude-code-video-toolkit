@@ -170,7 +170,7 @@ run a dry-run before the real upload.
 | `--thumbnail` | Custom thumbnail (≤2MB, 1280×720) |
 | `--captions` + `--captions-language` | Caption file + language code (needs the force-ssl scope; an older token asks for `--auth`) |
 | `--playlist` | Playlist ID |
-| `--video-id` | Add captions, a thumbnail or a playlist to an uploaded video, without uploading |
+| `--video-id` | Add captions, a thumbnail, a playlist or a publish time (`--publish-at`) to an uploaded video, without uploading |
 | `--account` | Channel name namespacing the cached token (default `default`) |
 | `--auth` | Interactive login only — cache a token and exit |
 | `--check` | Login, channel, scopes, Data/Analytics API on or off, with fixes; read-only |

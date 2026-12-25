@@ -1,0 +1,342 @@
+{
+  "prediction_eligible": false,
+  "inputs": {
+    "blend": "scene.blend",
+    "blender_build": "02f0899d78e3",
+    "blender_version": "5.3.0",
+    "compiler_version": "1e0f3e980630116858d339b12b83c733d8f28d3b3776ec55152b3be0c9e5fbe3",
+    "files": {
+      "scene.blend": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1"
+    },
+    "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+    "independence": "independent",
+    "scene": "Scene",
+    "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+    "toolkit_revision": "b01d86d"
+  },
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "exposure_by_frame": {
+      "1": -12.899999618530273
+    },
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "trials": [
+    {
+      "attempt": "vast1",
+      "mode": "trial",
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.43500000000000005,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T13:58:26.848234Z",
+        "expires": "2026-12-17T14:00:26.848234Z",
+        "capacity": 1,
+        "cpu_cores": 12.0,
+        "ram_gib": 31.2158203125,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9903037,
+        "power_w": 450.0,
+        "down_usd_gb": 0.013020833333333334,
+        "up_usd_gb": 0.013020833333333334,
+        "available_s": 309438
+      },
+      "reserved_usd": 0.75,
+      "started": "2026-12-17T13:58:28.358652+00:00",
+      "through_closure_s": 251.393,
+      "compute_model_usd": 0.03037665,
+      "settled_usd": null,
+      "requested": [
+        1,
+        169,
+        348
+      ],
+      "completed": [],
+      "picture_hash": "a72a1e7cabb937b19941d745aa7b7c2d0d31f760c9aa0c52848c58327c5c9837",
+      "worker": "CLOSED"
+    },
+    {
+      "attempt": "vast2",
+      "mode": "crash",
+      "quote": {
+        "provider": "vast",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.4083333333333333,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "Vast.ai on-demand 30 GB",
+        "retrieved": "2026-12-17T14:05:52.507543Z",
+        "expires": "2026-12-17T14:07:52.507543Z",
+        "capacity": 1,
+        "cpu_cores": 24.0,
+        "ram_gib": 62.630859375,
+        "vram_gib": 23.98828125,
+        "reliability": 0.9995154,
+        "power_w": 450.0,
+        "down_usd_gb": 0.0026041666666666665,
+        "up_usd_gb": 0.00390625,
+        "available_s": 6275069
+      },
+      "reserved_usd": 0.75,
+      "started": "2026-12-17T14:05:53.726734+00:00",
+      "through_closure_s": 173.715,
+      "compute_model_usd": 0.01970378,
+      "settled_usd": null,
+      "requested": [
+        1,
+        169,
+        348
+      ],
+      "completed": [
+        {
+          "frame": 1,
+          "sha256": "19cd6b049eaea2d2fa74d821190f0fe1a9ea37b8b7e63a20ddbae5c96372e1f3",
+          "controller_seconds": 14.842,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 169,
+          "sha256": "363b349fd935a775918e2445392f9f1adfb49c3da3d085a74f59225b1160c587",
+          "controller_seconds": 15.871,
+          "ssim": 0.999978,
+          "mae": [
+            0.003345871913580247,
+            0.0015678047839506172,
+            0.0011983989197530865
+          ],
+          "peak": 19,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 348,
+          "sha256": "09f0b2ddfcbfac44685e23cf8f2e243e973ef6d4f23536dc4c823b53bf3d587b",
+          "controller_seconds": 16.288,
+          "ssim": 0.999733,
+          "mae": [
+            0.024634452160493828,
+            0.0151195987654321,
+            0.013668016975308643
+          ],
+          "peak": 4,
+          "passes_numeric_gate": true
+        }
+      ],
+      "picture_hash": "a72a1e7cabb937b19941d745aa7b7c2d0d31f760c9aa0c52848c58327c5c9837",
+      "worker": "CLOSED"
+    },
+    {
+      "attempt": "salad1",
+      "mode": "trial",
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T14:02:46.375839Z",
+        "expires": "2026-12-17T14:04:46.375839Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 469
+      },
+      "reserved_usd": 0.75,
+      "started": "2026-12-17T14:02:51.466145+00:00",
+      "through_closure_s": 154.989,
+      "compute_model_usd": 0.01493922,
+      "settled_usd": null,
+      "requested": [
+        1,
+        169,
+        348
+      ],
+      "completed": [
+        {
+          "frame": 1,
+          "sha256": "d676e90ddb2d866cd0925fa8228376ef0447f845ba185752275615ea8c41c93f",
+          "controller_seconds": 10.832,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 169,
+          "sha256": "14d6e9af73d11fdcf4b7a49f636a546c6ff2e56c53e077ee3bc702b37c8a5b26",
+          "controller_seconds": 10.716,
+          "ssim": 0.999978,
+          "mae": [
+            0.003351176697530864,
+            0.0015653935185185185,
+            0.0011979166666666666
+          ],
+          "peak": 19,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 348,
+          "sha256": "2b3f2ee910e7d2dc48ad63851c59ea3ff3a5403b7c8d62dacca9123b1870562d",
+          "controller_seconds": 11.629,
+          "ssim": 0.999733,
+          "mae": [
+            0.024635898919753086,
+            0.015118634259259259,
+            0.013668016975308643
+          ],
+          "peak": 4,
+          "passes_numeric_gate": true
+        }
+      ],
+      "picture_hash": "a72a1e7cabb937b19941d745aa7b7c2d0d31f760c9aa0c52848c58327c5c9837",
+      "worker": "CLOSED"
+    },
+    {
+      "attempt": "salad2",
+      "mode": "cancel",
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T14:09:01.852744Z",
+        "expires": "2026-12-17T14:11:01.852744Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 477
+      },
+      "reserved_usd": 0.75,
+      "started": "2026-12-17T14:09:05.092270+00:00",
+      "through_closure_s": 129.332,
+      "compute_model_usd": 0.01246617,
+      "settled_usd": null,
+      "requested": [
+        1,
+        169,
+        348
+      ],
+      "completed": [
+        {
+          "frame": 1,
+          "sha256": "b7c1507605f012406531918080b017138736ba73b38a63da155296a441a4283e",
+          "controller_seconds": 9.615,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        }
+      ],
+      "picture_hash": "a72a1e7cabb937b19941d745aa7b7c2d0d31f760c9aa0c52848c58327c5c9837",
+      "worker": "CLOSED"
+    },
+    {
+      "attempt": "salad3",
+      "mode": "cancel",
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T14:11:59.150611Z",
+        "expires": "2026-12-17T14:13:59.150611Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 477
+      },
+      "reserved_usd": 0.75,
+      "started": "2026-12-17T14:12:03.680087+00:00",
+      "through_closure_s": 109.968,
+      "compute_model_usd": 0.01059969,
+      "settled_usd": null,
+      "requested": [
+        1,
+        169,
+        348
+      ],
+      "completed": [
+        {
+          "frame": 1,
+          "sha256": "e9863ed4b653b54e80fa5de55f56283948a819ae559f7ca14503f821ad4246c8",
+          "controller_seconds": 10.782,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        }
+      ],
+      "picture_hash": "a72a1e7cabb937b19941d745aa7b7c2d0d31f760c9aa0c52848c58327c5c9837",
+      "worker": "CLOSED"
+    }
+  ]
+}

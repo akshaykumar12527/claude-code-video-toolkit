@@ -9,7 +9,7 @@ generated model, give it a face and fingers and act with it on any machine with 
   faces with only its base colour texture at 1024 px (2 MB). The UV seams were welded before reducing: reduced as
   imported, the mesh opened along every seam.
 - `mara_hands.glb`: the hands. Her generated hands have the fingers joined, so a second model was made the way
-  `docs/blender.md` describes: a FLUX.2 edit of a front still of her with the fingers spread, then Meshy from that
+  `docs/blender/characters.md` describes: a FLUX.2 edit of a front still of her with the fingers spread, then Meshy from that
   picture. Only its forearms and hands are kept, at full resolution (the fit finds fingers by the gaps between
   them, and fewer faces close the gaps).
 - `fit.json`: her joints, clothes line and face, read off front and side stills with a grid. Her right brow is under
@@ -29,7 +29,7 @@ generated model, give it a face and fingers and act with it on any machine with 
   held up and a wagged finger. A call over a pint: the phone, a wag, the glass taken up, drunk from and put
   down. No fitted body passes either yet, and that is their use: each failure is a number in `checks.json`
   (a hand inside the head, the two hands into each other, skin stretched over 4 times at a cuff or an armpit,
-  a body in the pub's table). Run them on every body after rig work; `docs/blender.md` lists what is open.
+  a body in the pub's table). Run them on every body after rig work; `docs/blender/characters.md` lists what is open.
 
 To fit her by hand: `uv run tools/blender_render.py fit --model tests/fixtures/blender-fitted/mara.glb
 --fit tests/fixtures/blender-fitted/fit.json --out mara-fitted.blend --preview fit/`, with `mara-fitted.blend` next

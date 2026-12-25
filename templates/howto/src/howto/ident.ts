@@ -4,7 +4,8 @@
  */
 import identJson from '../ident.json';
 
-type Clip = { file: string; frames: number; title_frame?: number };
+/** `ground` is the ground the clip was drawn on: text laid over it takes the ink that reads there (default dark) */
+type Clip = { file: string; frames: number; title_frame?: number; ground?: 'light' | 'dark' };
 
 export type Mark = {
   /** x, y, width, height of the mark in its own SVG's units */

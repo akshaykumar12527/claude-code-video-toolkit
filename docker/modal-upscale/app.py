@@ -128,7 +128,7 @@ class Upscaler:
         self._upscalers[cache_key] = upscaler
         return upscaler
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def upscale(self, request: dict) -> dict:
         import shutil
         import tempfile

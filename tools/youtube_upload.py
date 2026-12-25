@@ -441,7 +441,7 @@ def cloud_project_number(client_secrets: Optional[str]) -> Optional[str]:
     from config import get_youtube_client_secrets_file
     path = client_secrets or get_youtube_client_secrets_file()
     try:
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
         cid = (data.get("installed") or data.get("web") or {}).get("client_id", "")
     except (OSError, ValueError, TypeError):
         return None
@@ -584,6 +584,43 @@ def set_synthetic_media(youtube, video_id: str, status: dict) -> bool:
         return False
 
 
+KEEP_STATUS = ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids", "containsSyntheticMedia")
+
+
+def scheduled_status(current: dict, publish_at: str) -> dict:
+    """The status part that schedules an uploaded video. videos.update replaces the whole part, so every field the
+    video has is sent back (a left-out `embeddable` or `publicStatsViewable` turns false, a left-out
+    `containsSyntheticMedia` drops the AI disclosure), privacy stays private and `publishAt` is the new time."""
+    if current.get("privacyStatus") != "private":
+        raise ValueError(f"the video is {current.get('privacyStatus')}; only a private video can be scheduled")
+    keep = {k: current[k] for k in KEEP_STATUS if k in current}
+    return {**keep, "privacyStatus": "private", "publishAt": publish_at}
+
+
+def schedule_existing(youtube, video_id: str, publish_at: str) -> Optional[dict]:
+    """--video-id with --publish-at: read the video's status, then set its publish time keeping the rest. Returns
+    the status YouTube sent back (read the update's own response: a videos.list straight after can still show
+    the old one), or None."""
+    try:
+        items = youtube.videos().list(part="status", id=video_id).execute().get("items", [])
+        if not items:
+            log(f"No video {video_id} on this account's channel", "error")
+            return None
+        body = {"id": video_id, "status": scheduled_status(items[0]["status"], publish_at)}
+        got = youtube.videos().update(part="status", body=body).execute().get("status", {})
+    except ValueError as e:
+        log(f"Not scheduled: {e}", "error")
+        return None
+    except HttpError as e:
+        log(f"Not scheduled ({e})", "error")
+        return None
+    if got.get("publishAt"):
+        log(f"Scheduled: private until {got['publishAt']}, then public", "success")
+    else:
+        log("YouTube returned no publish time: check the video in Studio", "warn")
+    return got
+
+
 def set_thumbnail(youtube, video_id: str, thumb_path: str) -> bool:
     """Attach a custom thumbnail. Non-fatal: returns True/False, never raises out."""
     try:
@@ -656,8 +693,10 @@ def add_to_playlist(youtube, video_id: str, playlist_id: str) -> bool:
 def read_description(args) -> str:
     if args.description_file:
         if args.description_file == "-":
-            return sys.stdin.read()
-        return Path(args.description_file).read_text()
+            return sys.stdin.buffer.read().decode("utf-8-sig")
+        # UTF-8 whatever the OS codepage (Windows read German umlauts as mojibake);
+        # -sig drops the BOM PowerShell's Out-File writes.
+        return Path(args.description_file).read_text(encoding="utf-8-sig")
     return args.description or ""
 
 
@@ -683,8 +722,13 @@ def validate_args(args) -> Optional[str]:
     if args.video_id:
         if args.video:
             return "--video-id works on an uploaded video; leave out --video."
-        if not (args.thumbnail or args.captions or args.playlist):
-            return "--video-id needs something to add: --captions, --thumbnail or --playlist."
+        if not (args.thumbnail or args.captions or args.playlist or args.publish_at):
+            return "--video-id needs something to add: --captions, --thumbnail, --playlist or --publish-at."
+        if args.publish_at:
+            try:
+                args.publish_at = parse_publish_at(args.publish_at)
+            except ValueError:
+                return f"--publish-at is not a valid ISO8601 timestamp: {args.publish_at}"
         for label, p in (("--thumbnail", args.thumbnail), ("--captions", args.captions)):
             if p and not Path(p).exists():
                 return f"{label} file not found: {p}"
@@ -712,18 +756,21 @@ def validate_args(args) -> Optional[str]:
 
 
 def add_extras_to_existing(youtube, args):
-    """--video-id: thumbnail, captions and playlist for a video already on YouTube. Exits."""
+    """--video-id: thumbnail, captions, playlist and a publish time for a video already on YouTube. Exits."""
     vid = args.video_id
+    status = schedule_existing(youtube, vid, args.publish_at) if args.publish_at else None
     thumbnail_set = set_thumbnail(youtube, vid, args.thumbnail) if args.thumbnail else False
     captions_added = add_caption(youtube, vid, args.captions, args.captions_language) if args.captions else False
     playlist_added = add_to_playlist(youtube, vid, args.playlist) if args.playlist else False
     ok = all(done for asked, done in ((args.thumbnail, thumbnail_set), (args.captions, captions_added),
-                                      (args.playlist, playlist_added)) if asked)
+                                      (args.playlist, playlist_added),
+                                      (args.publish_at, bool(status and status.get("publishAt")))) if asked)
     if args.json_out:
         emit_json({
             "success": ok, "videoId": vid, "url": f"https://www.youtube.com/watch?v={vid}",
             "account": args.account, "thumbnailSet": thumbnail_set, "captionsAdded": captions_added,
             "playlistId": args.playlist if playlist_added else None, "uploadStatus": "existing",
+            **({"privacyStatus": status.get("privacyStatus"), "publishAt": status.get("publishAt")} if status else {}),
         })
     sys.exit(0 if ok else 1)
 
@@ -745,6 +792,7 @@ Examples:
   %(prog)s --video out/v.mp4 --title "T" --tags "a,b"     # upload private (default)
   %(prog)s --video out/v.mp4 --title "T" --publish-at 2026-06-10T15:00:00Z --thumbnail t.png
   %(prog)s --video out/v.mp4 --title "T" --dry-run --json-out   # validate, no upload
+  %(prog)s --video-id ID --publish-at 2026-06-10T15:00:00Z       # schedule a private video already up
 
 Headless servers: run --auth once on a machine with a browser, then copy the cached
 token (default _internal/.youtube/token_<account>.json) to the server.
@@ -781,8 +829,9 @@ Note: until your OAuth app is Google-verified, uploads are force-locked to priva
     parser.add_argument("--captions", help="Path to a caption file (.srt/.vtt)")
     parser.add_argument("--captions-language", default="en", help="Caption language code (default: en)")
     parser.add_argument("--playlist", help="Playlist ID to add the video to")
-    parser.add_argument("--video-id", help="Add --captions, --thumbnail or --playlist to an already uploaded "
-                        "video instead of uploading one")
+    parser.add_argument("--video-id", help="Add --captions, --thumbnail, --playlist or --publish-at to an already "
+                        "uploaded video instead of uploading one (--publish-at schedules a private video, keeping "
+                        "every other status field)")
     parser.add_argument("--made-for-kids", action="store_true", help="Set selfDeclaredMadeForKids")
     parser.add_argument("--synthetic-media", action="store_true",
                         help="Disclose realistic AI-generated or altered content (status.containsSyntheticMedia): "
@@ -887,6 +936,9 @@ def main():
         if body is not None:
             log("Dry run — request body (no upload):", "info")
             print(json.dumps(body, indent=2), file=sys.stderr)
+        elif args.publish_at:
+            log(f"Dry run: would schedule {args.video_id} for {args.publish_at}, private until then, keeping its "
+                "other status fields", "info")
         auth_ok = False
         auth_msg = None
         missing = []
@@ -906,7 +958,7 @@ def main():
             emit_json({
                 "success": True, "dryRun": True, "authOk": auth_ok, "authError": auth_msg,
                 "missingScopes": missing, "requestBody": body, "account": args.account,
-                "notes": notes,
+                "notes": notes, **({"videoId": args.video_id, "publishAt": args.publish_at} if args.video_id else {}),
             })
         sys.exit(0)
 

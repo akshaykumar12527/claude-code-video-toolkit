@@ -38,6 +38,14 @@ https://www.youtube.com/t/terms and https://policies.google.com/privacy.
 Other tools in the toolkit send your prompts, audio or images to the AI providers you configure (for example
 Modal, RunPod, ElevenLabs, Ideogram), under those providers' own terms. Each is opt-in and uses your own API key.
 
+Some cloud GPU tools upload their input first: voice cloning, talking heads, upscaling and watermark removal. They use
+your own Cloudflare R2 bucket when you have set one up. If there is none, or the upload to it fails, they try public
+temporary file hosts, where anyone with the link can fetch the file until it expires. Setting up R2 does not by itself
+rule that out. Other tools send the input straight to your endpoint or provider. Local voice cloning on Apple silicon (`voiceover.py --provider mlx`) uploads nothing.
+
+Rendering on a rented GPU (Blender or Unreal, both optional and experimental) copies your scene to that machine.
+Marketplace machines belong to third parties who can read it, so use them for public scenes only.
+
 ## Contact
 
 Open an issue at https://github.com/digitalsamba/agent-video-toolkit/issues.

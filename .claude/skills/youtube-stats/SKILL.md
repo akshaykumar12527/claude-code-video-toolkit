@@ -1,6 +1,6 @@
 ---
 name: youtube-stats
-description: How published videos are doing on YouTube, and what to learn from it. Views, likes, comments and subscribers per video, plus watch time, retention and traffic sources (Shorts feed, search, external) with the Analytics scope, saved as snapshots so trends show; GitHub traffic beside it to see whether YouTube sends people to the repo. Use when asked how a video or the channel is doing, which title, cover or genre worked, whether to make more of something, or for a weekly stats check.
+description: How published videos are doing on YouTube, and what to learn from it. Views, likes, comments and subscribers per video, plus watch time, retention, engaged views, traffic sources (Shorts feed, search, external) and the search terms that found each video with the Analytics scope, saved as snapshots so trends show; GitHub traffic beside it to see whether YouTube sends people to the repo. Use when asked how a video or the channel is doing, which title, cover or genre worked, whether to make more of something, or for a weekly stats check.
 ---
 
 # YouTube stats
@@ -17,7 +17,7 @@ daily or weekly run is the trend. `--no-save` for a look without a snapshot.
 ## Setup
 
 It reuses the token `youtube_upload.py --auth --account NAME` cached, so views, likes and comments work at once.
-Watch time, retention and traffic sources need the YouTube Analytics API:
+Watch time, retention, engaged views, traffic sources and search terms need the YouTube Analytics API:
 
 1. Google Cloud Console, the uploader's project: **APIs & Services → Library → YouTube Analytics API → Enable**.
 2. **OAuth consent screen → Data access → Add or remove scopes**: add
@@ -27,7 +27,10 @@ Watch time, retention and traffic sources need the YouTube Analytics API:
    scopes and Analytics together and replaces the cached token, so the uploader keeps working.
 
 Impressions and click-through rate are asked for separately: the metrics reference lists them, but the API has
-refused them in the past. When it refuses, the report says so; Studio still shows them.
+refused them in the past. When it refuses, the report says so; Studio still shows them (Analytics, Advanced
+mode, Content, exported by traffic source). Click-through only compares within one traffic source, and a video
+with a few hundred impressions cannot tell one thumbnail from another: `docs/thumbnails.md` has what is known
+about thumbnails and how to test on little traffic.
 
 ## Reading it
 
@@ -41,6 +44,13 @@ refused them in the past. When it refuses, the report says so; Studio still show
   Short means the hook or the middle lost them; check where with Studio's retention graph.
 - **Long videos: impressions × CTR × view duration.** A low CTR is the title or thumbnail; a short duration is the
   opening.
+- **Engaged views say whether anyone watched.** A Short's views count every swipe that started it; engaged views
+  count the ones that stayed past the first seconds. A Short with 100 views and 25 engaged was mostly swiped past.
+- **Search terms are for long videos.** The report lists the terms that found a video (`searched for:`). On a long
+  video they say what people look for: name the tool or the problem they typed, not your own product, in the
+  title. On a Short they are mostly unrelated searches, since YouTube shows Shorts in results for almost anything;
+  don't read them. YouTube leaves out terms few people typed, so the terms shown cover only part of the search
+  views, and a video with a handful of search views often shows none.
 - **YouTube lags.** Analytics is 1-2 days behind, and a new Short's first 48 hours are the feed testing it; judge
   after a week.
 - **The repo is the goal.** `--github` shows the last 14 days of repo referrers; `youtube.com` appearing there is
@@ -68,3 +78,16 @@ Findings, not numbers: write each as what changed and what happened, with the da
 - 2026-11-08, baseline: You're On Mute (`1hyDgC5Qg_o`) and The Great Return (`e4HW-tvi8-8`) public for about a
   day, 1 and 0 views; channel 26 subscribers. The repo got ~10k unique visitors in 14 days, mostly from Google,
   none from YouTube yet.
+- 2026-12-11, a month in (53 subscribers): the feed pushes a Short with a character in it (the 3D teaser 1,161
+  feed views at 52% watched, the character Short 305) and gives a how-to Short cut from a chapter 10 to 110. A
+  chapter Short whose first line is a question the viewer already has ("Why not just record your product demo?")
+  was watched 186% of its length; ones that open on a statement ("Change one file...", "Five steps...") lost
+  people in the first seconds (12 to 18%). Long how-to episodes find viewers through search (the Modal setup
+  episode: 40 of 96 views), not the feed. Videos embedded on the site get their views there (`EXT_URL`). Still
+  no YouTube referrals to the repo.
+- 2026-12-11, search terms (window 1 Nov to 11 Dec): the Modal episode was found by "modal", "soulx-flashhead",
+  "modal ai" and "modal.com", the names of the service and a model it runs, and got 42 of its 92 views from
+  search. Episodes titled after the toolkit or after Claude Code in general got fewer (23 for the first, 5 and 7 for the next two). One video is a direction, not proof. What search
+  found otherwise was the name of a tool beside Claude: "blender claude", "remotion claude code", "claude code 3d
+  animation". Four chapter Shorts per episode did no harm (the fourth was often the best; the feed picks which
+  Short to test, with no pattern by position) but earned little: 15 made 506 views, median 19, no subscribers.

@@ -92,7 +92,10 @@ Before gathering configuration, check if we're in a project context:
    **Question 1 - TTS Provider:**
    Options:
    - ElevenLabs (default) — high quality, paid API
-   - Qwen3-TTS — self-hosted via RunPod, free/cheap, voice cloning
+   - Qwen3-TTS on Modal (default for cloud Qwen3) or RunPod
+   - Local Qwen3-TTS clone on Apple silicon. Use the isolated Python with
+     `--provider mlx --mlx-model PATH` from [the local guide](../../docs/voiceover.md#local-voice-cloning-on-apple-silicon).
+     Skip cloud setup and keep the recording local. Use the same scene review and pacing checks.
 
    If Qwen3-TTS is selected, check the project brand (from `project.json`) for a clone profile:
    1. Load `brands/{brand}/voice.json`
@@ -154,80 +157,80 @@ Before gathering configuration, check if we're in a project context:
 
    **ElevenLabs — Per-scene mode (recommended):**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
-     --scene-dir public/audio/scenes \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
      --json
    ```
 
    **ElevenLabs — With concat for SadTalker:**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
-     --scene-dir public/audio/scenes \
-     --concat public/audio/voiceover-concat.mp3 \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
+     --concat PROJECT_DIR/public/audio/voiceover-concat.mp3 \
      --json
    ```
 
    **ElevenLabs — Single-file mode (legacy):**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --script "SCRIPT_PATH" \
-     --output "public/audio/voiceover.mp3" \
+     --output "PROJECT_DIR/public/audio/voiceover.mp3" \
      --json
    ```
 
    **Qwen3-TTS — Per-scene mode:**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --provider qwen3 \
      --speaker SPEAKER_NAME \
-     --scene-dir public/audio/scenes \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
      --json
    ```
 
    **Qwen3-TTS — With brand clone profile:**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --provider qwen3 \
      --brand BRAND_NAME \
-     --scene-dir public/audio/scenes \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
      --json
    ```
 
    **Qwen3-TTS — With tone preset:**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --provider qwen3 \
      --speaker Ryan \
      --tone warm \
-     --scene-dir public/audio/scenes \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
      --json
    ```
 
    **Qwen3-TTS — With custom instruction (overrides --tone):**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --provider qwen3 \
      --speaker Ryan \
      --instruct "Speak warmly and calmly" \
-     --scene-dir public/audio/scenes \
+     --scene-dir PROJECT_DIR/public/audio/scenes \
      --json
    ```
 
    **Qwen3-TTS — Single-file mode:**
    ```bash
-   cd REPO_ROOT/PROJECT_DIR
-   python ../tools/voiceover.py \
+   cd REPO_ROOT
+   uv run tools/voiceover.py \
      --provider qwen3 \
      --speaker Ryan \
      --script "SCRIPT_PATH" \
-     --output "public/audio/voiceover.mp3" \
+     --output "PROJECT_DIR/public/audio/voiceover.mp3" \
      --json
    ```
 
@@ -247,7 +250,8 @@ Before gathering configuration, check if we're in a project context:
    Concatenated: public/audio/voiceover-concat.mp3 (50.5s)
 
    Next steps:
-   1. Update sprint-config.ts with audioFile for each scene
+   1. Name each file on its scene in the config (`audioFile: 'scenes/01-title.mp3'` in sprint-config.ts or
+      demo-config.ts), then `uv run tools/sync_timing.py --apply`
    2. If using narrator, run SadTalker with voiceover-concat.mp3
    3. Optional burned captions: uv run tools/captions.py PROJECT_DIR/public/audio/scenes
    ```
@@ -268,10 +272,12 @@ Before gathering configuration, check if we're in a project context:
 
 ## Tool Location
 
-- Voiceover tool: `tools/voiceover.py` (run from the toolkit root, or use `../tools/voiceover.py` from a project directory)
+- Voiceover tool: `tools/voiceover.py`. Run it from the toolkit root with `uv run`, giving the project's paths
+  (`projects/my-video/public/audio/scenes`); there is no bare `python` on many machines, and `tools/` is relative
 - Qwen3-TTS tool: `tools/qwen3_tts.py`
 - Config: `_internal/toolkit-registry.json` (voice ID)
-- API Key: `.env` file (`ELEVENLABS_API_KEY` for ElevenLabs, `RUNPOD_API_KEY` + `RUNPOD_QWEN3_TTS_ENDPOINT_ID` for Qwen3)
+- Keys: `.env` (`ELEVENLABS_API_KEY` for ElevenLabs; for Qwen3, `MODAL_QWEN3_TTS_ENDPOINT_URL` on Modal, the default,
+  or `RUNPOD_API_KEY` + `RUNPOD_QWEN3_TTS_ENDPOINT_ID` with `--cloud runpod`)
 
 ## Voice Settings Reference
 
@@ -320,8 +326,11 @@ Share these tips with the user:
 - If voice ID is missing, tell user to set `config.voiceId` in `toolkit-registry.json`
 
 **Qwen3-TTS:**
-- If `RUNPOD_API_KEY` is missing, tell user to add it to `.env`
-- If `RUNPOD_QWEN3_TTS_ENDPOINT_ID` is missing, tell user to run `uv run tools/qwen3_tts.py --setup`
+- On Modal (the default): if `MODAL_QWEN3_TTS_ENDPOINT_URL` is missing, tell user to run
+  `uv run tools/modal_setup.py qwen3_tts` (or `/setup`). The first call after a quiet spell wakes the model and
+  can take a minute or two; the next is seconds.
+- On RunPod (`--cloud runpod`): if `RUNPOD_API_KEY` is missing, tell user to add it to `.env`; if
+  `RUNPOD_QWEN3_TTS_ENDPOINT_ID` is missing, tell user to run `uv run tools/qwen3_tts.py --setup --cloud runpod`
 
 **Both:**
 - If script file not found, offer to create a template

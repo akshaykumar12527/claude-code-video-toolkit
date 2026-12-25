@@ -232,6 +232,8 @@ def render(events_path, out_path, seed=3, start=0.0, end=None, score=True, room=
                     * math.sin(2 * math.pi * (240 + 90 * math.sin(11 * t)) * t), g * 0.05)
         elif k == "switch":  # a wall switch: a short hard click
             mix.add(t, 0.03, lambda t: math.exp(-160 * t) * (math.sin(2 * math.pi * 2400 * t) + rng.uniform(-1, 1)), g * 0.3)
+        elif k == "remote_click":  # a remote's button: a small soft click
+            mix.add(t, 0.02, lambda t: math.exp(-220 * t) * (math.sin(2 * math.pi * 3100 * t) + 0.5 * rng.uniform(-1, 1)), g * 0.18)
         elif k == "lamp_stutter":  # a tube starting: ticks and a buzz at twice the mains
             for j, dt in enumerate((0.0, 0.09, 0.21, 0.26, 0.38)):
                 mix.add(t + dt, 0.025, lambda t: math.exp(-120 * t) * rng.uniform(-1, 1), g * 0.12)

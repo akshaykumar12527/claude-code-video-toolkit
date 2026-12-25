@@ -7,11 +7,14 @@ Social cut-downs, transcript highlights, redubbing and NotebookLM branding. Run 
 ```bash
 uv run tools/cutdown.py --input out/video.mp4 --platform shorts                 # whole video, 9:16
 uv run tools/cutdown.py --input out/video.mp4 -f 9:16 -f 1:1 --start 1:05 --end 1:50
+uv run tools/cutdown.py --input out/video.mp4 --segment 1:05-1:50 --subtitles out/video.srt   # burned in
 uv run tools/cutdown.py --input out/video.mp4 --mode crop \
     --segment 0:04-0:11 --segment 0:42-0:58@0.25                                 # highlight reel
 ```
 
-Outputs land beside the input as `<name>-9x16.mp4` etc. `blur`, `crop` and `pad` need only FFmpeg.
+Outputs land beside the input as `<name>-9x16.mp4` etc. They are quick: 15 s of a 1080p episode to 9:16
+`blur` with a logo took 2.5 s on an M-series Mac. A cut-down burns subtitles in only when asked (`--subtitles`, below); a template that draws its Short
+for the tall frame (`templates/howto`) burns word-lit captions in and keeps text at full size, where `blur` shows it at 56%. `blur`, `crop` and `pad` need only FFmpeg.
 `--mode track` follows a single face, or a textured subject selected with `--box x,y,width,height`
 in source pixels at each segment's start. Install its optional dependency with `uv sync --extra vision`.
 It supports the same `--platform`, repeated `-f` and `--segment` options as other modes:
@@ -28,7 +31,7 @@ is required. Reruns overwrite outputs via temporary files and `os.replace`; `--d
 - **Pick the mode by content.** `blur` (default) fits the whole frame over a blurred copy, so
   nothing is cut: right for slides and screen recordings. `crop` fills the frame by cutting the
   sides: right for talking heads and single-subject shots; `--focus 0-1` (or `@FOCUS` per
-  segment) picks what to keep. `pad` is `blur` over a solid colour (`--brand` uses `bgDark`).
+  segment) picks what to keep. `pad` is `blur` over a solid colour (`--brand` uses `bgDark`, for the subtitle plates as well).
 - **A subject that crosses the frame.** Try `--mode track` first: it follows a face that is in frame when the
   segment starts. When the thing to keep is not the face (a mug set down, a laptop lid), or the subject walks in
   after the start, give the segment several focus values and the crop moves through them, evenly spaced in time:
@@ -42,6 +45,31 @@ is required. Reruns overwrite outputs via temporary files and `os.replace`; `--d
   so `/publish` needs no special flag.
 - `--overlay frame.png` lays a full-frame PNG (with transparency) on top, e.g. a branded header
   band made with Ideogram or by hand.
+- **A mark in the corner.** `--logo mark.png` sets a PNG with transparency in one corner of every
+  output, scaled to `--logo-height` (output pixels, 96 by default) and `--logo-inset` from both
+  edges. `--logo-corner` moves it where the footage itself already shows something in that corner.
+  It goes on last, over `--overlay` as well. Unlike `--overlay` it fades in and out, and it does
+  not have to stand for the whole video: `--logo-window 0-48`, repeatable, says when it is on
+  screen. Windows that overlap or touch count as one. Those times are in the finished cut-down, not in the source, so a window still means
+  what it says after `--segment` has joined several ranges. Take the mark down before the video's
+  own sign-off, where a second one would sit on top of the first.
+- **Subtitles burned in.** Feeds play without sound, so a cut-down needs its words in the picture.
+  `--subtitles video.srt` (or `.vtt`) takes the subtitle file of the source video and burns it in,
+  each line on a rounded plate of its own. Unlike a logo window, its times are the source's: every
+  cue follows the cuts, so one file serves any `--segment` selection, and a cue that a cut runs
+  through shows for the part that is kept. The text is wrapped again for the frame, by width, on up
+  to four lines, at `--subtitle-size 48` output pixels. A cue with more words than four lines hold
+  (a sentence or a paragraph from another tool) is shown in parts, one after another; when a single
+  word is wider than the frame, the whole cut-down is set smaller. A warning says so either way. In 9:16 the plates stand a fifth of the
+  height above the bottom edge, clear of the app's own caption and buttons; `--subtitle-bottom`
+  moves them. `--subtitle-font` takes a TTF or OTF file (a bold system sans by default, which has Latin, Greek
+  and Cyrillic: name a font for any other script or for emoji, or they come out as empty boxes), and
+  `--brand name` sets the plate in the brand's `bgDark`, the colour pad mode takes, with white text, or the
+  brand's `textDark` where the ground is light. `--subtitle-color` and `--subtitle-plate` set either by hand
+  and win over the brand; text that is hard to read on its plate (under 3 to 1) is warned about. The logo goes over the
+  plates. This is drawn with Pillow and laid on as one input, so it needs neither the `subtitles`
+  nor the `ass` filter, which many ffmpeg builds leave out. For karaoke captions inside a Remotion
+  video, see `docs/captions.md` instead.
 
 ## Transcript highlights
 

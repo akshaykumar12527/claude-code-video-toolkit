@@ -1,0 +1,22 @@
+{
+  "Floor": {"type": "cube", "position": [0, 0, -5], "scale": [20, 20, 0.1]},
+  "Backdrop": {"type": "cube", "position": [200, 0, 300], "scale": [0.1, 25, 6]},
+  "Plinth": {"type": "cylinder", "position": [0, 0, 7], "scale": [1.32, 1.32, 0.14]},
+  "Base": {"type": "cube", "position": [0, 0, 17], "scale": [0.33, 0.87, 0.06]},
+  "Cabinet": {"type": "cube", "position": [0, 0, 47], "scale": [0.37, 0.99, 0.54]},
+  "Dial": {"type": "sphere", "position": [-18.5, 28, 52], "scale": [0.13, 0.27, 0.27]},
+  "Button": {"type": "sphere", "position": [-18.5, 28, 31], "scale": [0.06, 0.08, 0.08]},
+  "BandA": {"type": "cube", "position": [-20, -17, 64], "scale": [0.03, 0.47, 0.028]},
+  "BandB": {"type": "cube", "position": [-20, -17, 57], "scale": [0.03, 0.47, 0.028]},
+  "BandC": {"type": "cube", "position": [-20, -17, 50], "scale": [0.03, 0.47, 0.028]},
+  "BandD": {"type": "cube", "position": [-20, -17, 43], "scale": [0.03, 0.47, 0.028]},
+  "BandE": {"type": "cube", "position": [-20, -17, 36], "scale": [0.03, 0.47, 0.028]},
+  "BandF": {"type": "cube", "position": [-20, -17, 29], "scale": [0.03, 0.47, 0.028]},
+  "PostL": {"type": "cylinder", "position": [0, -28, 80], "scale": [0.035, 0.035, 0.12]},
+  "PostR": {"type": "cylinder", "position": [0, 28, 80], "scale": [0.035, 0.035, 0.12]},
+  "Handle": {"type": "cube", "position": [0, 0, 88], "scale": [0.055, 0.6, 0.04]},
+  "Key": {"type": "light", "position": [-90, -105, 155], "intensity": 24, "color": [1, 0.55, 0.23]},
+  "Rim": {"type": "light", "position": [95, 65, 125], "intensity": 43, "color": [0.16, 0.56, 1]},
+  "Fill": {"type": "light", "position": [-130, 120, 75], "intensity": 9, "color": [0.5, 0.65, 1]},
+  "Camera": {"type": "camera", "position": [-265, 32, 92], "target": [0, 0, 50], "lens": 29}
+}

@@ -181,6 +181,23 @@ from the matching SVG.
   identical to a still of the flat mark. That is the same check the Blender ident runs, and it passed with a
   difference of zero.
 - It has no depth, light or bloom. It is the 2D ident: seconds to render, no Blender.
+- **A Manim ident fills a brand's ident slot.** `uv run examples/manim-ident/build.py` renders `Typed` as the open
+  and `ChainClose` as the close at 1920x1080 and 1080x1920, lays the sound, and adds an entry called `manim` to
+  `brands/<brand>/ident/ident.json` with the hit frame, the frame the picture rests from, and `"ground": "light"`
+  (`docs/creating-brands.md`, "Mark and ident"). `templates/howto` then plays it with
+  `uv run scripts/ident.py --episode manim --short manim`. What that took:
+  - **One scene, two shapes.** A portrait frame is 9 units wide, so sizes typed for 14.2 units overflow it. The
+    scenes multiply every size by one factor from `config.frame_width`.
+  - **A close is an open with a longer rest.** `ChainClose` is `Chain` with 1.5 s on the flat mark in place of
+    0.6, which is the time a link under it needs.
+  - **A scene with no `play` or `wait` writes a PNG**, and the render tool then finds no clip. A still to compare
+    against needs `self.wait(0.1)`.
+  - **Clicks and whooshes are thin beside a voice.** With its peak at the level of the Blender ident's hit, the
+    loudest 400 ms of the typed open measured 6 dB under the Blender one and 7 dB under narration at -16 LUFS.
+    The build lifts the open 5 dB under a limiter. Integrated loudness says little about a three second clip of
+    clicks: compare the loudest moment (`ffmpeg -af ebur128`, the highest `M:`).
+  - **Say which ground the clip is on.** The template laid a Short's title over the close clip in white, which
+    was right for a dark Blender stage and unreadable on this one until the manifest carried `ground`.
 - The how-to template already draws a 2D mark in Remotion when a brand has no ident. Before building a Manim
   ident maker, compare the two on the same mark.
 

@@ -521,7 +521,7 @@ class LTX2:
         self._current_style_lora = style_lora
         print(f"Pipeline loaded in {time.time() - start:.1f}s")
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def generate(self, request: dict) -> dict:
         """Generate video from text prompt (and optional image)."""
         import base64

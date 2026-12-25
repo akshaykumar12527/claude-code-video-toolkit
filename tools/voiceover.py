@@ -131,7 +131,7 @@ def _get_elevenlabs_imports():
             "\n"
             "  2. Use Qwen3-TTS instead (free, self-hosted):\n"
             "     uv run tools/voiceover.py --provider qwen3 --speaker Ryan --scene-dir public/audio/scenes --json\n"
-            "     (Requires RunPod account — run: uv run tools/qwen3_tts.py --setup)\n"
+            "     (Needs a Modal account; run once: uv run tools/qwen3_tts.py --setup\n      On RunPod, add --cloud runpod to both commands)\n"
             "\n"
             "  3. Skip voiceover entirely:\n"
             "     Videos render fine without audio. Add voiceover later when ready.",
@@ -185,7 +185,7 @@ Examples:
         "--provider",
         type=str,
         default="elevenlabs",
-        choices=["elevenlabs", "qwen3", "60db"],
+        choices=["elevenlabs", "qwen3", "60db", "mlx"],
         help="TTS provider (default: elevenlabs)",
     )
 
@@ -295,6 +295,9 @@ Examples:
         help="Qwen3-TTS nucleus sampling (default: model default ~0.8, range: 0.1-1.0)",
     )
 
+    parser.add_argument("--mlx-model", type=Path, help="Local MLX Qwen3-TTS Base directory")
+    parser.add_argument("--mlx-seed", type=int, help="Initial seed for the local MLX session")
+
     # Cloud GPU provider (for Qwen3-TTS)
     parser.add_argument(
         "--cloud",
@@ -350,7 +353,10 @@ Examples:
         help="Qwen3 only: relay the cloud call's progress on stderr, including its "
              "'cost' event (json: one JSON line per event, for agents and job runners)",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.provider != "mlx" and (args.mlx_model is not None or args.mlx_seed is not None):
+        parser.error("--mlx-model and --mlx-seed require --provider mlx")
+    return args
 
 
 def _progress_reporter(args):
@@ -800,6 +806,7 @@ def process_scene_directory(
     cloud: str = "runpod",
     max_wpm: float | None = None,
     progress=None,
+    local_clone=None,
 ) -> list[dict]:
     """Process all .txt files in directory, generate .mp3 for each."""
     txt_files = sorted(scene_dir.glob("*.txt"))
@@ -820,13 +827,15 @@ def process_scene_directory(
             continue
 
         scene_instruct = instruct
-        if provider == "qwen3":
+        if provider in ("qwen3", "mlx"):
             import re
             first_line = script.split("\n", 1)[0].strip()
             m = re.match(r"^\[(tone|instruct):\s*(.+?)\]\s*$", first_line, re.IGNORECASE)
             if m:
                 kind, value = m.group(1).lower(), m.group(2).strip()
-                if kind == "tone":
+                if provider == "mlx":
+                    print("Note: Local cloning ignores scene voice directions.", file=sys.stderr)
+                elif kind == "tone":
                     from qwen3_tts import resolve_tone
                     scene_instruct = resolve_tone(value, "")
                 else:
@@ -910,7 +919,10 @@ def process_scene_directory(
         if not json_output:
             print(f"Generating {s['mp3_file'].name}...", file=sys.stderr)
 
-        if provider == "qwen3":
+        if provider == "mlx":
+            result = local_clone.generate(s["script"], s["mp3_file"])
+            _apply_pacing_qc(result, s["script"], max_wpm)
+        elif provider == "qwen3":
             result = generate_single_audio_qwen3(
                 script=s["script"],
                 output_path=s["mp3_file"],
@@ -991,7 +1003,7 @@ def concat_audio_files(mp3_files: list[Path], output_path: Path) -> dict:
     with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8") as f:
         for mp3 in mp3_files:
             # FFmpeg concat requires specific format with escaped paths
-            escaped_path = str(mp3).replace("'", "'\\''")
+            escaped_path = str(mp3.resolve()).replace("'", "'\\''")
             f.write(f"file '{escaped_path}'\n")
         concat_list = f.name
 
@@ -1038,6 +1050,19 @@ def main():
             print(f"Error: --min-tempo: {e}", file=sys.stderr)
             sys.exit(1)
 
+    if args.provider == "mlx":
+        try:
+            return run(args)
+        except Exception as exc:
+            if args.json:
+                print(json.dumps({"success": False, "provider": "mlx", "error": str(exc)}))
+            else:
+                print(f"Local voice error: {exc}", file=sys.stderr)
+            sys.exit(1)
+    return run(args)
+
+
+def run(args):
     provider = args.provider
 
     # Validate argument combinations
@@ -1076,7 +1101,7 @@ def main():
         if voice_config.get("minTempo") and args.min_tempo is None:
             args.min_tempo = voice_config["minTempo"]
 
-        if provider == "qwen3":
+        if provider in ("qwen3", "mlx"):
             qwen3_cfg = voice_config.get("qwen3", {})
             clone_cfg = qwen3_cfg.get("clone", {})
             if clone_cfg and not args.ref_audio:
@@ -1093,7 +1118,9 @@ def main():
                     cached_rel = design.get("cachedRef", "assets/voice-design-ref.wav")
                     cached_path = brand_dir / cached_rel
 
-                    if not cached_path.exists():
+                    if not cached_path.is_file():
+                        if provider == "mlx":
+                            raise ValueError("Local cloning needs a cached recording. VoiceDesign requires cloud access.")
                         print(
                             f"Designing brand voice for '{args.brand}' (first use)...\n"
                             f"  Instruct: {design['instruct'][:80]}...",
@@ -1187,6 +1214,22 @@ def main():
         )
         args.instruct = ""
 
+    local_clone = None
+    if provider == "mlx":
+        from voice_mlx import LocalClone
+        if args.tone or args.instruct:
+            print("Note: Local cloning takes its tone from the recording.", file=sys.stderr)
+        args.instruct = ""
+        args.speaker = "local clone"
+        local_clone = LocalClone(args.mlx_model, args.ref_audio, args.ref_text, args.language,
+                                 args.temperature, args.top_p, args.mlx_seed)
+        if args.concat:
+            local_clone.check_output(Path(args.concat))
+            if Path(args.concat).suffix.lower() != ".mp3":
+                raise ValueError("Choose .mp3 for the combined scene output")
+        if args.output:
+            local_clone.check_output(Path(args.output))
+
     # Provider-specific setup
     client = None
     voice_id = None
@@ -1229,7 +1272,7 @@ def main():
                 "\n"
                 "  2. Use Qwen3-TTS instead (free, self-hosted):\n"
                 "     uv run tools/voiceover.py --provider qwen3 --speaker Ryan --scene-dir public/audio/scenes --json\n"
-                "     (Requires RunPod account — run: uv run tools/qwen3_tts.py --setup)\n"
+                "     (Needs a Modal account; run once: uv run tools/qwen3_tts.py --setup\n      On RunPod, add --cloud runpod to both commands)\n"
                 "\n"
                 "  3. Skip voiceover entirely:\n"
                 "     Videos render fine without audio. Add voiceover later when ready.",
@@ -1257,7 +1300,7 @@ def main():
 
         if not args.json:
             txt_count = len(list(scene_dir.glob("*.txt")))
-            provider_label = {"qwen3": "Qwen3-TTS", "60db": "60db"}.get(provider, "ElevenLabs")
+            provider_label = {"qwen3": "Qwen3-TTS", "60db": "60db", "mlx": "local MLX"}.get(provider, "ElevenLabs")
             print(f"Processing {txt_count} scene scripts in {scene_dir} ({provider_label})...", file=sys.stderr)
 
         if args.dry_run:
@@ -1332,6 +1375,7 @@ def main():
         results, total_duration, total_chars = process_scene_directory(
             scene_dir=scene_dir,
             dry_run=False,
+            local_clone=local_clone,
             json_output=args.json,
             provider=provider,
             client=client,
@@ -1381,6 +1425,11 @@ def main():
                 print(f"\nConcatenating {len(mp3_files)} files...", file=sys.stderr)
             concat_result = concat_audio_files(mp3_files, Path(args.concat))
             result["concat"] = concat_result
+            if not concat_result["success"]:
+                result["success"] = False
+                if args.json:
+                    print(json.dumps(result, indent=2))
+                sys.exit(1)
             if not args.json and concat_result.get("success"):
                 print(f"  {args.concat} ({concat_result.get('duration_seconds')}s)", file=sys.stderr)
 
@@ -1457,10 +1506,13 @@ def main():
 
     # Generate voiceover
     if not args.json:
-        provider_label = {"qwen3": "Qwen3-TTS", "60db": "60db"}.get(provider, "ElevenLabs")
+        provider_label = {"qwen3": "Qwen3-TTS", "60db": "60db", "mlx": "local MLX"}.get(provider, "ElevenLabs")
         print(f"Generating voiceover ({len(script)} chars, {provider_label})...", file=sys.stderr)
 
-    if provider == "qwen3":
+    if provider == "mlx":
+        result = local_clone.generate(script, output_path)
+        _apply_pacing_qc(result, script, args.max_wpm)
+    elif provider == "qwen3":
         result = generate_single_audio_qwen3(
             script=script,
             output_path=output_path,

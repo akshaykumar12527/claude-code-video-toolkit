@@ -3,13 +3,14 @@
  * act's field. Sizes and colours come from theme.ts only.
  */
 import React from 'react';
-import { Loop, OffthreadVideo, Img, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Freeze, Loop, OffthreadVideo, Img, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Counter, followCamera, Stage, terminalTheme, TerminalSession } from '../../../../lib/components';
 import { BRAND } from '../brand';
 import { arrive, Ground, Pen, Punch, Rail, ramp, Rise, stopAt, UnderTrack, useEnter, railGeometry, Words } from './parts';
 import { display, type Field, FIELDS, figure, label, type Layout, MONO, note, SANS, title } from './theme';
 import { ASK_SENT, ASK_START } from './timeline';
-import type { BarsProps, CommandProps, FigureProps, LedgerProps, LedgerRow, Lines, Said, ScreenProps, SessionProps, SplitProps, SplitSide, StatementProps } from './types';
+import { CAPTION_TOP, watchBox, watchStart } from './watch';
+import type { BarsProps, CommandProps, CreditsProps, FigureProps, LedgerProps, LedgerRow, Lines, Said, ScreenProps, SessionProps, SplitProps, SplitSide, StatementProps, WatchProps } from './types';
 
 type Base = { L: Layout; f: Field };
 
@@ -70,8 +71,7 @@ export const Open: React.FC<Base & { text: Lines; chapters: number; titleAt: num
   );
 };
 
-/** In a Short nothing a scene draws goes below this: the burned captions sit under it (Episode.tsx, bottom 330). */
-export const CAPTION_TOP = 1380;
+export { CAPTION_TOP };
 
 /** Where the question sits: the answer opens out of this box. */
 export const askBox = (L: Layout) => {
@@ -161,9 +161,11 @@ export const ChapterCard: React.FC<Base & { index: number; of: number; text: Lin
           ))}
         </div>
       )}
-      <UnderTrack L={L} f={f} at={instant ? -10 : 12}>
-        {index + 1} of {of}
-      </UnderTrack>
+      {of > 1 && (
+        <UnderTrack L={L} f={f} at={instant ? -10 : 12}>
+          {index + 1} of {of}
+        </UnderTrack>
+      )}
     </>
   );
 };
@@ -172,7 +174,7 @@ export const ChapterCard: React.FC<Base & { index: number; of: number; text: Lin
  * The close: the playhead runs to the end, the track rolls back into the caret, the play triangle opens into a
  * prompt again and the caret blinks: your turn. "Next" rises on the narration; the link under the track.
  */
-export const Close: React.FC<Base & { chapters: number; next: Lines; link: string; nextAt: number; linkAt: number; endAt: number; runUntil?: number; hold?: boolean }> = ({
+export const Close: React.FC<Base & { chapters: number; next: Lines; link?: string; nextAt: number; linkAt: number; endAt: number; runUntil?: number; hold?: boolean }> = ({
   L,
   f,
   chapters,
@@ -199,9 +201,11 @@ export const Close: React.FC<Base & { chapters: number; next: Lines; link: strin
       <Rise at={nextAt} style={{ ...figure(L, f), position: 'absolute', left: L.x, bottom: L.H - (L.trackY - g.s - 64) }}>
         {broken(next)}
       </Rise>
-      <UnderTrack L={L} f={f} at={linkAt}>
-        <span style={{ color: f.ink }}>{link}</span>
-      </UnderTrack>
+      {link && (
+        <UnderTrack L={L} f={f} at={linkAt}>
+          <span style={{ color: f.ink }}>{link}</span>
+        </UnderTrack>
+      )}
     </>
   );
 };
@@ -439,7 +443,7 @@ export const Bars: React.FC<Base & BarsProps> = ({ L, f, title: head, bars, limi
         )}
       </svg>
       {limit && (
-        <div style={{ ...label(L, f), position: 'absolute', right: L.W - L.right, top: y(limit.value) - L.size.label * 1.6, color: summing ? f.accent : f.ink, fontWeight: 700, opacity: limitOn }}>
+        <div style={{ ...label(L, f), position: 'absolute', ...(limit.side === 'left' ? { left: L.x } : { right: L.W - L.right }), top: y(limit.value) - L.size.label * 1.6, color: summing ? f.accent : f.ink, fontWeight: 700, opacity: limitOn }}>
           {limit.label}
         </div>
       )}
@@ -456,10 +460,11 @@ export const Bars: React.FC<Base & BarsProps> = ({ L, f, title: head, bars, limi
               </Rise>
             )}
             {shown && (
-              <Punch at={vAt} origin="center top" from={1.3} style={{ ...label(L, f), fontWeight: 700, position: 'absolute', left: x, width: slot, top: y(b.value) + 14, textAlign: 'center', color: i === k ? f.ground : f.ink, fontVariantNumeric: 'tabular-nums' }}>
+              // a bar too short to hold its value carries it on top, in ink, clear of the label under the axis
+              <Punch at={vAt} origin="center top" from={1.3} style={{ ...label(L, f), fontWeight: 700, position: 'absolute', left: x, width: slot, top: bottom - y(b.value) < L.size.label * 2.4 ? y(b.value) - L.size.label * 1.5 : y(b.value) + 14, textAlign: 'center', color: i === k && bottom - y(b.value) >= L.size.label * 2.4 ? f.ground : f.ink, fontVariantNumeric: 'tabular-nums' }}>
                 <span style={{ position: 'relative', display: 'inline-block' }}>
                   {format(b.value)}
-                  {i === k && <Pen at={vAt + 10} color={f.ground} padX={16} padY={8} width={4} />}
+                  {i === k && <Pen at={vAt + 10} color={bottom - y(b.value) >= L.size.label * 2.4 ? f.ground : f.accent} padX={16} padY={8} width={4} />}
                 </span>
               </Punch>
             )}
@@ -473,8 +478,8 @@ export const Bars: React.FC<Base & BarsProps> = ({ L, f, title: head, bars, limi
 
 // ---------------------------------------------------------------- session: the field is the terminal
 
-export const Session: React.FC<Base & SessionProps> = ({ L, f, lines, skin = 'claude-code', status, focus, highlight }) => {
-  const fontSize = L.vertical ? 34 : 36;
+export const Session: React.FC<Base & SessionProps> = ({ L, f, lines, skin = 'claude-code', status, focus, highlight, size }) => {
+  const fontSize = size ?? (L.vertical ? 34 : 36);
   const padX = Math.round(fontSize * 1.2);
   const theme = { ...terminalTheme(BRAND), bg: f.ground, bar: f.ground, font: MONO };
   return (
@@ -585,7 +590,8 @@ export const Command: React.FC<Base & CommandProps> = ({ L, f, command, at, line
   const frame = useCurrentFrame();
   const typed = Math.max(0, Math.min(command.length, Math.floor((frame - at) / 3) + 1));
   const blinkOn = frame < at + command.length * 3 || Math.floor(frame / 15) % 2 === 0;
-  const size = L.size.figure;
+  // a long command is set smaller so it fits the frame (a Short is narrow): the prompt, the command and the caret
+  const size = Math.min(L.size.figure, (L.right - L.x) / ((command.length + 3.2) * 0.6));
   return (
     <>
       <Ground L={L} f={f} />
@@ -684,5 +690,124 @@ export const Screen: React.FC<Base & ScreenProps> = ({ L, f, screen, url, path, 
   );
 };
 
-export const SCENES = { ledger: Ledger, figure: Figure, statement: Statement, bars: Bars, session: Session, command: Command, split: Split, screen: Screen };
+// ---------------------------------------------------------------- watch: a clip, large, in step with its own sound
+
+export const Watch: React.FC<Base & WatchProps> = ({ L, f, video, image, at = 0, sync, from, loop, title: head, lines = [], aspect = 16 / 9, note: foot }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const box = watchBox(L, aspect, { title: Boolean(head), lines: lines.length > 0 });
+  const start = watchStart({ at, sync, from }, fps);
+  const t = arrive(frame, at, 12);
+  const now = current(lines, frame);
+  const fill: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover' };
+  const clip = video ? <OffthreadVideo src={staticFile(video)} muted startFrom={Math.round(start.from * fps)} style={fill} /> : null;
+  const side = L.vertical
+    ? { left: L.x, top: box.top + box.height + 56, width: L.right - L.x }
+    : { left: box.left + box.width + 64, top: box.top, width: L.right - (box.left + box.width + 64) };
+  return (
+    <>
+      {head && <SaidLine said={head} style={{ ...title(L, f), position: 'absolute', left: L.x, top: L.top, right: L.W - L.right }} thenColor={f.ink2} />}
+      <div
+        data-qc="product"
+        style={{
+          position: 'absolute',
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
+          borderRadius: 12,
+          overflow: 'hidden',
+          background: FIELDS.work.ground,
+          boxShadow: `0 0 0 2px ${inkAt(f, 0.16)}`,
+          opacity: Math.min(1, t * 3),
+          transform: `scale(${0.96 + 0.04 * t})`,
+          transformOrigin: 'left top',
+        }}
+      >
+        {image && <Img src={staticFile(image)} style={{ ...fill, transform: `scale(${1 + Math.min(0.06, Math.max(0, frame - at) * 0.0002)})`, transformOrigin: 'center' }} />}
+        {!clip ? null : frame < start.frame ? (
+          <Freeze frame={0}>{clip}</Freeze>
+        ) : (
+          <Sequence from={start.frame} layout="none">
+            {loop ? <Loop durationInFrames={Math.max(1, Math.round(loop * fps))}>{clip}</Loop> : clip}
+          </Sequence>
+        )}
+      </div>
+      <div style={{ position: 'absolute', ...side, display: 'flex', flexDirection: 'column', gap: L.vertical ? 22 : 28 }}>
+        {lines.map((l, i) => (
+          <Words key={i} text={l.text} at={l.at} style={{ ...label(L, f), fontSize: L.size.label * (L.vertical ? 1.25 : 1.1), lineHeight: 1.2, fontWeight: 700, color: i === now ? f.accent : f.ink }} />
+        ))}
+      </div>
+      <Foot L={L} f={f} text={foot} />
+    </>
+  );
+};
+
+// ---------------------------------------------------------------- credits: the people, each on their name
+
+export const Credits: React.FC<Base & CreditsProps> = ({ L, f, title: head, people, note: foot }) => {
+  const frame = useCurrentFrame();
+  const now = current(people, frame);
+  const rowsTop = L.top + (head ? L.size.title * 1.05 + (L.vertical ? 76 : 56) : 0);
+  // rows share the room down to the captions band (a Short) or the note; a few people are set large
+  const room = (L.vertical ? CAPTION_TOP - 40 : L.foot - L.size.note - 40) - rowsTop;
+  const pitch = Math.min(L.vertical ? 330 : 210, Math.floor(room / Math.max(1, people.length)));
+  const size = Math.min(L.vertical ? 220 : 150, Math.round(pitch * 0.72));
+  return (
+    <>
+      <Ground L={L} f={f} />
+      {head && <SaidLine said={head} thenColor={f.ink2} style={{ ...title(L, f), position: 'absolute', left: L.x, top: L.top, right: L.W - L.right }} />}
+      {people.map((p, i) => {
+        const t = arrive(frame, p.at, 12);
+        return (
+          <div key={i} style={{ position: 'absolute', left: L.x, right: L.W - L.right, top: rowsTop + i * pitch, height: size, display: 'flex', alignItems: 'center', gap: Math.round(size * 0.2) }}>
+            <div
+              style={{
+                flex: 'none',
+                width: size,
+                height: size,
+                borderRadius: '50%',
+                overflow: 'hidden',
+                background: f.other,
+                boxShadow: `0 0 0 4px ${i === now ? f.accent : inkAt(f, 0.16)}`,
+                opacity: Math.min(1, t * 3),
+                transform: `scale(${0.9 + 0.1 * t})`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {p.avatar ? (
+                <Img src={staticFile(p.avatar)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <div style={{ ...title(L, f), fontSize: size * 0.44 }}>{p.name.slice(0, 1).toUpperCase()}</div>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <Words text={p.name} at={p.at} style={{ ...title(L, f), fontSize: Math.min(L.size.title, size * 0.4) * Math.min(1, 15 / Math.max(1, p.name.length)), whiteSpace: 'nowrap', color: i === now ? f.accent : f.ink }} />
+              {p.handle && (
+                <Rise at={p.at + 4} style={{ ...note(L, f), ...(L.vertical ? { fontSize: 36 } : {}), fontFamily: MONO, marginTop: 4, whiteSpace: 'nowrap' }}>
+                  {p.handle}
+                </Rise>
+              )}
+              {p.made && (
+                <Rise at={p.madeAt ?? p.at + 8} style={{ ...label(L, f), color: f.ink, marginTop: 8 }}>
+                  {p.made}
+                </Rise>
+              )}
+              {p.extra && (
+                <Rise at={p.extra.at} style={{ ...label(L, f), color: f.accent, fontWeight: 700, marginTop: 4 }}>
+                  {p.extra.text}
+                </Rise>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <Foot L={L} f={f} text={foot} />
+    </>
+  );
+};
+
+export const SCENES = { credits: Credits, ledger: Ledger, figure: Figure, statement: Statement, bars: Bars, session: Session, command: Command, split: Split, screen: Screen, watch: Watch };
 

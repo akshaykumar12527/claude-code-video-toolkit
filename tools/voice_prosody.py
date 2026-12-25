@@ -101,7 +101,7 @@ def expand(src: str | Path, out: str | Path, pitch: float = 2.0, tempo: float = 
     out.parent.mkdir(parents=True, exist_ok=True)
     res.save(str(out), "WAV")
     return {"input": str(src), "output": str(out), "median_hz": round(med), "pitch": pitch, "tempo": tempo,
-            "duration_s": round(res.duration, 2), "before": measure(src), "after": measure(out)}
+            "duration_s": round(res.duration, 2), "before": measure(src, floor, ceiling), "after": measure(out, floor, ceiling)}
 
 
 def main() -> int:

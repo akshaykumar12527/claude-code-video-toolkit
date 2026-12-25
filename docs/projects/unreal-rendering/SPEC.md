@@ -1,0 +1,23 @@
+# Supervised Unreal offline rendering
+
+The goal is to deliver the same edit faster and at lower total cost than a single RunPod worker by rendering independent setups concurrently. RunPod already runs Unreal. Use it as the measured baseline.
+
+Give a toolkit operator a reproducible way to turn an approved saved Unreal take into a validated edit, recover interrupted work and compare the delivered cost and elapsed time on eligible GPU hosts. Start with the [existing studio](../../unreal-cloud-studio.md) and its pinned UE 5.9.0 example. Keep the authoring editor on one machine.
+
+Read the [evidence review](../../unreal/discoveries/offline-rendering.md), [goals](ROADMAP.md) and [release checks](RELEASE.md). The laptop handles planning, recovery, validation and assembly without an Unreal installation. Run the reference edit on one approved private Linux GPU host. Prioritise eligible lower-cost hosts for supervised distribution across two independent machines. Claim provider portability only after a matched second provider passes.
+
+## Execution contract
+
+1. Extend the existing Unreal controller and benchmark commands. A versioned job identifies the project snapshot, engine build, plugin and config hashes, map, sequence, camera bindings, edit and exact frame rate. Record setup offsets, source action, seed where controllable, Movie Render Queue preset, resolution, sampling, warmup, exposure, colour transform, output channels and audio reference. Compute a render identity from immutable inputs. Keep provider, quote, limits and attempt IDs separate. Reject missing dependencies, mutable inputs and unsupported simulations.
+2. Plan half-open story intervals with lib/unreal_studio/stage.py. Translate to sequence ranges using plan_ranges. Preserve its 150-frame example limit until separately tested. Keep each continuous setup intact, including handles and history. Map every delivered frame to exactly one setup and source index. Bake state or keep dependent work together on the reference host. Reject unsafe splits. Preserve the existing edit and sound path.
+3. Give each worker a separate verified writable restore and one editor. Use a private pinned engine and explicit plugin allowlist. Check graphics device, VRAM, disk, driver, rendering interface and preset before accepting work. A cache miss changes timing. Any change to a visual input invalidates reuse. Validate cold and warm runs.
+4. Keep a controller-owned SQLite journal of jobs, reservations, workers, setup leases, deadlines, attempts, checksums and receipts. Stage each attempt privately. Check identity and lease generation, decode images, check dimensions, channels, finite pixels, time and coverage. Publish once through an atomic local commit with restart reconciliation. Preserve valid setups, quarantine conflicting deliveries and retry only invalid or abandoned units within limits. Never let a late worker overwrite accepted output.
+5. Offer offline planning, JSON status, resume, cancel, audit and a final report. Show current and projected cost, outstanding reservations, provider, throughput, retries and cleanup state. Assemble only after full validation. Verify frame order, duration, audio sync and visual continuity against the reference. Keep linear masters separate from display previews.
+
+## Boundaries
+
+All providers are optional. Filter by user configuration, project trust and residency, rights, compatible hardware, measured capacity and cost limits before ranking for cost or elapsed time. Offer manual choice. Explain exclusions and provisional estimates. Use the existing managed RunPod path as the first candidate. Assess Vast, Salad and Modal independently. Do not send private engine layers, assets or credentials to an unapproved host. No public image, public fallback transfer, shared editor, unrestricted worker keys or automatic provider fallback.
+
+Default to offline operation with zero spend. Require explicit permission for installation, private deployment, transfers, credential delegation and paid runs. Follow the [studio rules](../../unreal-cloud-studio.md) and quote first. Enforce worker, rate, total, retry, idle, startup and wall limits including pending cleanup and ancillary costs. Block new starts on unresolved resources or uncertain commitments. Require supervision, independent expiry protection and verified deletion. Report billing uncertainty separately. Never inherit Blender approvals.
+
+Keep Blender and interactive commands compatible. Avoid new services. Defer unattended operation, arbitrary frame splitting, mixed fleets and interactive streaming. Store private data outside Git. Record reusable findings in docs/unreal/discoveries.

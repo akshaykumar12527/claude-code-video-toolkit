@@ -12,6 +12,7 @@ in torch):    uv sync --extra whisper
 Model: captions.whisperModel in config.json. "auto" (the default) picks
 `turbo` (large-v3-turbo, ~6GB VRAM) when CUDA is available and `base` on CPU;
 any other value is passed straight to whisper.load_model (e.g. "small").
+Language: captions.language (a whisper code such as "en" or "de"; default "en").
 
 Run from this project directory after gen_vo.py:
     uv run gen_captions.py
@@ -100,21 +101,24 @@ def chunk(words: list[dict], max_words: int, max_chars: int) -> list[dict]:
 
 
 def main() -> None:
-    config = json.loads((HERE / "config.json").read_text())
+    for stream in (sys.stdout, sys.stderr):   # Windows consoles default to cp1252
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    config = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
     cap = config.get("captions", {})
-    scenes = json.loads((HERE / "scenes.json").read_text())["scenes"]
+    scenes = json.loads((HERE / "scenes.json").read_text(encoding="utf-8"))["scenes"]
     out_dir = HERE / "captions"
     out_dir.mkdir(exist_ok=True)
 
+    language = cap.get("language", "en")
     model_name = pick_model(cap.get("whisperModel", "auto"))
-    print(f"whisper model: {model_name}")
+    print(f"whisper model: {model_name}, language: {language}")
     model = whisper.load_model(model_name)
     for s in scenes:
         mp3 = HERE / "audio" / "scenes" / f"{s['id']}_{s['slug']}.mp3"
         if not mp3.exists():
             print(f"missing {mp3.name} — run gen_vo.py first; skipping")
             continue
-        r = model.transcribe(str(mp3), word_timestamps=True, language="en")
+        r = model.transcribe(str(mp3), word_timestamps=True, language=language)
         heard = [{"w": w["word"].strip(), "s": w["start"], "e": w["end"]}
                  for seg in r["segments"] for w in seg["words"]]
         words = align(s["text"].split(), heard)

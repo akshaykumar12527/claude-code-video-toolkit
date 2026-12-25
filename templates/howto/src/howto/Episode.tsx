@@ -13,15 +13,17 @@ import React from 'react';
 import { AbsoluteFill, Audio, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Captions, voice } from '../../../../lib/components';
 import { EPISODES } from '../episode';
+import { bedGate, cueWords } from './heard';
 import { Badge, Rise } from './parts';
 import { askBox, ChapterCard, Close, Open, Question, SCENES } from './scenes';
-import { ASK_SENT, ASK_START, audioOf, OPEN_SKIP, phrasesOf, timeline } from './timeline';
+import { ASK_SENT, ASK_START, audioOf, OPEN_SKIP, phrasesOf, timeline, type Segment } from './timeline';
 import { FIELDS, type FieldName, HEAD, layoutFor, note, loadFonts, SANS, title } from './theme';
 import type { Cue, Episode } from './types';
 
 loadFonts();
 
 const STAGE = '#05070c'; // behind an ident clip while it loads
+const STAGE_LIGHT = '#ffffff'; // the same for an ident drawn on a light ground
 
 const cueFor = (ep: Episode, id: string): Cue => {
   const ps = phrasesOf(ep, id);
@@ -30,7 +32,19 @@ const cueFor = (ep: Episode, id: string): Cue => {
       throw new Error(`Scene "${id}" has no narration, so cue('${phrase}') has nothing to find. Add public/${audioOf(ep)}NNa_${id}.mp3 and run scripts/timing.py.`);
     };
   }
-  return voice(ps.map((p) => ({ file: p.file, at: p.at, captions: p.words }))).cue;
+  // a phrase with no words (a music take, a sound) is found by its file name: cue('03b_takes')
+  return voice(ps.map((p) => ({ file: p.file, at: p.at, captions: cueWords(p) }))).cue;
+};
+
+/** Frames of the timeline where a phrase with no words plays (music heard on its own): the bed is silent there. */
+const wordless = (ep: Episode, segs: Segment[]): [number, number][] => {
+  let from = 0;
+  const out: [number, number][] = [];
+  for (const s of segs) {
+    if (s.kind === 'scene') for (const p of phrasesOf(ep, s.spec.id)) if (!p.words.length) out.push([from + p.at, from + p.at + p.frames]);
+    from += s.frames;
+  }
+  return out;
 };
 
 /** The narration of a scene, and in a Short its captions. */
@@ -71,6 +85,7 @@ const soundsOf = (kind: string, p: any): Sound[] => {
       ...s.rows.map((r) => ({ at: r.at, name: 'tick' as const })),
       ...(s.countAt !== undefined ? [{ at: s.countAt, name: 'land' as const }] : []),
     ]);
+  if (kind === 'credits') return p.people.map((r: { at: number }) => ({ at: r.at, name: 'tick' as const }));
   if (kind === 'screen') return (p.clicks ?? []).map((at: number) => ({ at, name: 'click' as const }));
   return [];
 };
@@ -121,6 +136,7 @@ export const EpisodeVideo: React.FC<{ short?: number; episode?: string }> = ({ s
   const bedFrom = openClip < 0 ? 0 : segs.slice(0, openClip + 1).reduce((n, s) => n + s.frames, 0);
   const bed = total - bedFrom - (lastSeg.kind === 'ident' ? lastSeg.frames : 0);
   const openSkip = openClip < 0 ? 0 : OPEN_SKIP;
+  const quiet = wordless(ep, segs).map(([a, b]): [number, number] => [a - bedFrom, b - bedFrom]);
   let from = 0;
 
   return (
@@ -129,7 +145,7 @@ export const EpisodeVideo: React.FC<{ short?: number; episode?: string }> = ({ s
         <Sequence from={bedFrom} durationInFrames={bed}>
           <Audio
             src={staticFile(ep.music.file)}
-            volume={(t) => ep.music!.volume * Math.min(1, t / 20, Math.max(0, (bed - t) / 60))}
+            volume={(t) => ep.music!.volume * Math.min(1, t / 20, Math.max(0, (bed - t) / 60)) * bedGate(quiet, t)}
           />
         </Sequence>
       )}
@@ -146,7 +162,13 @@ export const EpisodeVideo: React.FC<{ short?: number; episode?: string }> = ({ s
               : s.kind === 'card' && ep.chapters[s.chapter].ask
                 ? 'work' // a question is typed in the terminal's field, whatever field answers it
                 : ep.chapters[s.kind === 'card' ? s.chapter : s.spec.chapter].field;
-        const f = s.kind === 'ident' ? { ...FIELDS.work, ground: STAGE } : FIELDS[fieldName];
+        // what is laid over an ident takes the ink that reads on the clip's own ground
+        const f =
+          s.kind === 'ident'
+            ? s.light
+              ? { ...FIELDS.explain, ground: STAGE_LIGHT }
+              : { ...FIELDS.work, ground: STAGE }
+            : FIELDS[fieldName];
         let body: React.ReactNode = null;
 
         if (s.kind === 'ident') {
@@ -160,9 +182,11 @@ export const EpisodeVideo: React.FC<{ short?: number; episode?: string }> = ({ s
                     <br />
                     {ep.title.join(' ')}
                   </Rise>
-                  <Rise at={6} style={{ ...note(L, f), color: f.ink, marginTop: 28, whiteSpace: 'nowrap' }}>
-                    {ep.link}
-                  </Rise>
+                  {ep.link && (
+                    <Rise at={6} style={{ ...note(L, f), color: f.ink, marginTop: 28, whiteSpace: 'nowrap' }}>
+                      {ep.link}
+                    </Rise>
+                  )}
                 </div>
               )}
             </>
@@ -223,7 +247,7 @@ export const EpisodeVideo: React.FC<{ short?: number; episode?: string }> = ({ s
               )}
               {sounds && <Sounds list={soundsOf(s.spec.kind, props)} />}
               {s.spec.kind !== 'session' && s.spec.kind !== 'screen' && short === undefined && !s.hook && <Badge L={L} f={f} text={badge} />}
-              <Voice ep={ep} id={s.spec.id} captions={short !== undefined ? { color: f.ink, accent: f.accent, ground: f.ground, bottom: 330 } : undefined} />
+              <Voice ep={ep} id={s.spec.id} captions={short !== undefined && ep.shortCaptions !== false ? { color: f.ink, accent: f.accent, ground: f.ground, bottom: 330 } : undefined} />
             </>
           );
         } else if (s.kind === 'close') {

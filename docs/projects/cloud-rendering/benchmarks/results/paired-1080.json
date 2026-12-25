@@ -1,0 +1,282 @@
+{
+  "prediction_eligible": false,
+  "inputs": {
+    "blend": "scene.blend",
+    "blender_build": "02f0899d78e3",
+    "blender_version": "5.3.0",
+    "compiler_version": "1e0f3e980630116858d339b12b83c733d8f28d3b3776ec55152b3be0c9e5fbe3",
+    "files": {
+      "scene.blend": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1"
+    },
+    "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+    "independence": "independent",
+    "scene": "Scene",
+    "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+    "toolkit_revision": "b01d86d"
+  },
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "exposure_by_frame": {
+      "1": -12.899999618530273,
+      "45": -0.9098672866821289
+    },
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "requested": [
+    1,
+    45,
+    120,
+    169,
+    250,
+    348
+  ],
+  "attempts": [
+    {
+      "outcome": "unconfirmed response",
+      "workers": [
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T14:33:47.456897Z",
+            "expires": "2026-12-17T14:35:47.456897Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 466
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.75,
+          "start": "2026-12-17T14:33:52.734920+00:00",
+          "through_closure_s": 110.60456490516663,
+          "compute_model_usd": 0.010661051117248004,
+          "settled_usd": null
+        }
+      ],
+      "frames": []
+    },
+    {
+      "outcome": "unconfirmed creation",
+      "workers": [
+        {
+          "provider": "vast",
+          "quote": {
+            "provider": "vast",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.43500000000000005,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "Vast.ai on-demand 30 GB",
+            "retrieved": "2026-12-17T14:36:02.277519Z",
+            "expires": "2026-12-17T14:38:02.277519Z",
+            "capacity": 1,
+            "cpu_cores": 12.0,
+            "ram_gib": 62.6240234375,
+            "vram_gib": 23.98828125,
+            "reliability": 0.9975197,
+            "power_w": 400.0,
+            "down_usd_gb": 0.00390625,
+            "up_usd_gb": 0.00390625,
+            "available_s": 4916229
+          },
+          "state": "CLEANUP_REQUIRED",
+          "reserved_usd": 0.75,
+          "start": "2026-12-17T14:36:04.266611+00:00",
+          "through_closure_s": null,
+          "compute_model_usd": null,
+          "settled_usd": null
+        }
+      ],
+      "frames": []
+    },
+    {
+      "outcome": "completed",
+      "workers": [
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T14:37:04.224810Z",
+            "expires": "2026-12-17T14:39:04.224810Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 466
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.75,
+          "start": "2026-12-17T14:37:07.129891+00:00",
+          "through_closure_s": 145.63834285736084,
+          "compute_model_usd": 0.014037918047640058,
+          "settled_usd": null
+        },
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T14:37:04.224810Z",
+            "expires": "2026-12-17T14:39:04.224810Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 466
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.748795,
+          "start": "2026-12-17T14:37:11.952579+00:00",
+          "through_closure_s": 134.85107111930847,
+          "compute_model_usd": 0.012998144910666675,
+          "settled_usd": null
+        }
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "worker": 1,
+          "digest": "2ea49d839b6a9b4bb5a58adeb0749b5531fd2166232b3bfe2925f3869a8f8a54",
+          "start": 1797518317.274529,
+          "end": 1797518326.91886,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 45,
+          "worker": 0,
+          "digest": "82d8e476e63fa63607aba35da27cb29a67742dfa2a22c687898d6f6c8f9b0890",
+          "start": 1797518317.2757728,
+          "end": 1797518327.863785,
+          "ssim": 0.999983,
+          "mae": [
+            0.0021908757716049385,
+            0.0010889274691358024,
+            0.0009428047839506173
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 120,
+          "worker": 1,
+          "digest": "6c305bd4634f1d3628d50979978b531fb76e787047c8b7e2411d35797889ed8c",
+          "start": 1797518327.096868,
+          "end": 1797518336.616705,
+          "ssim": 0.999977,
+          "mae": [
+            0.0035329861111111113,
+            0.001650270061728395,
+            0.0011713927469135803
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 169,
+          "worker": 0,
+          "digest": "7b58f77b79502822e024b01c4d9f676a72ca69de3363354e491d34f9394f9597",
+          "start": 1797518328.068655,
+          "end": 1797518340.949447,
+          "ssim": 0.999978,
+          "mae": [
+            0.0033550347222222224,
+            0.0015673225308641976,
+            0.001197434413580247
+          ],
+          "peak": 19,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 250,
+          "worker": 1,
+          "digest": "63312ca7af80c4d20d6b471bc92a5c08dd86321cf5d002657f9292e008b708bf",
+          "start": 1797518336.825842,
+          "end": 1797518347.322643,
+          "ssim": 0.999926,
+          "mae": [
+            0.008498746141975308,
+            0.0051162229938271605,
+            0.004572723765432099
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 348,
+          "worker": 0,
+          "digest": "2694fcb90e47a4e4daf1b821b057a66e8670eaf7190ba0b7b230bf642928fa40",
+          "start": 1797518341.145961,
+          "end": 1797518354.182515,
+          "ssim": 0.999733,
+          "mae": [
+            0.02463348765432099,
+            0.015121045524691358,
+            0.013664641203703703
+          ],
+          "peak": 4,
+          "passes_numeric_gate": true
+        }
+      ]
+    }
+  ]
+}

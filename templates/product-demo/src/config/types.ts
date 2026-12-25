@@ -31,6 +31,11 @@ export interface ProductInfo {
 export interface SceneConfig {
   type: 'title' | 'problem' | 'solution' | 'demo' | 'feature' | 'stats' | 'cta';
   durationSeconds: number;
+  /**
+   * This scene's narration, relative to public/audio/ (e.g. 'scenes/01-title.mp3'). It starts with the scene, and
+   * `sync_timing.py --apply` sets `durationSeconds` from its length. Use it instead of one `voiceoverFile`.
+   */
+  audioFile?: string;
   // Scene-specific content
   content: TitleContent | ProblemContent | SolutionContent | DemoContent | FeatureContent | StatsContent | CTAContent;
 }
@@ -92,8 +97,11 @@ export interface CTAContent {
 }
 
 export interface AudioConfig {
+  /** One narration file for the whole video. Ignored when any scene has an `audioFile` that exists. */
   voiceoverFile?: string;
   voiceoverStartFrame?: number;
+  /** Frames of quiet before a scene's own `audioFile` starts (default 12) */
+  sceneLeadFrames?: number;
   backgroundMusicFile?: string;
   backgroundMusicVolume?: number;
 }

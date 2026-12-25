@@ -175,7 +175,14 @@ Setup flow:
    → Opens browser for authentication
    → Creates ~/.modal.toml with credentials
 3. Verify: uv run modal app list
+4. Proxy token: the user creates one at https://modal.com/settings/proxy-auth-tokens
+   (with the environment the apps are in, usually main, turned on for it)
+   and puts MODAL_PROXY_TOKEN_ID and MODAL_PROXY_TOKEN_SECRET in .env
 ```
+
+The endpoints are deployed with `requires_proxy_auth=True`, so step 4 is required: without
+the token every tool gets a 401. It is a different token from the one in `~/.modal.toml`.
+Don't ask the user to paste the secret into the chat; have them edit `.env` themselves.
 
 ### Option B: RunPod
 
@@ -191,7 +198,7 @@ Setup flow:
 1. Create account at https://runpod.io/
 2. Get API key from https://runpod.io/console/user/settings
 3. Add to .env: RUNPOD_API_KEY=your_key_here
-4. Each tool has --setup to create its endpoint automatically
+4. Most tools have --setup to create their endpoint automatically
 ```
 
 ### Option C: Both
@@ -215,7 +222,7 @@ Explain dual-provider benefits:
 
 "When you run a cloud GPU tool (like generating a voiceover or editing an image), the tool needs to send your file to the remote GPU and get the result back. Cloudflare R2 is the bridge.
 
-**R2 is free** — 10GB storage, 10 million operations/month, and zero egress fees. That's more than enough for this toolkit. Without R2, tools fall back to free file hosting services (litterbox, 0x0.st) which are slower and less reliable."
+**R2 is free**: 10GB storage, 10 million operations/month, and zero egress fees. That's more than enough for this toolkit. Without R2, or when an upload to it fails, some tools use free public file hosts (litterbox, 0x0.st): slower, less reliable, and anyone with the link can fetch the file until it expires."
 
 ### Setup Flow
 
@@ -366,9 +373,8 @@ deployed and whether `.env` agrees.
 For each selected tool, run the `--setup` command:
 
 ```bash
-uv run tools/qwen3_tts.py --setup
+uv run tools/qwen3_tts.py --setup --cloud runpod
 uv run tools/flux2.py --setup
-uv run tools/image_edit.py --setup
 uv run tools/upscale.py --setup
 uv run tools/music_gen.py --setup
 uv run tools/sadtalker.py --setup
@@ -376,6 +382,7 @@ uv run tools/dewatermark.py --setup
 ```
 
 Each `--setup` command creates a RunPod template + endpoint and saves the endpoint ID to .env automatically.
+`image_edit.py` has no `--setup`: follow "Manual Setup" in `docs/runpod-setup.md` for that one.
 
 ### Smoke Test
 
@@ -454,7 +461,7 @@ Optionally set a default voice ID:
 ELEVENLABS_VOICE_ID=xxx
 ```
 
-Mention: "You can also use /voice-clone later to clone your own voice for a personal touch."
+Mention: "You can also use /voice-clone later to clone your own voice for a personal touch. On an Apple silicon Mac that can run offline, with no cloud account."
 
 ---
 

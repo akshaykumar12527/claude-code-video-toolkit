@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -110,3 +111,128 @@ class SubtitleTests(unittest.TestCase):
                     captions.write_text_atomic(target, 'replacement')
             self.assertEqual(target.read_text(), 'previous')
             self.assertEqual(len(list(Path(directory).iterdir())), 1)
+
+
+def timed(text, *, each=400, start=0, gap=0):
+    """Caption words from a sentence: one word every `each` ms, with `gap` ms of silence after each."""
+    out = []
+    for token in text.split():
+        out.append({'text': token, 'startMs': start, 'endMs': start + each})
+        start += each + gap
+    return out
+
+
+def cues(srt):
+    return [block.split('\n')[2:] for block in srt.strip().split('\n\n')]
+
+
+def spans(srt):
+    return [block.split('\n')[1] for block in srt.strip().split('\n\n')]
+
+
+class ReadingCueTests(unittest.TestCase):
+    """The reading cue style: a line budget, a wrap, and a minimum time on screen."""
+
+    SENTENCE = ('Every render is checked against the baseline before it is published, '
+                'so a change that moves a single frame cannot reach anybody unseen.')
+
+    def test_reading_style_wraps_every_cue_into_the_line_budget(self):
+        words = timed(self.SENTENCE)
+        for lines in cues(export_subtitles(words, style='reading')):
+            self.assertLessEqual(len(lines), 2)
+            self.assertLessEqual(max(len(line) for line in lines), 42)
+        # the words style puts the same cue on one line, which the player then wraps where it likes
+        one_line = cues(export_subtitles(words))
+        self.assertTrue(all(len(lines) == 1 for lines in one_line))
+        self.assertGreater(max(len(lines[0]) for lines in one_line), 42)
+
+    def test_a_cue_is_held_through_the_silence_that_follows_it(self):
+        words = timed('Short cue.', each=300) + timed('Next one here.', each=300, start=5000)
+        # 600ms of speech, stretched to the 1.0s minimum and then held 0.9s into the pause
+        self.assertEqual(spans(export_subtitles(words, style='reading'))[0],
+                         '00:00:00,000 --> 00:00:01,900')
+
+    def test_a_cue_is_never_stretched_onto_the_one_after_it(self):
+        words = timed('Long enough to fill the line.', each=300)
+        words += timed('Yes.', each=300, start=4000)
+        words += timed('Another sentence follows.', each=300, start=4300)
+        starts_next = int(spans(export_subtitles(words, style='reading'))[2][:12].replace(':', '').replace(',', ''))
+        ends_short = int(spans(export_subtitles(words, style='reading'))[1][-12:].replace(':', '').replace(',', ''))
+        self.assertLessEqual(ends_short, starts_next)
+
+    def test_the_longest_allowed_time_limits_the_hold(self):
+        # 6.6 seconds of speech and 0.9 of hold would make 7.5
+        words = timed('One two three four five six.', each=1100)
+        self.assertEqual(spans(export_subtitles(words, style='reading'))[0],
+                         '00:00:00,000 --> 00:00:07,000')
+        short = timed('One two three.', each=1000)
+        self.assertEqual(spans(export_subtitles(short, style='reading', max_duration=3.5))[0],
+                         '00:00:00,000 --> 00:00:03,500')
+
+    def test_the_longest_allowed_time_never_cuts_speech(self):
+        # 12 seconds of speech: the cue stays until the last word ends, and gets no hold
+        words = timed('One two three four five six.', each=2000)
+        self.assertEqual(spans(export_subtitles(words, style='reading'))[0],
+                         '00:00:00,000 --> 00:00:12,000')
+        self.assertEqual(spans(export_subtitles(words, style='reading', max_duration=4))[0],
+                         '00:00:00,000 --> 00:00:12,000')
+
+    def test_a_long_run_without_a_break_is_cut_quickly(self):
+        # no punctuation and no pause, as from a recogniser that gives neither
+        words = timed(' '.join(['word'] * 600))
+        started = time.perf_counter()
+        srt = export_subtitles(words, style='reading', max_lines=4)
+        self.assertLess(time.perf_counter() - started, 5)
+        self.assertTrue(all(len(cue) <= 4 and max(map(len, cue)) <= 42 for cue in cues(srt)))
+        self.assertEqual(' '.join(line for cue in cues(srt) for line in cue).split(), ['word'] * 600)
+
+    def test_lines_that_fill_the_budget_exactly_still_wrap(self):
+        # 21 characters on two lines of 10: the break takes the space with it
+        words = timed('aaaaaaaaaa bbbbbbbbbb')
+        self.assertEqual(cues(export_subtitles(words, style='reading', max_line=10)),
+                         [['aaaaaaaaaa', 'bbbbbbbbbb']])
+
+    def test_bind_words_keep_a_line_from_ending_on_a_function_word(self):
+        english = timed('Every render is checked against the baseline before it is published.')
+        self.assertEqual(cues(export_subtitles(english, style='reading'))[0][0],
+                         'Every render is checked against the')
+        self.assertEqual(cues(export_subtitles(english, style='reading', language='en'))[0][0],
+                         'Every render is checked against')
+        german = timed('Die Zeile endet nicht auf einem Wort, das zum nächsten gehört.')
+        self.assertEqual(cues(export_subtitles(german, style='reading'))[0],
+                         ['Die Zeile endet nicht auf einem', 'Wort, das zum nächsten gehört.'])
+        self.assertEqual(cues(export_subtitles(german, style='reading', language='de-DE'))[0],
+                         ['Die Zeile endet nicht auf einem Wort,', 'das zum nächsten gehört.'])
+
+    def test_a_single_line_budget_splits_instead_of_wrapping(self):
+        german = timed('Die Zeile endet nicht auf einem Wort, das zum nächsten gehört.')
+        self.assertEqual(cues(export_subtitles(german, style='reading', max_lines=1, language='de')),
+                         [['Die Zeile endet nicht auf einem Wort,'], ['das zum nächsten gehört.']])
+
+    def test_a_word_longer_than_the_line_is_still_written(self):
+        words = timed('Donaudampfschifffahrtsgesellschaftskapitaensmuetze passt nicht.')
+        self.assertIn('Donaudampfschifffahrtsgesellschaftskapitaensmuetze',
+                      export_subtitles(words, style='reading', language='de'))
+
+    def test_impossible_cue_settings_are_rejected(self):
+        words = [{'text': 'a', 'startMs': 0, 'endMs': 500}]
+        for kwargs in ({'style': 'broadcast'}, {'max_line': 9}, {'max_line': 42.0}, {'max_lines': 0},
+                       {'max_lines': 5}, {'min_duration': -1}, {'hold': float('nan')},
+                       {'min_duration': 4, 'max_duration': 2}, {'max_duration': True}):
+            with self.subTest(**{k: str(v) for k, v in kwargs.items()}), self.assertRaises(ValueError):
+                export_subtitles(words, style=kwargs.pop('style', 'reading'), **kwargs)
+
+    def test_cli_writes_reading_cues_from_an_existing_caption_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'talk.captions.json'
+            source.write_text(json.dumps(timed(self.SENTENCE)), encoding='utf-8')
+            result = subprocess.run(
+                [sys.executable, str(ROOT / 'tools/captions.py'), str(source), '--srt',
+                 '--cue-style', 'reading', '--language', 'en', '--json'],
+                capture_output=True, encoding='utf-8',
+                env={**os.environ, 'ELEVENLABS_API_KEY': ''})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            written = (Path(directory) / 'talk.srt').read_text(encoding='utf-8')
+            self.assertIn('Every render is checked against\nthe baseline', written)
+            for lines in cues(written):
+                self.assertLessEqual(max(len(line) for line in lines), 42)

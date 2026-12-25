@@ -1,0 +1,162 @@
+{
+  "provider": "RunPod Secure",
+  "lease": {
+    "region": "EUR-IS-2",
+    "model": "NVIDIA GeForce RTX 4090",
+    "build": 61469031,
+    "upload_bytes": 4541924,
+    "ready_s": 721.5878260135651,
+    "engine_s": 494.6911386381835,
+    "project_s": 0.01107544731348753,
+    "editor_s": 43.04694929579273,
+    "elapsed_s": 2561.3717918395996,
+    "estimated_usd": 0.6501683159444699,
+    "reserved_usd": 0.9138095238095238
+  },
+  "hourly_usd": 0.9138095238095238,
+  "ready_to_first_s": 4.595718145370483,
+  "termination_s": 2.278188705444336,
+  "before": {
+    "rss_kib": 5257188,
+    "gpu_mib": 906
+  },
+  "milestones": [
+    {
+      "shots": 10,
+      "selected": 300,
+      "rendered": 755,
+      "warm_s": 416.36124992370605,
+      "warm_frames_per_min": 43.23168883583262,
+      "lease_to_frames_s": 1142.5447940826416,
+      "lease_to_movie_s": 1149.2682070732117,
+      "delivery_s": 3.108591079711914,
+      "packet_bytes": 18099623,
+      "changed_tiles": 25515,
+      "max_rgb_mae": 0.00018550668724279836,
+      "max_rgb_error": 120,
+      "final_memory": {
+        "rss_kib": 5379652,
+        "gpu_mib": 1038
+      },
+      "high_sample": {
+        "rss_kib": 5550376,
+        "gpu_mib": 1175
+      },
+      "cuts": 9,
+      "min_cut": 9.853055555555555,
+      "max_inside": 0.842662037037037,
+      "cue_error_frames": 0.0012500000000272848
+    },
+    {
+      "shots": 30,
+      "selected": 900,
+      "rendered": 2539,
+      "warm_s": 964.9849247932434,
+      "warm_frames_per_min": 55.959423419562725,
+      "lease_to_frames_s": 1691.168468952179,
+      "lease_to_movie_s": 1704.7462520599365,
+      "delivery_s": 9.119801044464111,
+      "packet_bytes": 54359325,
+      "changed_tiles": 76589,
+      "max_rgb_mae": 0.00018550668724279836,
+      "max_rgb_error": 120,
+      "final_memory": {
+        "rss_kib": 5414452,
+        "gpu_mib": 1038
+      },
+      "high_sample": {
+        "rss_kib": 5550376,
+        "gpu_mib": 1175
+      },
+      "cuts": 29,
+      "min_cut": 9.853055555555555,
+      "max_inside": 0.8612731481481481,
+      "cue_error_frames": 0.0012500000000272848
+    },
+    {
+      "shots": 60,
+      "selected": 1800,
+      "rendered": 5339,
+      "warm_s": 1832.9100589752197,
+      "warm_frames_per_min": 58.922694799537965,
+      "lease_to_frames_s": 2559.0936031341553,
+      "lease_to_movie_s": 2586.1249310970306,
+      "delivery_s": 24.036846160888672,
+      "packet_bytes": 109211501,
+      "changed_tiles": 153996,
+      "max_rgb_mae": 0.00018550668724279836,
+      "max_rgb_error": 120,
+      "final_memory": {
+        "rss_kib": 5396204,
+        "gpu_mib": 1040
+      },
+      "high_sample": {
+        "rss_kib": 5550376,
+        "gpu_mib": 1175
+      },
+      "cuts": 59,
+      "min_cut": 9.853055555555555,
+      "max_inside": 0.8612731481481481,
+      "cue_error_frames": 0.0012500000000272848
+    }
+  ],
+  "rejected": {
+    "shot": 3,
+    "bounds": [
+      27,
+      65
+    ],
+    "packet_bytes": 61866380,
+    "mae": 0.020234535751028807,
+    "peak": 60,
+    "retry_delay_s": 156.22099566459656
+  },
+  "steady_shot_s": 27.94481772184372,
+  "fixed_s": 728.4617328643799,
+  "restart_gaps_s": [
+    1.4149279594421387,
+    2.7777600288391113
+  ],
+  "all_gaps_s": 160.461261510849,
+  "median_shot_s": 26.394169569015503,
+  "slowest_shot_s": 40.71054697036743,
+  "worker_request_s": 798.7873768806458,
+  "worker_pack_s": 330.0464744567871,
+  "local_reconstruction_s": 143.9781630039215,
+  "projected": [
+    {
+      "minutes": 5,
+      "capacity": 84,
+      "leases": 4,
+      "estimated_seconds": 11297.292248010635,
+      "estimated_usd": 2.867659235969896,
+      "reserved_usd": 3.6552380952380954
+    },
+    {
+      "minutes": 10,
+      "capacity": 84,
+      "leases": 8,
+      "estimated_seconds": 22594.58449602127,
+      "estimated_usd": 5.735318471939792,
+      "reserved_usd": 7.310476190476191
+    }
+  ],
+  "with_repeat_failure": [
+    {
+      "minutes": 5,
+      "capacity": 77,
+      "leases": 4,
+      "estimated_seconds": 12078.397226333618,
+      "estimated_usd": 3.0659317827161656,
+      "reserved_usd": 3.6552380952380954
+    },
+    {
+      "minutes": 10,
+      "capacity": 77,
+      "leases": 8,
+      "estimated_seconds": 24156.794452667236,
+      "estimated_usd": 6.131863565432331,
+      "reserved_usd": 7.310476190476191
+    }
+  ]
+}

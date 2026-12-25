@@ -70,7 +70,7 @@ class Dewatermark:
         weights_dir = Path("/app/propainter/weights")
         print(f"Weights: {[f.name for f in weights_dir.iterdir()]}")
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def dewatermark(self, request: dict) -> dict:
         import json
         import math
@@ -80,6 +80,7 @@ class Dewatermark:
         import tempfile
         import time
         import uuid
+        from fractions import Fraction
         from pathlib import Path
 
         import requests as req
@@ -124,7 +125,10 @@ class Dewatermark:
             height = int(stream.get("height", 0))
             duration = float(stream.get("duration") or fmt.get("duration", 0))
             fps_str = stream.get("r_frame_rate", "30/1")
-            fps = eval(fps_str) if "/" in str(fps_str) else float(fps_str or 30)
+            try:
+                fps = float(Fraction(str(fps_str or 30)))
+            except (ValueError, ZeroDivisionError):
+                fps = 30.0
             nb_frames = int(stream.get("nb_frames") or int(duration * fps))
 
             if not width or not height:

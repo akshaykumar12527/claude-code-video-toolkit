@@ -7,8 +7,10 @@
  * canvas so click targets are known coordinates.
  *
  * Camera keyframes are in canvas pixels: `x`/`y` is the point to centre, `z` the zoom
- * (1 = the whole window, at `fit` of the frame width). The camera clamps so it never
- * shows past the window's edges. The cursor renders at zIndex 100 inside the canvas.
+ * (1 = the whole window, at `fit` of the frame width). Each keyframe is clamped so it never
+ * shows past the window's edges. Two keyframes with the same values are a hold; the camera
+ * eases into and out of holds and keeps moving through a keyframe between two moves that go
+ * the same way. The cursor renders at zIndex 100 inside the canvas.
  *
  * `url` can change inside a scene (a click that leads to another site): pass
  * `[{ at: 0, url: 'example.com' }, { at: 96, url: 'app.example.com/call' }]`.
@@ -46,14 +48,52 @@ export type CameraKeyframe = { f: number; z: number; x: number; y: number };
 const ease = Easing.bezier(0.65, 0, 0.35, 1);
 
 /** Camera at a frame, eased between keyframes */
+// How much a zoom weighs against a pan when two moves are compared: 1 -> 2 counts like a 500px pan
+const ZOOM_WEIGHT = 1000;
+const camVec = (k: CameraKeyframe) => [k.x, k.y, ZOOM_WEIGHT / k.z];
+const camDelta = (a: CameraKeyframe, b: CameraKeyframe) => camVec(b).map((v, j) => v - camVec(a)[j]);
+
+/**
+ * The speed the camera carries through keyframe `i` (0 = it comes to rest there). It rests at the first and
+ * last keyframe, before and after a hold, and where the next move turns back on the last one. Between two
+ * moves that go the same way it keeps moving, so a slow push that leads into a pan reads as one move.
+ */
+const throughSpeed = (keys: CameraKeyframe[], i: number) => {
+  if (i <= 0 || i >= keys.length - 1) return 0;
+  const d1 = camDelta(keys[i - 1], keys[i]);
+  const d2 = camDelta(keys[i], keys[i + 1]);
+  const l1 = Math.hypot(...d1);
+  const l2 = Math.hypot(...d2);
+  if (l1 < 1e-6 || l2 < 1e-6) return 0;
+  const cos = d1.reduce((n, v, j) => n + v * d2[j], 0) / (l1 * l2);
+  if (cos <= 0) return 0;
+  const s1 = l1 / (keys[i].f - keys[i - 1].f);
+  const s2 = l2 / (keys[i + 1].f - keys[i].f);
+  return (cos * 2 * s1 * s2) / (s1 + s2);
+};
+
+/**
+ * The camera at a frame. Between two keyframes the view rectangle's edges move in straight lines: the centre and
+ * 1/zoom are interpolated together, so a zoom towards a point keeps that point still on screen (interpolating the
+ * zoom itself makes the picture swim sideways as it scales). A move between two holds eases in and out; a move
+ * that follows or leads into another move in the same direction keeps its speed through the shared keyframe.
+ */
 export const cameraAt = (frame: number, keys: CameraKeyframe[]): CameraKeyframe => {
   if (frame <= keys[0].f) return keys[0];
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1];
     const b = keys[i];
     if (frame <= b.f) {
-      const t = ease((frame - a.f) / (b.f - a.f));
-      return { f: frame, z: a.z + (b.z - a.z) * t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      const len = Math.hypot(...camDelta(a, b));
+      if (len < 1e-6) return { ...a, f: frame };
+      const span = b.f - a.f;
+      const t = (frame - a.f) / span;
+      const m0 = throughSpeed(keys, i - 1) / (len / span);
+      const m1 = throughSpeed(keys, i) / (len / span);
+      // Cubic Hermite on progress with the end speeds above (each at most 2, so progress never runs backwards)
+      const p = m0 === 0 && m1 === 0 ? ease(t) : (t ** 3 - 2 * t ** 2 + t) * m0 + (3 * t ** 2 - 2 * t ** 3) + (t ** 3 - t ** 2) * m1;
+      const u = 1 / a.z + (1 / b.z - 1 / a.z) * p;
+      return { f: frame, z: 1 / u, x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
     }
   }
   return keys[keys.length - 1];
@@ -204,12 +244,20 @@ export const Stage: React.FC<StageProps> = ({
   const { fps } = video;
   const width = viewWidth ?? video.width;
   const height = viewHeight ?? video.height;
-  const cam = cameraAt(frame, camera);
   const intro = fadeIn ? spring({ frame, fps, config: { damping: 200 }, durationInFrames: 14 }) : 1;
   const winH = canvasHeight + chromeHeight;
-  const s = ((width * fit) / canvasWidth) * cam.z;
-  const cx = clampCentre(cam.x, width / 2 / s, canvasWidth);
-  const cy = clampCentre(cam.y + chromeHeight, height / 2 / s, winH);
+  const base = (width * fit) / canvasWidth;
+  // Keep each keyframe inside the window's edges, then interpolate. Clamping the interpolated camera instead cuts
+  // a move short at full speed when it reaches an edge, and holds a pan back until the zoom has made room for it.
+  const settled = camera.map((k) => ({
+    ...k,
+    x: clampCentre(k.x, width / 2 / (base * k.z), canvasWidth),
+    y: clampCentre(k.y + chromeHeight, height / 2 / (base * k.z), winH) - chromeHeight,
+  }));
+  const cam = cameraAt(frame, settled);
+  const s = base * cam.z;
+  const cx = cam.x;
+  const cy = cam.y + chromeHeight;
   const cur = path ? cursorAt(frame, path) : null;
 
   return (

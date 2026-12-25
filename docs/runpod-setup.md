@@ -31,12 +31,13 @@ The fastest way to set up RunPod:
 echo "RUNPOD_API_KEY=your_key_here" >> .env
 
 # 2. Run automated setup for each tool you need
-uv run tools/image_edit.py --setup    # AI image editing
-uv run tools/upscale.py --setup       # AI upscaling
-uv run tools/dewatermark.py --setup   # AI watermark removal
+uv run tools/qwen3_tts.py --setup --cloud runpod   # AI voiceover (Modal is the default)
+uv run tools/upscale.py --setup                    # AI upscaling
+uv run tools/dewatermark.py --setup                # AI watermark removal
+# image_edit.py has no --setup: create its endpoint by hand (Manual Setup, below)
 
 # 3. Done! Now use them:
-uv run tools/image_edit.py --input photo.jpg --style cyberpunk
+uv run tools/image_edit.py --input photo.jpg --style cyberpunk --cloud runpod
 uv run tools/upscale.py --input photo.jpg --output photo_4x.png --runpod
 uv run tools/dewatermark.py --input video.mp4 --region x,y,w,h --output out.mp4 --runpod
 ```
@@ -53,7 +54,7 @@ All tools use pre-built public images (no building required):
 | Tool | Image |
 |------|-------|
 | image_edit | `ghcr.io/conalmullan/video-toolkit-qwen-edit:latest` |
-| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:latest` |
+| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:v2` |
 | dewatermark | `ghcr.io/conalmullan/video-toolkit-propainter:latest` |
 
 Use `--setup-gpu AMPERE_16` for RTX 3080 or `--setup-gpu ADA_24` for RTX 4090.
@@ -77,7 +78,7 @@ Create one endpoint per tool you want to use:
 | Tool | Docker Image | GPU | Timeout |
 |------|--------------|-----|---------|
 | image_edit | `ghcr.io/conalmullan/video-toolkit-qwen-edit:latest` | 48GB+ (A6000, L40S, A100) | 300s |
-| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:latest` | 24GB (RTX 3090/4090) | 300s |
+| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:v2` | 24GB (RTX 3090/4090) | 300s |
 | dewatermark | `ghcr.io/conalmullan/video-toolkit-propainter:latest` | 24GB (RTX 3090/4090) | 3600s |
 
 Steps for each:
@@ -115,7 +116,7 @@ RUNPOD_ENDPOINT_ID=ghi789              # For dewatermark
 
 ```bash
 # Image editing
-uv run tools/image_edit.py --input photo.jpg --prompt "Add sunglasses"
+uv run tools/image_edit.py --input photo.jpg --prompt "Add sunglasses" --cloud runpod
 
 # Upscaling
 uv run tools/upscale.py --input photo.jpg --output photo_4x.png --runpod
@@ -217,7 +218,7 @@ Common issues:
 
 ## File Transfer: Cloudflare R2 (Recommended)
 
-By default, videos are uploaded via free file hosting services (litterbox.catbox.moe, etc.). These work but can be unreliable for large files.
+Until you set up R2, inputs are uploaded to free public file hosts (litterbox.catbox.moe, then 0x0.st). Anyone with the link can fetch a file there until it expires, and large files can fail.
 
 **Cloudflare R2** provides reliable, fast file transfer with a generous free tier:
 - **10 GB storage** (we clean up after each job)
@@ -291,7 +292,7 @@ aws s3 rm "s3://$R2_BUCKET_NAME/flux2/results/" --recursive \
 
 ### R2 Cleanup
 
-Result files accumulate over time. Tools do not auto-delete after download. To check usage:
+The tools delete a job's files from the bucket after downloading the result. A job that fails or is stopped can leave some behind. To check usage:
 
 ```bash
 # Quick size check per folder
@@ -304,25 +305,13 @@ Objects are organized by tool: `sadtalker/results/`, `qwen3-tts/results/`, `flux
 
 ### Without R2
 
-If R2 is not configured, the tool falls back to free file hosting services:
+If R2 is not configured, or an upload to it fails, the tools try free public file hosts, in this order:
 - `litterbox.catbox.moe` (200MB, 24h retention)
-- `file.io` (2GB, 1 download)
-- `transfer.sh` (10GB, 14 days) - often down
 - `0x0.st` (512MB, 30 days) - blocks many requests
 
 These work for testing but may fail intermittently for production use.
 
 ## Advanced Configuration
-
-### Multiple Endpoints
-
-You can create multiple endpoints for different use cases:
-
-```bash
-# .env
-RUNPOD_ENDPOINT_ID=abc123xyz        # Default (RTX 3090)
-RUNPOD_ENDPOINT_ID_FAST=def456uvw   # Fast (RTX 4090)
-```
 
 ### Monitoring Usage
 
@@ -334,7 +323,7 @@ RUNPOD_ENDPOINT_ID_FAST=def456uvw   # Fast (RTX 4090)
 
 - API keys grant full access to your RunPod account - keep them secret
 - R2 credentials are passed to RunPod workers for result upload - ensure your bucket is private
-- Without R2, videos go through public file hosting services (not recommended for sensitive content)
+- Without R2, or when an upload to it fails, inputs go through public file hosts. Don't send anything sensitive until `uv run tools/verify_setup.py --remote` says R2 works, and remember that a later failure still falls back
 - R2 objects are automatically cleaned up after download
 - Presigned URLs expire after 2 hours
 

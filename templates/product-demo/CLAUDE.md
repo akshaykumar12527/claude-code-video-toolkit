@@ -60,9 +60,10 @@ Total duration is automatically calculated from scene `durationSeconds` values.
 
 ### Audio Files
 
-Place in `public/audio/`:
-- `voiceover.mp3` - Main narration
-- `background-music.mp3` - Background track
+- Narration: one file per scene in `public/audio/scenes/`, named on its scene as
+  `audioFile: 'scenes/01-title.mp3'`. `uv run tools/sync_timing.py --project <project> --apply` (from the toolkit
+  root) sets each `durationSeconds` from its file. A single `voiceover.mp3` still plays when no scene has one.
+- `public/audio/background-music.mp3` - Background track
 
 ### Captions
 

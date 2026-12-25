@@ -430,8 +430,15 @@ def generate_cover(
     json_output: bool = False,
     cloud: str = "runpod",
     progress=None,
+    lyrics: Optional[str] = None,
+    bpm: Optional[int] = None,
+    key_scale: Optional[str] = None,
+    time_signature: Optional[int] = None,
+    seed: Optional[int] = None,
+    vocal_language: str = "en",
 ) -> Optional[dict]:
-    """Generate a cover/style transfer from reference audio."""
+    """Generate a cover/style transfer from reference audio: the recording is re-performed in the prompt's style,
+    keeping its tune, and sung with `lyrics` if given."""
     if not Path(reference_path).exists():
         log(f"Reference file not found: {reference_path}", "error")
         return None
@@ -453,6 +460,10 @@ def generate_cover(
             "audio_format": audio_format,
         }
     }
+    extra = {"lyrics": lyrics, "bpm": bpm, "key_scale": key_scale, "time_signature": time_signature, "seed": seed}
+    payload["input"].update({k: v for k, v in extra.items() if v is not None})
+    if lyrics:
+        payload["input"]["vocal_language"] = vocal_language
 
     r2_payload = get_r2_payload_config()
     if r2_payload:
@@ -1049,18 +1060,32 @@ Examples:
             print(json.dumps(result, indent=2) if args.json else f"Would create cover of {ref}")
             sys.exit(0)
 
-        result = generate_cover(
-            reference_path=ref,
-            prompt=args.prompt,
-            output_path=args.output,
-            duration=args.duration,
-            cover_strength=args.cover_strength,
-            steps=args.steps,
-            audio_format=args.audio_format,
-            json_output=args.json,
-            cloud=args.cloud,
-            progress=reporter,
-        )
+        takes = max(1, args.variations or 1)
+        results = []
+        for k in range(takes):  # (one call a take, each its own seed: the cover endpoint makes one at a time)
+            out = args.output
+            if takes > 1:
+                o = Path(args.output)
+                out = str(o.with_name(f"{o.stem}_{k + 1}{o.suffix}"))
+            results.append(generate_cover(
+                reference_path=ref,
+                prompt=args.prompt,
+                output_path=out,
+                duration=args.duration,
+                cover_strength=args.cover_strength,
+                steps=args.steps,
+                audio_format=args.audio_format,
+                json_output=args.json,
+                cloud=args.cloud,
+                progress=reporter,
+                lyrics=args.lyrics,
+                bpm=args.bpm,
+                key_scale=args.key_scale,
+                time_signature=args.time_sig,
+                seed=(args.seed + k) if args.seed is not None else None,
+                vocal_language=args.vocal_language,
+            ))
+        result = results[0] if takes == 1 else (results if all(results) else None)
         if args.json and result:
             print(json.dumps(result, indent=2))
         sys.exit(0 if result else 1)

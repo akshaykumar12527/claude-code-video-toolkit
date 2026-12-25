@@ -59,8 +59,48 @@ uv run tools/blender_render.py render examples/blender-kitchen/spec-conal.json  
 
 The two specs are not one spec with the name changed, and that is the point of having both. Mara's film fails
 on his body by a hair (the sleeve at 4.1x while he sits with the mug) and his passes; each film was timed on
-the body that plays it. A rig is proven by running one spec on two bodies (`docs/blender.md`, "Refining a
+the body that plays it. A rig is proven by running one spec on two bodies (`docs/blender/characters.md`, "Refining a
 rig"); a film is finished on one.
 
 Method and format: `.claude/skills/blender/SKILL.md`. How a model is fitted, and how a film like this is made
-over several sessions: `docs/blender.md`.
+over several sessions: `docs/blender/film-over-sessions.md`.
+
+## Test a fitted grip
+
+[grips.json](grips.json) contains two experimental left hand calibrations.
+Each belongs to a specific fit, table layout, frame rate and action.
+The example keeps its original poses unless you add a calibration.
+
+For Mara, fit the model as above. Make a separate spec from the
+example and check it in a separate output directory. From the toolkit root
+with Blender on PATH, run
+
+```bash
+mkdir -p scratch/mug
+uv run python - <<'PY'
+import json
+from pathlib import Path
+p = Path("examples/blender-kitchen")
+spec = json.loads((p / "spec.json").read_text())
+spec["cast"][0]["from"] = str((p / "mara.json").resolve())
+spec["set"]["mug"]["grip"] = json.loads((p / "grips.json").read_text())["mara"]
+Path("scratch/mug/spec.json").write_text(json.dumps(spec))
+PY
+uv run tools/blender_render.py check scratch/mug/spec.json
+blender -b --factory-startup --disable-autoexec scratch/mug/out/scene.blend \
+  --python-exit-code 1 -P examples/blender-studio/mug_contact.py -- \
+  mara_body 364 467 468 523 --check-faces
+```
+
+The second calibration is for the 30 fps pickup, two sips and release in
+`test_a_mug_is_taken_by_its_handle_drunk_from_and_put_down_level` in
+[the spec tests](../../tests/python/test_blender_spec.py). For that study, add
+`"skin_smooth": 20` to the fitted character in `cast` to bring the
+[skin stretch](../../docs/blender/discoveries/grasp-contact.md#correct-skin-stretch-after-posing)
+within the compiler limit. The [revised finger poses](../../docs/blender/discoveries/grasp-contact.md#separate-the-fingers-during-the-reach)
+also extend the withdrawal. Check the hand against the chest during
+the short sip and at rest. The longer
+`spec-conal.json` uses a different action.
+
+The [grip measurements](../../docs/blender/discoveries/grasp-contact.md#calibrate-a-fitted-grip)
+describe the controls, failed attempts and limits.

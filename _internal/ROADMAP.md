@@ -12,9 +12,9 @@ templates, components, their status) in [`toolkit-registry.json`](toolkit-regist
 
 | | |
 |---|---|
-| **Release** | v0.30.0 (2026-11-22) |
+| **Release** | v0.33.0 (2026-12-25) |
 | **Phase** | 4, polish and advanced |
-| **Focus** | Lectures and how-to episodes as templates, 3D characters fitted from a generated model (Blender, optional), and the long-form and translation gaps contributors keep pointing at |
+| **Focus** | Unreal Engine shots (experimental, optional), 3D characters fitted from a generated model (Blender, optional), and the long-form and translation gaps contributors keep pointing at |
 
 ---
 
@@ -22,10 +22,12 @@ templates, components, their status) in [`toolkit-registry.json`](toolkit-regist
 
 | What | Where | State |
 |------|-------|-------|
-| Tutorials for a product: a `screen` scene kind in the `howto` template, `Stage` changes, a brand's house style | `feat/howto-screens` | Built on a sample tutorial series, with an example screen and the series' scripts brought in; waiting on review |
-| Thai explainers: a script skill and a `font` and caption language for `concept-explainer-short` | #253 | Split requested |
-| Kit design layer (fonts, layouts, motif, logo) | #188 | Parked draft |
-| Working in other coding agents | #240 | Discussion. The name stays; first step is the same brief in Claude Code and Codex, compared |
+| Unreal Engine shots (experimental) | [Status](../docs/projects/unreal-rendering/STATUS.md), #340 | The direction being worked on. Paused on 2026-12-23 at a finished shot: a cloaked walker in an oak wood, in 4K with sound |
+| Setup for other coding agents | #298 | `scripts/setup_agent.py` covers Codex, Kiro, OpenCode and MCP clients. An `npx` bootstrapper is the open half |
+
+Finished and out of this table: the Blender studio milestones (#334) shipped in v0.33.0, and supervised cloud rendering of public Cycles scenes was
+[accepted on 2026-12-18](../docs/projects/cloud-rendering/FINAL.md). Unattended runs and new Vast.ai starts are
+[deferred](../docs/projects/cloud-rendering/BACKLOG.md).
 
 ---
 
@@ -35,23 +37,20 @@ Roughly in priority order within each group. Each item is sized to one session o
 
 ### Video types
 
-- [ ] **Maths and concept animation with Manim (optional).** Manim Community is the open-source Python library
+- [ ] **Maths and concept animation with Manim (optional).** The clip maker shipped in v0.31.0 as an experiment, with
+  `tools/manim_render.py`, `lib/manim` and two examples. Manim Community is the open-source Python library
   behind the chalk-and-geometry explainer look: equations that rewrite themselves, graphs that draw, shapes that
   turn into other shapes. It needs no GPU, and an agent writes its scenes well. The plan follows Blender's: a
   spec or a scene file in, clips out (transparent when asked), every animation landing on a narration word
   through the same cues the charts use, a `doctor` that says what is missing (formulas need LaTeX), and nothing
-  else in the toolkit depending on it. First step is a spike: one 60 second explainer from a prompt, narrated,
-  with its clips inside a Remotion video and on the lecture board. Then decide between a template and a skill.
-  A first set of tests ran on 2026-11-23 (a narrated diagram on cue, a transparent clip in Remotion, idents from
-  an SVG with sound, a vertical code listing with a mascot, looping backgrounds, 3D geometry): what worked and what
-  bit is in `docs/manim.md`. Built from it: `tools/manim_render.py` (doctor, render), `lib/manim` and two examples.
-  Still open before a release: a real use in a video (the next sprint review), Linux and Windows installs,
-  formulas (LaTeX), a real voice in the diagram example, a clip through `BlenderClip` and on the lecture board,
-  background and 3D examples, and a skill for writing scenes.
+  else in the toolkit depending on it. What worked and what bit in the first tests is in `docs/manim.md`.
+  Still open: Linux and Windows installs, formulas (LaTeX), a real voice in the diagram example, a clip through
+  `BlenderClip` and on the lecture board, background and 3D examples, a skill for writing scenes, and then the
+  choice between a template and a skill.
 - [ ] **Tutorial template and batch production.** One task per video, steps called out on screen, the same intro
   and outro, synthetic UI from the screen kits. A batch is one spec per tutorial and an upload queue that spreads
-  it over days (the YouTube quota is about 6 uploads a day). The `howto` template shipped in v0.30.0; the batch
-  and the upload queue are open.
+  it over days (the YouTube quota is about 6 uploads a day). The `howto` template shipped in v0.30.0 and its product
+  screens in v0.31.0; the batch and the upload queue are open.
 - [ ] **Chaptered long-form template.** 10 to 30 minute videos rendered chapter by chapter with a cache, one
   ducked music bed, -14 LUFS, chapters and an `.srt`. Likely on concept-explainer-short's 16:9 path. #127 had the
   right design.
@@ -78,7 +77,8 @@ Roughly in priority order within each group. Each item is sized to one session o
 - [ ] **`video_job.py wait`:** block for a few minutes streaming stage lines, for agents with a per-call time limit.
 - [ ] **Release-notes jobs.** A `ds-release-notes` path in `video_job.py`: scenes as "screen, action, target,
   narration" over the template's screen kits. Build it once a few hand-made release briefs show which scenes recur.
-- [ ] **Other coding agents (#240).** Run one brief through Claude Code and Codex and write down what differs.
+- [ ] **An `npx` bootstrapper (#298).** One command that fetches the toolkit and runs `scripts/setup_agent.py`. The first
+  comparison of one brief across Claude Code, Codex and OpenCode is in `examples/agent-comparison-manim`.
 
 ### 3D with Blender (optional)
 
@@ -87,7 +87,7 @@ Blender stays optional: nothing else in the toolkit depends on it.
 - [ ] **A brief and a storyboard as tools.** A guided brief (idea, lines, tone, length, what the agent may not
   decide) and a `storyboard` step that builds the board from `check` stills and the timeline, one row per beat.
 - [ ] **Rig:** shoulder skinning for a full reach back, arms over the head, and a full sip that stretches a
-  fitted sleeve.
+  fitted sleeve (`skin_smooth` reduces it, off by default).
 - [ ] **Product stage:** props that move, a `text` prop, a tablet and a browser window, and its own exposure range.
 - [ ] **Contact shadows on transparent clips**, rendered as a pass and laid under the clip by `BlenderClip`.
 - [ ] **Your own `.blend` as a set**, with its objects named as subjects so cameras, checks and clips work on it.
@@ -99,9 +99,10 @@ Blender stays optional: nothing else in the toolkit depends on it.
   Blender 4.2 passes.)
 - [ ] **More checks:** face brightness on dark skin; an idle big enough that a held pose doesn't read as a stopped
   clip to `qc.py`; what a shot is for (low angle, a prop in view on a word) as rows `check` tests.
-- [ ] **Cloud render on Modal, spike first.** Opt in only, with an estimate and a `--max-usd` cap. Measure one
-  EEVEE frame headless on an L4 (it may lack a graphics stack) against Cycles with OptiX; no cost goes in the docs
-  until it is measured.
+- [ ] **Cloud render on Modal.** A pilot rendered three 1080p Cycles frames on an L40S for about USD 0.02 a frame
+  ([pilot](../docs/projects/cloud-rendering/benchmarks/PILOT.md)), and `batch submit` does not reach Modal yet.
+  Still to measure: one EEVEE frame headless on an L4, which may lack a graphics stack. Opt in only, with an
+  estimate and a `--max-usd` cap.
 - [ ] **Self-hosted image-to-3D on Modal**, so a fitted character needs no paid vendor key. Read each model's
   licence first.
 - [ ] **First real uses:** a video timed with `cue:`, 9:16 framing of the desk, a device reveal in
@@ -110,7 +111,8 @@ Blender stays optional: nothing else in the toolkit depends on it.
 Ideas from other Blender and AI projects (surveyed 2026-11-14, nothing copied): a strip of frames per acting beat
 and a bones view beside the contact sheet; studio light ratios by material and an HDRI world; dropping noisy maps
 from generated models and a weights check in the fit; library props by Poly Haven id with a credit file; shot
-templates for two people. Not yet: motion capture clips as verbs.
+templates for two people. Not yet: motion capture clips as verbs (`lib/blender/recorded_walk.py` has the
+first half: a clip into a long straight walk; turning the character's bones by it is still a private script).
 
 ### Parody shorts
 
@@ -129,6 +131,20 @@ templates for two people. Not yet: motion capture clips as verbs.
   every phrase in `public/audio/scenes/` (or `<id>/` in a series) has its captions and a place in `timing.json`,
   that each scene in the episode has narration, the assets the episode names, and then run `--layout` on the
   episode's compositions. Found on a sample tutorial series, which had only layout and render QC.
+- [ ] **`qc.py --render` reports stopped motion a region at a time.** Holds in different regions that overlap in
+  time are joined into one warning, so a slide that changes every second can read as "13.8s" of stopped motion.
+  Report each region's own longest hold, or only warn when one region holds past the limit. Found on a three
+  minute film with slides beside a talking circle.
+- [ ] **Search neighbours fetched for the thumbnail sheet.** `tools/thumbnail_review.py` (v0.33.0) draws candidates with
+  their titles beside neighbouring videos at 320 and 160 pixels, from local pictures on a dark page. Still open:
+  fetching the neighbours for a search, a light page, and lightness contrast measured as `mark_sheet.py` does for a
+  logo.
+- [ ] **`/thumbnail` finishes the picture.** It now starts from frames of the video. Setting the phrase over the chosen
+  frame and laying on the real tool logo from a file are still by hand. Also `youtube_stats.py --studio-export
+  file.csv`, to read impressions and click-through by traffic source from a Studio export, since the API refuses them.
+- [ ] **`release_short.py` reads reporters.** People who reported a bug or proposed an idea are not in the
+  commits; today they are added to the credits by hand. Read `Fixes #N` and `reported by @name` from commit
+  bodies and pull requests.
 - [ ] Qwen3-TTS as the default voiceover provider instead of ElevenLabs.
 - [ ] Publish destinations beyond YouTube (LinkedIn, X, an R2 CDN).
 - [ ] Multi-format output (WebM, GIF).
@@ -145,6 +161,9 @@ Detail for each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 | Release | Date | Headline |
 |---------|------|----------|
+| v0.33.0 | 2026-12-25 | Offline voice cloning on Apple silicon, `setup_agent.py`, thumbnails compared at phone size, fonts for Chinese and Japanese shorts, live Blender sessions, hairstyles, supervised cloud rendering, Unreal Engine (experimental) |
+| v0.32.0 | 2026-12-11 | Burned subtitles and a channel mark in `cutdown.py`, a Short for every release, Ideogram 4.6 and `--edit`, a proxy token on Modal endpoints, a living room set |
+| v0.31.0 | 2026-11-29 | The name Agent Video Toolkit, Manim clips (experimental), product screens in `templates/howto`, a brand's house style, spend receipts |
 | v0.30.0 | 2026-11-22 | `templates/lecture` and `templates/howto`, a logo in 3D and a brand's ident, `TerminalSession`, `data_video.py`, fitted characters in close shots |
 | v0.29.x | 2026-11-14 | Fitted 3D characters that stand, walk, sit and carry a mug; kitchen and lecture hall sets; `reference_capture.py` |
 | v0.28.0 | 2026-11-12 | Blender shot specs and `BlenderClip`; `Terminal`; several narrators per brand; `publish_kit.py`; `youtube_upload.py --check` |

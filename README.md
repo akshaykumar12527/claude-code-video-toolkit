@@ -6,7 +6,7 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/digitalsamba/agent-video-toolkit)](https://github.com/digitalsamba/agent-video-toolkit/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/digitalsamba/agent-video-toolkit?style=social)](https://github.com/digitalsamba/agent-video-toolkit/stargazers) [![YouTube: subscribe](https://img.shields.io/badge/YouTube-Subscribe-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@agentvideotoolkit?sub_confirmation=1)
 
-Tell your agent what video you want, and it makes the whole thing: the script, the voice, the pictures and the render. It works in [Claude Code](https://claude.ai/code), [Codex](docs/codex.md) and [OpenCode](docs/opencode.md), where the agent works in this folder with you. An agent with no terminal can call it as a tool instead: a brief goes in and a checked MP4 comes out ([video jobs](docs/agent-video-jobs.md), experimental).
+Tell your agent what video you want, and it makes the whole thing: the script, the voice, the pictures and the render. It works in [Claude Code](https://claude.ai/code), [Codex](docs/codex.md), [Kiro CLI](docs/kiro.md) and [OpenCode](docs/opencode.md), where the agent works in this folder with you. An agent with no terminal can call it as a tool instead: a brief goes in and a checked MP4 comes out ([video jobs](docs/agent-video-jobs.md), experimental).
 
 Formerly **Claude Code Video Toolkit** (`claude-code-video-toolkit`). Old links and clones still work. Created and maintained by [Conal Mullan](https://github.com/ConalMullan).
 
@@ -66,8 +66,16 @@ Then in Claude Code:
 
 - **Templates** for sprint reviews, product demos, release notes, tutorials, vertical explainers and a presenter at a chalkboard.
 - **Skills** that teach the agent each craft: Remotion, voice, music, image and video models, design for video, 3D in Blender.
-- **Tools** for voiceover, music, images, captions, loudness and picture checks, vertical cut-downs and publishing to YouTube.
+- **Tools** for voiceover, music, images, captions, loudness and picture checks, comparing thumbnails at phone size, vertical cut-downs and publishing to YouTube.
 - **Brands** that carry your colours, fonts and voice into every video.
+
+Some parts need something extra, and nothing else depends on them:
+
+- **Your own voice, cloned on your Mac.** On Apple silicon the narration can be made offline from a recording of you,
+  with no cloud account ([setup](docs/voiceover.md#local-voice-cloning-on-apple-silicon)). A cloud GPU does the same on any machine.
+- **3D in [Blender](docs/blender.md)**: characters, product shots and idents, with tools to compare takes side by side.
+- **Experimental:** diagrams in [Manim](docs/manim.md), [Blender frames on rented GPUs](docs/projects/cloud-rendering/QUICKSTART.md)
+  (supervised, public scenes only) and shots in [Unreal Engine](docs/unreal-cloud-studio.md).
 
 The full list, with every command, tool and example, is in [docs/features.md](docs/features.md).
 
@@ -95,11 +103,14 @@ The full list, with every command, tool and example, is in [docs/features.md](do
 - [Creating Brands](docs/creating-brands.md)
 - [Project System](lib/project/README.md) — Multi-session lifecycle, schema, reconciliation
 - [Optional Components](docs/optional-components.md) — Local GPU tools setup
-- [Blender](docs/blender.md): 3D shot specs (optional): setup, what your machine needs, timings, what it has been run on, and how a character film is made over several sessions
-- [Voiceover](docs/voiceover.md): ElevenLabs, Qwen3-TTS and 60db, and fixing a cloned voice that is flat or rushed
+- [Blender](docs/blender.md): 3D shot specs (optional), with a page for each kind of work in `docs/blender/`: setup, what your machine needs, timings, what it has been run on, and how a character film is made over several sessions
+- [Blender cloud rendering](docs/projects/cloud-rendering/QUICKSTART.md) (optional, experimental): resumable Cycles jobs that start on your own machine, and the [accounts](docs/projects/cloud-rendering/research/setup.md) for supervised trials on rented GPUs
+- [Unreal studio](docs/unreal-cloud-studio.md) (optional, experimental): product and character shots in Unreal Engine 5.9
+- [Voiceover](docs/voiceover.md): ElevenLabs, Qwen3-TTS, 60db and local cloning on Apple silicon, and fixing a cloned voice that is flat or rushed
 - [Timing](docs/timing.md): word budgets, scene durations, TTS drift and audio-anchored timelines
 - [QC](docs/qc.md): what `qc.py` checks before and after a render, loudness, and sound effects placed on movement
 - [Captions](docs/captions.md): burned word captions, SRT and VTT
+- [Thumbnails](docs/thumbnails.md): what is known to work, and comparing candidates with their titles at phone size
 - [Image Tools](docs/image-tools.md): cloud GPU providers, FLUX.2 or Ideogram 4, image editing, upscaling, watermark removal
 - [Music and Sound](docs/music-and-sound.md): ACE-Step music, choosing a take, ducking under speech, stock sound effects
 - [Reusing a Video](docs/repurposing.md): cut-downs to 9:16 and 1:1, transcript highlights, redub, NotebookLM branding
@@ -123,29 +134,23 @@ The full list, with every command, tool and example, is in [docs/features.md](do
 9. **Iterate** — Work with Claude Code to adjust timing, styling, content
 10. **Render** — `npm run render` for final MP4
 
-## Using with Codex
+## Using with Codex, Kiro and OpenCode
 
-The toolkit is built for Claude Code, but an experimental migration script installs its skills and workflows for [Codex](https://openai.com/codex/) and generates an `AGENTS.md` block from `CLAUDE.md`:
-
-```bash
-uv run scripts/migrate_to_codex.py --force
-```
-
-See [docs/codex.md](docs/codex.md) for what it installs, how the `AGENTS.md` block is managed, and how to remove it. Contributed by [@kimhoontae-gogo](https://github.com/kimhoontae-gogo) in [#16](https://github.com/digitalsamba/agent-video-toolkit/pull/16).
-
-## Using with Kiro CLI
-
-A sibling migration script installs the toolkit's skills and workflows for [Kiro CLI](https://kiro.dev/) — `/video`, `/setup`, etc. work as slash commands, from any directory:
+The toolkit is built for Claude Code. One script sets up the other agents:
 
 ```bash
-uv run scripts/migrate_to_kiro.py --force
+uv run scripts/setup_agent.py --detect                 # which agents are here, and what is missing
+uv run scripts/setup_agent.py --agent codex --dry-run  # show the changes; --force applies them
 ```
 
-See [docs/kiro.md](docs/kiro.md) for what it installs, how it achieves Claude Code-parity, and how to remove it.
+| Agent | What you get | Guide |
+|-------|--------------|-------|
+| [Codex](https://openai.com/codex/) (experimental) | The skills and workflows, and an `AGENTS.md` block made from `CLAUDE.md` | [docs/codex.md](docs/codex.md) |
+| [Kiro CLI](https://kiro.dev/) | The skills, with `/video`, `/setup` and the rest as slash commands from any directory | [docs/kiro.md](docs/kiro.md) |
+| [OpenCode](https://opencode.ai/) | The video job tools over MCP, able to estimate and inspect jobs until you allow more | [docs/opencode.md](docs/opencode.md) |
+| Any stdio MCP client | The same tools, as a JSON config | [docs/getting-started.md](docs/getting-started.md#optional-agent-setup-codex-kiro-opencode-mcp) |
 
-## Using with OpenCode
-
-[OpenCode](https://opencode.ai/) can write an explainer spec and call the toolkit's video job tools over MCP. The [OpenCode setup guide](docs/opencode.md) shows how to estimate and inspect jobs using an open-weights model.
+The Codex migration was contributed by [@kimhoontae-gogo](https://github.com/kimhoontae-gogo) in [#16](https://github.com/digitalsamba/agent-video-toolkit/pull/16).
 
 ## Design sources
 
@@ -174,7 +179,8 @@ software or a service we can't bundle. We haven't reviewed them; check each proj
 | [arkiv](https://github.com/vulture-s/arkiv) | Natural-language search (EN/中文/日本語) over your own footage archive, returning scenes with start/end timecodes to use as a template's `videoFile` | A local arkiv instance (source-available, PolyForm Perimeter) |
 | [Upload-Post publishing](https://github.com/Upload-Post/claude-code-video-toolkit-upload-post) | Publish a rendered video to TikTok, Instagram, YouTube, LinkedIn, Facebook, X, Threads, Pinterest and Bluesky via a `/publish-social` command | An Upload-Post account and API key (hosted, free plan available) |
 | [CommentKeyword comment-to-DM](https://github.com/commentkeyword/agent-toolkit/tree/main/integrations/claude-code-video-toolkit) | Sets up the Instagram auto-DM behind a video's "Comment KEYWORD" CTA, armed for the next post, via a `/comment-dm` command | A CommentKeyword account and API token (hosted, free plan available; Instagram only) |
-| [easybrandkit](https://github.com/EminBudak/easybrandkit) | Reads a live site's logo, colors and fonts into a BRAND.md that `/brand` can start from | Node 22 and Chrome, Chromium, Edge or Brave |
+| [easybrandkit](https://github.com/MakersMCP/easybrandkit) | Reads a live site's logo, colors and fonts into a BRAND.md that `/brand` can start from | Node 22 and Chrome, Chromium, Edge or Brave |
+| [Caption Pace](https://github.com/jsksjosk199-lang/caption-pace) | Checks the SRT and WebVTT files `captions.py` exports for reading speed, time on screen and overlaps, and writes one HTML report to pass on | Python 3.10 or later (MIT, runs offline) |
 
 To be listed, open an issue with a link and a one-line description. Integrations that need a
 hosted third-party service live here rather than in the toolkit itself — see

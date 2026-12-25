@@ -1,0 +1,3 @@
+"Wood step Sample 2" by Notarget is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.
+Source: https://freesound.org/people/Notarget/sounds/434757
+Changed: low-passed at 420 Hz for a step on a rug, cut to 0.3 s, level

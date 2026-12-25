@@ -1,0 +1,89 @@
+{
+ "note": "A proposal for the fireside room's opening, in the shape of opening.sounds and room_tone in lib/lecture/defaults.json: tools/lecture.py timeline reads it for a fireside lecture (roomSounds, roomTone). Paths are relative to public/. Levels are worked out from the hall's (file peak times volume) and from measures only: nobody has listened. The latch, door, wood step and switch are the hall's own files, which are dry (each is 40 dB down within 0.34 s) and suit a small room. Every file here has its source and licence beside it in <name>.attribution.txt, all CC0 1.0.",
+ "sounds": {
+  "latch": {
+   "file": "audio/sfx/door-latch.mp3",
+   "volume": 1.0,
+   "offset": 0,
+   "frames": 20
+  },
+  "door_open": {
+   "file": "audio/sfx/door-open.mp3",
+   "volume": 0.35,
+   "offset": -10,
+   "frames": 55
+  },
+  "step": {
+   "files": [
+    "audio/sfx/step-1.mp3",
+    "audio/sfx/step-2.mp3",
+    "audio/sfx/step-3.mp3"
+   ],
+   "volume": 0.18,
+   "offset": 0,
+   "frames": 14
+  },
+  "step_rug": {
+   "files": [
+    "audio/sfx/fireside/step-rug-1.mp3",
+    "audio/sfx/fireside/step-rug-2.mp3",
+    "audio/sfx/fireside/step-rug-3.mp3"
+   ],
+   "volume": 0.3,
+   "offset": 0,
+   "frames": 9
+  },
+  "stamp": {
+   "files": [
+    "audio/sfx/fireside/stamp-1.mp3",
+    "audio/sfx/fireside/stamp-2.mp3",
+    "audio/sfx/fireside/stamp-3.mp3"
+   ],
+   "volume": 0.35,
+   "offset": -1,
+   "frames": 15
+  },
+  "switch": {
+   "file": "audio/sfx/light-switch.mp3",
+   "volume": 0.6,
+   "offset": 0,
+   "frames": 12
+  },
+  "light_ripple": {
+   "files": [
+    "audio/sfx/fireside/chime-1.mp3",
+    "audio/sfx/fireside/chime-2.mp3",
+    "audio/sfx/fireside/chime-3.mp3",
+    "audio/sfx/fireside/chime-4.mp3"
+   ],
+   "volume": 0.2,
+   "offset": 0,
+   "frames": 17
+  },
+  "star_on": {
+   "file": "audio/sfx/fireside/star-bell.mp3",
+   "volume": 0.3,
+   "offset": -1,
+   "frames": 39
+  },
+  "lamp_on": {
+   "file": "audio/sfx/fireside/lamp-on.mp3",
+   "volume": 0.35,
+   "offset": 0,
+   "frames": 9
+  }
+ },
+ "note_sounds": "step_rug is a kind of its own because one kind plays its files in turn and cannot tell the floor from the rug: emit it for footfalls on the rug, or leave it out and every footfall is a wood step. stamp is one event a stamp (the three files in turn, each with its attack 0.04 s in, so offset -1); for one event for all three, use audio/sfx/fireside/stamps.mp3 with frames 36 (stamps at 0.04, 0.38 and 0.76 s). light_ripple is one event a string: the four chimes are C6, E6, G6 and C7 and play in turn, so the pitch rises up the tree; four laid 0.35 s apart do not add up (the sum peaks where one does).",
+ "room_tone": {
+  "file": "audio/sfx/fireside/fire-loop.mp3",
+  "volume": 0.14,
+  "frames": 1380
+ },
+ "note_room_tone": "A log fire, 46 s. At 0.14 its mean level is the hall's room tone's at 1.6 (about -49.5 dBFS); a fire is meant to be heard, so try up to 0.25 by ear. The file's ends are crossfaded and its join measures within 1.4 dB of the mean, but Lecture.tsx fades each pass of the bed in and out over 20 frames, so the fire dips to silence once every 46 s as the hall's tone does: hold the level across the loop for this room if that is heard.",
+ "window_tone": {
+  "file": "audio/sfx/fireside/snow-wind-loop.mp3",
+  "volume": 0.1,
+  "frames": 900
+ },
+ "note_window_tone": "Optional and not a key the lecture has: winter wind low-passed at 500 Hz, 30 s, for a second bed under the fire if the room wants the weather outside."
+}

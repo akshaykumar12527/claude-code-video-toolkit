@@ -392,11 +392,15 @@ class Kitchen(DeskRoom):
         off = self.FINGER * (1 + 0.8 * math.sin(math.pi * u))  # (further off in mid swing, where the lid moves fastest)
         return self.hinge.matrix_world @ Vector((x, (u - 1) * (0.007 + off), top - 0.03 + u * (0.03 + off)))
 
-    def beside_laptop(self, s) -> Vector:
+    def beside_laptop(self, s, *, edge=False) -> Vector:
         """A place on the table top for a hand to lie beside the laptop (s = 1 their left): clear of the lid as
         it swings, and of a hand's own breadth."""
-        edge = self.desk_edge(s)
-        return Vector((s * max(abs(edge.x), 0.37), edge.y, edge.z))
+        top = self.desk_edge(s)
+        if edge:
+            # Knuckles 35 mm short of the near edge. The heel hangs free,
+            # so bring the lower surface of the fingers down to the desk.
+            return Vector((s * 0.24, top.y + 0.095, top.z - 0.009))
+        return Vector((s * max(abs(top.x), 0.37), top.y, top.z))
 
     def move_lid(self, f0: int, f1: int, shut: bool):
         tween(self.hinge, "rotation_euler", f0, f1, self.lid_shut if shut else self.lid_open)

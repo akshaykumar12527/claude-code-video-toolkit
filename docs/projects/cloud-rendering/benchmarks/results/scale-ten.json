@@ -1,0 +1,773 @@
+{
+  "prediction_eligible": false,
+  "provider": "salad",
+  "picture_hash": "d133d46fd905fc547e793b1b488f996810dc78a446a2a388c1dd2a0d603db9c2",
+  "inputs": {
+    "blend": "scene.blend",
+    "blender_build": "02f0899d78e3",
+    "blender_version": "5.3.0",
+    "compiler_version": "1e0f3e980630116858d339b12b83c733d8f28d3b3776ec55152b3be0c9e5fbe3",
+    "files": {
+      "scene.blend": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1"
+    },
+    "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+    "independence": "independent",
+    "scene": "Scene",
+    "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+    "toolkit_revision": "b01d86d"
+  },
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "exposure_by_frame": {
+      "1": -12.899999618530273,
+      "45": -0.9098672866821289
+    },
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "stats": {
+    "compute_model_usd": 0.43189584377070267,
+    "usd_per_frame": 0.014396528125690089,
+    "lease_span_s": 39.13146090507507,
+    "elapsed_s": 702.2019579410553,
+    "first_claim_s": 371.7064039707184,
+    "min_ssim": 0.999646,
+    "frames_per_worker": [
+      3,
+      2,
+      3,
+      4,
+      3,
+      3,
+      3,
+      2,
+      3,
+      4
+    ],
+    "attempts": 30
+  },
+  "workers": [
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:06.359253Z",
+      "reserved_usd": 0.12,
+      "start": "2026-12-17T19:18:07.388673+00:00",
+      "through_closure_s": 702.2019579410553,
+      "compute_model_usd": 0.0676844665015406
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:12.294904Z",
+      "reserved_usd": 0.119414,
+      "start": "2026-12-17T19:18:13.255102+00:00",
+      "through_closure_s": 445.2167880535126,
+      "compute_model_usd": 0.04291395151515801
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:21.598363Z",
+      "reserved_usd": 0.118428,
+      "start": "2026-12-17T19:18:23.111278+00:00",
+      "through_closure_s": 439.3756968975067,
+      "compute_model_usd": 0.042350935228731894
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:26.552499Z",
+      "reserved_usd": 0.117855,
+      "start": "2026-12-17T19:18:28.838991+00:00",
+      "through_closure_s": 435.7364287376404,
+      "compute_model_usd": 0.04200015021443367
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:34.238286Z",
+      "reserved_usd": 0.117081,
+      "start": "2026-12-17T19:18:36.588440+00:00",
+      "through_closure_s": 426.0802707672119,
+      "compute_model_usd": 0.04106940387672848
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:40.307376Z",
+      "reserved_usd": 0.116471,
+      "start": "2026-12-17T19:18:42.678784+00:00",
+      "through_closure_s": 426.719398021698,
+      "compute_model_usd": 0.041131008642647
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:46.628207Z",
+      "reserved_usd": 0.115666,
+      "start": "2026-12-17T19:18:50.733648+00:00",
+      "through_closure_s": 407.38226199150085,
+      "compute_model_usd": 0.03926712358640299
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:18:54.052206Z",
+      "reserved_usd": 0.115133,
+      "start": "2026-12-17T19:18:56.059383+00:00",
+      "through_closure_s": 405.93671584129333,
+      "compute_model_usd": 0.03912778899914689
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:19:01.486980Z",
+      "reserved_usd": 0.11444,
+      "start": "2026-12-17T19:19:02.993274+00:00",
+      "through_closure_s": 396.04159784317017,
+      "compute_model_usd": 0.038174009569883344
+    },
+    {
+      "quote": {
+        "provider": "salad",
+        "gpu": "4090",
+        "backend": "CUDA",
+        "region": "ANY",
+        "gpu_usd_h": 0.347,
+        "extra_usd_h": 0,
+        "currency": "USD",
+        "source": "SaladCloud GPU classes medium",
+        "retrieved": "2026-12-17T19:18:04.252455Z",
+        "expires": "2026-12-17T19:20:04.252455Z",
+        "capacity": 50,
+        "cpu_cores": 2,
+        "ram_gib": 16,
+        "vram_gib": 24,
+        "reported_stock": 454
+      },
+      "confirmed_at": "2026-12-17T19:19:06.530288Z",
+      "reserved_usd": 0.113797,
+      "start": "2026-12-17T19:19:09.424160+00:00",
+      "through_closure_s": 396.0726809501648,
+      "compute_model_usd": 0.03817700563602977
+    }
+  ],
+  "failed_attempts": [],
+  "frames": [
+    {
+      "frame": 1,
+      "worker": 1,
+      "digest": "9c34ab0e2127126b249d98a38f19ae7059b3781c4d614d7348aee136ef12d281",
+      "start": 1797535459.095077,
+      "end": 1797535475.913716,
+      "ssim": 1.0,
+      "mae": [
+        0.0,
+        0.0,
+        4.822530864197531e-07
+      ],
+      "peak": 1,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 45,
+      "worker": 8,
+      "digest": "ad307434914677234e31df13deabc55f83e13157a2d26892bf85c65bdd8be67a",
+      "start": 1797535459.0986109,
+      "end": 1797535469.2945259,
+      "ssim": 0.999983,
+      "mae": [
+        0.0021961805555555554,
+        0.0010903742283950618,
+        0.000939429012345679
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 49,
+      "worker": 0,
+      "digest": "59c6fbcdf8c35f437e037f150da47ccc663167f6ecaf5d5be8d83c939a405799",
+      "start": 1797535459.104838,
+      "end": 1797535469.048854,
+      "ssim": 0.999984,
+      "mae": [
+        0.002066454475308642,
+        0.0011144868827160494,
+        0.0009312307098765432
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 60,
+      "worker": 6,
+      "digest": "ea26d2220b53b0aeaedebccfa099493eff95e272cc93852dfc61944b71dbebe8",
+      "start": 1797535459.11736,
+      "end": 1797535468.049598,
+      "ssim": 0.999978,
+      "mae": [
+        0.002941261574074074,
+        0.0014419367283950617,
+        0.001056616512345679
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 69,
+      "worker": 4,
+      "digest": "6c71b006296332ce4081c2a211929f4cdb60038ef27327989f15d8f8419c21f4",
+      "start": 1797535459.136294,
+      "end": 1797535472.308981,
+      "ssim": 0.99998,
+      "mae": [
+        0.0026866319444444446,
+        0.001427469135802469,
+        0.0010397376543209876
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 73,
+      "worker": 7,
+      "digest": "cf1ce91f650671fea9b479570249026d7ba71deb6a6a1338f923780cd43d6cd1",
+      "start": 1797535459.160201,
+      "end": 1797535475.86241,
+      "ssim": 0.999979,
+      "mae": [
+        0.002878568672839506,
+        0.0014351851851851852,
+        0.0011569251543209877
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 90,
+      "worker": 9,
+      "digest": "4a1c93bc570bef144a53fea9a7e987c04a45635c444f28e0130451d092f70ba8",
+      "start": 1797535459.161212,
+      "end": 1797535468.987516,
+      "ssim": 0.999978,
+      "mae": [
+        0.0031766010802469135,
+        0.0016165123456790124,
+        0.0011631944444444443
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 120,
+      "worker": 5,
+      "digest": "02885aebe6e01eb8fbeedcf76c4749824c73f435b3ec999cfd513a619004d5e7",
+      "start": 1797535459.1866722,
+      "end": 1797535472.1122031,
+      "ssim": 0.999977,
+      "mae": [
+        0.0035325038580246914,
+        0.001650270061728395,
+        0.0011694637345679012
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 125,
+      "worker": 2,
+      "digest": "3c687df239d94d6dd57e8e9fc6b1499030558ef0b713e452ca67b62d31c8abbd",
+      "start": 1797535459.189952,
+      "end": 1797535472.3404338,
+      "ssim": 0.999978,
+      "mae": [
+        0.0034673996913580246,
+        0.001597704475308642,
+        0.0011376350308641976
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 135,
+      "worker": 3,
+      "digest": "c2a007c05ed6cfa6fdf2907066a74360183b5e40c44e64e7112b079ad477b333",
+      "start": 1797535459.1913579,
+      "end": 1797535467.9708989,
+      "ssim": 0.999978,
+      "mae": [
+        0.003306809413580247,
+        0.001622781635802469,
+        0.0011241319444444445
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 145,
+      "worker": 3,
+      "digest": "f4b89021e54241da97143491a60a8b08413acd4f1a5f39d9995099582ef7f0fc",
+      "start": 1797535468.189544,
+      "end": 1797535476.582447,
+      "ssim": 0.999977,
+      "mae": [
+        0.0035402199074074073,
+        0.0016372492283950617,
+        0.0011535493827160494
+      ],
+      "peak": 17,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 158,
+      "worker": 6,
+      "digest": "b98119622cc6517bd0e558727e9a5b87ba38c8df137e07c81607e36c86470f1c",
+      "start": 1797535468.251103,
+      "end": 1797535480.1540601,
+      "ssim": 0.999976,
+      "mae": [
+        0.0036260609567901237,
+        0.0017004243827160495,
+        0.00123070987654321
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 168,
+      "worker": 9,
+      "digest": "3981b02cdcdb784a9889f212567e9b9aa2b4a4b07b2ff73222e13ddc005463ea",
+      "start": 1797535469.21314,
+      "end": 1797535477.74477,
+      "ssim": 0.999978,
+      "mae": [
+        0.003306327160493827,
+        0.001599633487654321,
+        0.0012022569444444444
+      ],
+      "peak": 19,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 169,
+      "worker": 0,
+      "digest": "b929cd95ad214f0acfc46c29dde68943a1768b8c736b2643bcce6bac1edda829",
+      "start": 1797535469.221714,
+      "end": 1797535478.837688,
+      "ssim": 0.999978,
+      "mae": [
+        0.003348283179012346,
+        0.0015639467592592593,
+        0.0011969521604938273
+      ],
+      "peak": 19,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 170,
+      "worker": 8,
+      "digest": "a791ab1dc84b06ca7204298699366f2e84b44c47a8f49fabb893bfad507a03ef",
+      "start": 1797535469.471232,
+      "end": 1797535478.128972,
+      "ssim": 0.999978,
+      "mae": [
+        0.0032923418209876544,
+        0.0015345293209876544,
+        0.0011742862654320987
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 181,
+      "worker": 5,
+      "digest": "3ca6a1d6d8e9fd4681e98c8a469f59df4d33c76e8b069b7a9ef93952cf8bc660",
+      "start": 1797535472.320011,
+      "end": 1797535484.075874,
+      "ssim": 0.999956,
+      "mae": [
+        0.005966917438271605,
+        0.002945601851851852,
+        0.0019106867283950617
+      ],
+      "peak": 15,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 193,
+      "worker": 4,
+      "digest": "222a07bd373422979814f8eef3393c11917ab1ddfa7fd53ae6f117a6d7f6ec11",
+      "start": 1797535472.4844558,
+      "end": 1797535484.258195,
+      "ssim": 0.999941,
+      "mae": [
+        0.007217881944444444,
+        0.003679108796296296,
+        0.0025950038580246915
+      ],
+      "peak": 16,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 205,
+      "worker": 2,
+      "digest": "81955b0ff898b56bd6f68fe04cd23c3231a638669ee7e0baa29290eed74fc2a9",
+      "start": 1797535472.560503,
+      "end": 1797535485.40174,
+      "ssim": 0.999936,
+      "mae": [
+        0.007623456790123457,
+        0.004302179783950618,
+        0.003269675925925926
+      ],
+      "peak": 23,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 217,
+      "worker": 7,
+      "digest": "e02718e0695476e912d87dddf60eddc9456eed17465ab8678cfb67ba244ad09e",
+      "start": 1797535476.13025,
+      "end": 1797535491.337017,
+      "ssim": 0.99993,
+      "mae": [
+        0.007783082561728395,
+        0.004565007716049382,
+        0.003961226851851852
+      ],
+      "peak": 17,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 229,
+      "worker": 1,
+      "digest": "c4428cd9c7f71f2ac1a8a811d74e6ebe40b9d569e9e6bc6a591b05a29fe27e0c",
+      "start": 1797535476.196204,
+      "end": 1797535491.28883,
+      "ssim": 0.999931,
+      "mae": [
+        0.007899305555555555,
+        0.004593942901234568,
+        0.0039313271604938275
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 235,
+      "worker": 3,
+      "digest": "73ecc66d4d0f2d718593737e4ae2261eaf2637c7e4c7f0ef869c9a111f7157bd",
+      "start": 1797535476.7437592,
+      "end": 1797535485.179459,
+      "ssim": 0.999931,
+      "mae": [
+        0.007868923611111111,
+        0.004616126543209876,
+        0.003924093364197531
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 250,
+      "worker": 9,
+      "digest": "232ea64ff9b73cb93769921756d130fee5eff47921ec190663b11b34e365be83",
+      "start": 1797535477.913603,
+      "end": 1797535486.524194,
+      "ssim": 0.999926,
+      "mae": [
+        0.008492959104938271,
+        0.0051114004629629626,
+        0.004574170524691358
+      ],
+      "peak": 18,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 265,
+      "worker": 8,
+      "digest": "cf0e4dc07b48cd28609bb3eb4f44b8dfdfb33416bf67f25f3f326dc24c8d6c98",
+      "start": 1797535478.3097758,
+      "end": 1797535487.0481348,
+      "ssim": 0.999646,
+      "mae": [
+        0.04517939814814815,
+        0.028297164351851853,
+        0.02138454861111111
+      ],
+      "peak": 16,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 280,
+      "worker": 0,
+      "digest": "3e8283e5788dd17b25bec21c5fb9e8d101c54234ebf82aa47dbac4fa5697ff6d",
+      "start": 1797535479.0582001,
+      "end": 1797535489.1319401,
+      "ssim": 0.999698,
+      "mae": [
+        0.039559220679012345,
+        0.02419801311728395,
+        0.017507233796296297
+      ],
+      "peak": 27,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 295,
+      "worker": 6,
+      "digest": "0baf41f88cc183ba02421b2bec9be457df335409ac1dc144d801386143568d16",
+      "start": 1797535480.329178,
+      "end": 1797535488.9012601,
+      "ssim": 0.999917,
+      "mae": [
+        0.0101147762345679,
+        0.006286168981481481,
+        0.004849054783950617
+      ],
+      "peak": 7,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 310,
+      "worker": 5,
+      "digest": "d4fe9897b858e909f9806efbf598cb71e96b23b2ad473d6e27459b09db71c076",
+      "start": 1797535484.289624,
+      "end": 1797535496.2094688,
+      "ssim": 0.999922,
+      "mae": [
+        0.009217303240740741,
+        0.005693479938271605,
+        0.004359567901234568
+      ],
+      "peak": 6,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 325,
+      "worker": 4,
+      "digest": "3d19ec3e0c37e1e93b6a441ec3cae419cfed6241220c8c5cd127330f3b8ffd11",
+      "start": 1797535484.455647,
+      "end": 1797535497.0828009,
+      "ssim": 0.999724,
+      "mae": [
+        0.02855565200617284,
+        0.016978202160493828,
+        0.01429735725308642
+      ],
+      "peak": 6,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 333,
+      "worker": 3,
+      "digest": "79c43446505346e03144e1005aa99c31c6564cafe7dd66d796ff64c33b471a10",
+      "start": 1797535485.360569,
+      "end": 1797535493.865608,
+      "ssim": 0.999938,
+      "mae": [
+        0.005229070216049383,
+        0.003678144290123457,
+        0.003347800925925926
+      ],
+      "peak": 2,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 334,
+      "worker": 2,
+      "digest": "66a0b454018c93c0d4d6c8b489ae82e885a1c84de8a340d9bb34d68bbf8bd134",
+      "start": 1797535485.588796,
+      "end": 1797535498.226538,
+      "ssim": 0.999938,
+      "mae": [
+        0.0052126736111111115,
+        0.003656442901234568,
+        0.003322241512345679
+      ],
+      "peak": 3,
+      "passes_numeric_gate": true
+    },
+    {
+      "frame": 348,
+      "worker": 9,
+      "digest": "44e0a5b80f545630426734468e21f80f120f8e115be2d81d04ae8af3af516040",
+      "start": 1797535486.706707,
+      "end": 1797535495.203797,
+      "ssim": 0.999733,
+      "mae": [
+        0.02463348765432099,
+        0.015120563271604938,
+        0.013668981481481482
+      ],
+      "peak": 4,
+      "passes_numeric_gate": true
+    }
+  ]
+}

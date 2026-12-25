@@ -67,3 +67,39 @@ class JoinedCaptionsTest(unittest.TestCase):
             self.run_join([[{"w": "First", "s": 0.05, "e": 0.25}], []])
         self.assertEqual(error.exception.code, 1)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "[]\n")
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+class WordlessPhraseTest(unittest.TestCase):
+    """A phrase whose .txt has no words (a few seconds of music, a sound) is not sent to a transcriber,
+    which would hear words in the noise: its captions are written empty."""
+
+    setUp = JoinedCaptionsTest.setUp
+    write_wav = JoinedCaptionsTest.write_wav
+    run_join = JoinedCaptionsTest.run_join
+
+    def test_an_empty_script_writes_empty_captions_without_transcribing(self):
+        self.write_wav("01-said.wav", 48000)
+        (self.phrases / "01-said.txt").write_text("Said.\n", encoding="utf-8")
+        self.write_wav("02-music.wav", 48000)
+        (self.phrases / "02-music.txt").write_text("\n", encoding="utf-8")
+        with (mock.patch.object(captions, "load_whisper", return_value=object()),
+              mock.patch.object(captions, "transcribe_whisper",
+                                side_effect=[[{"w": "Said", "s": 0.1, "e": 0.4}]]) as transcribe,
+              redirect_stdout(io.StringIO()) as stdout,
+              redirect_stderr(io.StringIO())):
+            captions.main([str(self.phrases), "--engine", "whisper", "--srt", "--json"])
+        self.assertEqual([call.args[1].name for call in transcribe.call_args_list], ["01-said.wav"])
+        self.assertEqual(json.loads((self.phrases / "02-music.captions.json").read_text(encoding="utf-8")), [])
+        self.assertEqual(json.loads((self.phrases / "01-said.captions.json").read_text(encoding="utf-8"))[0]["text"], "Said.")
+        summary = json.loads(stdout.getvalue())
+        self.assertEqual([f.get("wordless", False) for f in summary["files"]], [False, True])
+
+    def test_a_wordless_phrase_keeps_its_length_in_a_joined_file(self):
+        self.write_wav("01-music.wav", 48000)
+        (self.phrases / "01-music.txt").write_text("", encoding="utf-8")
+        self.write_wav("02-said.wav", 48000)
+        summary, order = self.run_join([[{"w": "After", "s": 0.1, "e": 0.3}]])
+        self.assertEqual(order, ["02-said.wav"])
+        words = json.loads(self.output.read_text(encoding="utf-8"))
+        self.assertEqual([(w["startMs"], w["text"]) for w in words], [(1237, "After")])

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "run": "a17863a1186544afa0d86f40c3469b08",
+  "provider": "local-reference",
+  "backend": "CPU",
+  "gpu": null,
+  "gpu_count": 0,
+  "driver": null,
+  "gpu_power_w": null,
+  "peak_vram_mib": null,
+  "scene_sha256": "e9ce1a3a96684a68b82956efa8a816c42cdc86764e6f9ad9fca4c078ead61537",
+  "picture_hash": "1271aa7bdd609fd4e21ecb0b99a1a1497e89787bdbdd5e2abed7eb595106cd8c",
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      320,
+      180
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "requested": [
+    49,
+    181,
+    334
+  ],
+  "approved_for_prediction": false,
+  "started": "2026-12-17T10:57:47.614465+00:00",
+  "currency": "USD",
+  "posted_usd": null,
+  "pricing_source": null,
+  "price_retrieved": null,
+  "cloud_usd": 0,
+  "runs": [
+    {
+      "mode": "fresh",
+      "startup_s": [
+        0.5377479580056388,
+        0.5569885410004645,
+        0.5749678749998566
+      ],
+      "results": [
+        {
+          "frame": 49,
+          "sha256": "ce9dad29c00c52ba4d98cbd01244728632a48647bec2fb4d60f90323bc73c69e",
+          "pixel_sha256": "f63d6e37c4558ecedf688dc7fc8c1cfb4e63db5626336bdd7d173e4e21463495",
+          "matches_fresh": true,
+          "latency_s": 2.821313791006105,
+          "render_s": 2.818606707995059,
+          "cpu_s": 10.641038,
+          "evaluation_s": 0.0009338330055470578,
+          "overhead_s": 0.0016403750123572536,
+          "peak_mib": 505.33,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 181,
+          "sha256": "d819fff71e00a315f6cfb5241c26d3de2253cd8494c55a57e6a4dec43ab3c4b5",
+          "pixel_sha256": "06a6d2fc519d442f3138fb1097cd28d67387de739d9988f2b13335cf1ae49291",
+          "matches_fresh": true,
+          "latency_s": 2.793666082994605,
+          "render_s": 2.790941291998024,
+          "cpu_s": 10.545132,
+          "evaluation_s": 0.0008198330033337697,
+          "overhead_s": 0.0017898739970405586,
+          "peak_mib": 506.94,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 334,
+          "sha256": "98976032a34d3de93fa2b551c82fdaecec9c01f3ae9795a6b68a072096cee4e8",
+          "pixel_sha256": "d5e52fd29fa5f03a83d1435d15c91c68ee925f2f657533f14a96bc817a267be8",
+          "matches_fresh": true,
+          "latency_s": 2.9670586670035846,
+          "render_s": 2.9644037500038394,
+          "cpu_s": 11.204508,
+          "evaluation_s": 0.0008746669991523959,
+          "overhead_s": 0.0016590000013820827,
+          "peak_mib": 510.44,
+          "estimated_usd": 0.0
+        }
+      ],
+      "failures": 0,
+      "retries": 0,
+      "elapsed_s": 10.48731250000128
+    },
+    {
+      "mode": "persistent",
+      "startup_s": [
+        0.6171145410044119
+      ],
+      "results": [
+        {
+          "frame": 49,
+          "sha256": "11d28accc14105319225a4bb7306d6dcf12763c9858bce4ea200512452a1fc18",
+          "pixel_sha256": "f63d6e37c4558ecedf688dc7fc8c1cfb4e63db5626336bdd7d173e4e21463495",
+          "matches_fresh": true,
+          "latency_s": 2.920795250000083,
+          "render_s": 2.9116291660029674,
+          "cpu_s": 10.961784,
+          "evaluation_s": 0.0008232079999288544,
+          "overhead_s": 0.008214500994654372,
+          "peak_mib": 529.0,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 181,
+          "sha256": "957939da17bcd0b7f91b074c5f1da7503222a6d871dc2f0033841f92e5d6af0b",
+          "pixel_sha256": "06a6d2fc519d442f3138fb1097cd28d67387de739d9988f2b13335cf1ae49291",
+          "matches_fresh": true,
+          "latency_s": 2.906522458004474,
+          "render_s": 2.901061500000651,
+          "cpu_s": 11.050048,
+          "evaluation_s": 0.0010645419970387593,
+          "overhead_s": 0.004303125002479646,
+          "peak_mib": 531.94,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 334,
+          "sha256": "0c68e09dcd5a1219aa92e547aa0ff698851780369d86e5cdefc94b2647bb22df",
+          "pixel_sha256": "d5e52fd29fa5f03a83d1435d15c91c68ee925f2f657533f14a96bc817a267be8",
+          "matches_fresh": true,
+          "latency_s": 3.0438982080013375,
+          "render_s": 3.0385772500012536,
+          "cpu_s": 11.685967000000002,
+          "evaluation_s": 0.0009511669995845295,
+          "overhead_s": 0.004298583000490908,
+          "peak_mib": 538.11,
+          "estimated_usd": 0.0
+        }
+      ],
+      "failures": 0,
+      "retries": 0,
+      "elapsed_s": 9.568811040997389
+    },
+    {
+      "mode": "reverse",
+      "startup_s": [
+        0.5653704159994959
+      ],
+      "results": [
+        {
+          "frame": 334,
+          "sha256": "432f940d1456c97661a1ac3e21849fe55683f7c293d7ddbd114fc04034c7cb56",
+          "pixel_sha256": "d5e52fd29fa5f03a83d1435d15c91c68ee925f2f657533f14a96bc817a267be8",
+          "matches_fresh": true,
+          "latency_s": 3.0907981670025038,
+          "render_s": 3.081777624996903,
+          "cpu_s": 11.609219,
+          "evaluation_s": 0.0008344579982804134,
+          "overhead_s": 0.008063209003012162,
+          "peak_mib": 531.41,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 181,
+          "sha256": "521a048836334ff24bb2704be2969a59af41f0b58d5137a7e223b19b0c11164b",
+          "pixel_sha256": "06a6d2fc519d442f3138fb1097cd28d67387de739d9988f2b13335cf1ae49291",
+          "matches_fresh": true,
+          "latency_s": 2.902926208000281,
+          "render_s": 2.8975573330026236,
+          "cpu_s": 11.119629000000002,
+          "evaluation_s": 0.0009626669998397119,
+          "overhead_s": 0.004325124995375518,
+          "peak_mib": 531.45,
+          "estimated_usd": 0.0
+        },
+        {
+          "frame": 49,
+          "sha256": "930d982303468ab3eef57481a60e8902aef730838dc25b9bea4fdd65b1611dce",
+          "pixel_sha256": "f63d6e37c4558ecedf688dc7fc8c1cfb4e63db5626336bdd7d173e4e21463495",
+          "matches_fresh": true,
+          "latency_s": 2.9200177080056164,
+          "render_s": 2.9147574169983272,
+          "cpu_s": 11.183352000000003,
+          "evaluation_s": 0.000906000001123175,
+          "overhead_s": 0.0042872910053119995,
+          "peak_mib": 531.45,
+          "estimated_usd": 0.0
+        }
+      ],
+      "failures": 0,
+      "retries": 0,
+      "elapsed_s": 9.560907167004189
+    }
+  ],
+  "elapsed_s": 29.618057749998115,
+  "exact_parity": true
+}

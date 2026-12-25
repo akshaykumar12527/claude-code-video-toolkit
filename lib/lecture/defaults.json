@@ -48,7 +48,7 @@
   "close_min": 1.5,
   "close_gap": 2.0,
   "note_closes": "a segment's \"closes\": [{\"in\": \"words\", \"out\": \"words\", \"type\": \"closeup\"}] cuts to a second camera on the presenter from one phrase to another (`out` defaults to the segment's last word): a `closeup` or a `medium`, placed round them as tools/blender_render.py places a shot of that type (`az`, `dist`, `h`, `lens`, `push`, `dof` override it), rendered with the hall behind them and played over the board for those frames. The cut is `close_lead` frames before the word; a close is at least `close_min` seconds, `close_gap` seconds from the next, and never while the camera is in a window or the heading goes up.",
-  "note_close": "true: after the last word the chalk goes down on a hidden table in front of the presenter (staging.table), the hands are dusted, a look and a smile. Off by default: place the table for your presenter first (`tools/lecture.py check` says if a hand is short of it or the body goes into it)"
+  "note_close": "\"table\": the hidden table is in the last clip only and nothing is acted for you, so the last segment's own beats put the chalk down and dust the hands on its words. true: after the last word the chalk goes down on a hidden table in front of the presenter (staging.table), the hands are dusted, a look and a smile. Off by default: place the table for your presenter first (`tools/lecture.py check` says if a hand is short of it or the body goes into it)"
  },
  "staging": {
   "stand": [
@@ -71,8 +71,13 @@
    ],
    "height": 0.82
   },
+  "chair": false,
+  "note_chair": "true: a wooden chair stands behind the presenter's mark in every clip, so a segment's acting can sit them down and stand them up ([\"words\", \"beat\", {\"do\": \"sit_down\", \"dur\": 1.8}] and stand_up). The board camera shows them from the chest up, so the chair itself is under the frame; the opening and the closer shots show it",
+  "seated": false,
+  "note_seated": "true: the presenter sits in the chair behind their mark in every clip (a fireside draws it as an armchair), from the first frame; an opening with \"entry\": \"seated\" sets it",
   "chalk": "left",
-  "lens": 108,
+  "lens": null,
+  "note_lens": "the board camera's lens in mm. null: the board's own, as its set declares it (lib/blender/boards.py: 108 in a lecture_hall, whose camera stands 12 m out from a 4 m board)",
   "window": [
    0.64,
    0.0,
@@ -89,6 +94,37 @@
    "fade": 2.0
   },
   "note_shadow": "The presenter's shadow on the board (CSS drop-shadow, board pixels): straight down and soft, as the hall's ceiling lights throw it. After an opening it fades in over `fade` seconds from the cut: the room shot has no shadow on the board, and one switched on at the cut showed as a dark outline round the body."
+ },
+ "board": {
+  "note": "The board Remotion draws. \"px\" is the board in pixels: the video frame, which the board camera fills with the board (the same numbers as PX in lib/blender/boards.py, where each set declares its board in metres; a test holds the two together). \"look\" is every colour of the drawn board and what sits on it, a chalkboard's by default: lecture.json \"board\": {\"look\": {...}} replaces any of them, so a brand's field colours reach the slate, its frame, the panes and the inset from one place (run `npm run board` after a change: the video uses stills of it). ground: behind and round the board; base and slate (middle, edge): the surface; frame (top to bottom) and frame_side (left to right): the wooden frame and tray, lip: the tray's edge; pane, pane_text, pane_source: a pane's panel, its code and its source line; inset: behind the presenter's inset; card, card_text: the stand-in before the room shots are rendered.",
+  "px": [
+   1920,
+   1080
+  ],
+  "look": {
+   "ground": "#222d2a",
+   "base": "#26332f",
+   "slate": [
+    "#33453f",
+    "#222d2a"
+   ],
+   "frame": [
+    "#8a6240",
+    "#6f4c30",
+    "#5a3c25"
+   ],
+   "frame_side": [
+    "#7d5839",
+    "#5f4129"
+   ],
+   "lip": "#a37a52",
+   "pane": "#1b2422",
+   "pane_text": "#d9e0dc",
+   "pane_source": "#aebbb4",
+   "inset": "#2a3633",
+   "card": "#161b1a",
+   "card_text": "#5d6b66"
+  }
  },
  "window": {
   "zoom": 1.4,
@@ -133,6 +169,36 @@
  "opening": {
   "note": "lecture.json \"opening\": {} (or any of these keys) opens the lecture on the whole hall: it fades in from black onto the hall in the dark, the presenter opens the door, steps in, switches the lights on (they come on in banks from the board back, each with a stutter) and walks to their mark while the camera comes down the hall and lands on the board camera's framing as the walk ends, then cuts to the board. \"lights\": \"on\" is the hall lit from the start (the latch clicks on black, then the door and one walk): its times are \"lit\", under the lecture's own keys. Times are seconds from black; places are in the hall's measure (metres for a presenter of 1.75 m).",
   "lights": "switch",
+  "entry": "door",
+  "note_entry": "\"door\" (the default): the presenter opens the door and walks in, as above. \"seated\": no door; they are in their chair from the first frame (staging.seated), the room black until the fire glows up (\"kindle\", seconds), they press the switch on the table by the chair (\"switch\") and the lights come on, they turn to the lens and the camera comes from the room (\"camera\") to the board camera over \"move\" (start and land, seconds). The times are under \"seated\". Needs a set with a chair switch (a fireside).",
+  "seated": {
+   "fade": [
+    0.0,
+    0.2
+   ],
+   "kindle": 2.6,
+   "switch": 4.2,
+   "gap": 0.4,
+   "look": 5.9,
+   "move": [
+    6.0,
+    8.6
+   ],
+   "seconds": 9.0,
+   "camera": {
+    "cam": [
+     -0.5,
+     3.5,
+     1.15
+    ],
+    "aim": [
+     -0.4,
+     0.6,
+     0.85
+    ],
+    "lens": 18
+   }
+  },
   "seconds": 9.0,
   "first_word": 0.5,
   "voice": null,

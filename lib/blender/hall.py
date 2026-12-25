@@ -13,15 +13,23 @@ STATURE (1 for the clay cast, which the hall was built round), and the board and
 smaller unless the spec gives them in metres. So a fitted body of 2.25 m and one of 1.64 m both stand beside a
 board that is as big against them as a lecture hall's is against a lecturer. A spec can also name places by the
 board itself (`board_point`, `board_floor`, `board_camera`), which holds whatever the scale.
+
+The board is not the hall's alone: what a set with a board declares (its middle, size, facing, camera, door and
+switch places) is in boards.py, and the hall's own is the "lecture_hall" entry there. This file builds the room
+round the stage that declaration gives (`boards.stage`), and answers for it by the same methods any set with a
+board has: `stage`, `board_point`, `board_floor`, `board_camera`, `board_px`, `door_floor`, `switch_floor`,
+`switch_point`, `hall_point`, `lights`, `prop`.
 """
 from __future__ import annotations
 
+import math
 import random
 
 import bmesh
 import bpy
 from mathutils import Vector
 
+import boards
 from kit import R, Lamps, area_light, box, color, cyl, empty, glow, key, link, mat, media, mesh_obj, n, quad
 from sets import DeskRoom
 
@@ -35,9 +43,9 @@ def cone(name, r0, r1, depth, m, parent=None, loc=(0, 0, 0)):
     return mesh_obj(name, bm, m, parent, loc, smooth=True)
 
 
-WALL_Y = 2.95  # the back wall's face on the room side (the wall is 0.1 thick about y = 3)
-STATURE = 1.75  # a lecturer's height: a fitted presenter this tall stands in the hall as it is built
-BOARD = {"x0": -2.3, "x1": 1.7, "z0": 0.55, "z1": 2.8}  # the board for a presenter of STATURE (16:9, as the frame)
+DECLARED = boards.DECLARED["lecture_hall"]  # what the hall says of its board, door and switch (boards.py)
+WALL_Y = DECLARED["centre"][1]  # 2.95: the back wall's face on the room side (the wall is 0.1 thick about y = 3)
+STATURE = DECLARED["stature"]  # 1.75, a lecturer's height: a fitted presenter this tall stands in the hall as built
 # A dressed hall (set "hall": {...}), in the hall's measure (metres for a presenter of STATURE): how deep it is from
 # the board's wall to the back, how wide and high, the rows of benches on a rake with an aisle down the middle
 # (in line with the board, so the board camera, which stands 12 m out, looks down it over the rows), the windows
@@ -47,17 +55,6 @@ HALL = {"depth": 17.0, "width": 10.6, "height": 6.8, "seats": "benches",
         "windows": "left", "lights": True, "audience": 0, "seed": 7, "corridor": 6.0, "spill": 120.0, "board_dark": 0.06,
         "colors": {"seat": "#7A3B34", "bench": "#8A6444", "rake": "#5E4636", "ceiling": "#E4DDCC", "panel": "#9C7A57",
                    "sky": "#CFE0F2", "lamp": "#FFF1D6"}}
-
-
-def door_x(rect: dict, door: dict) -> float:
-    """Where a door with no "x" stands: beside the board, clear of its frame."""
-    return door["x"] if "x" in door else max(2.6, rect["x1"] + 0.3 + door["width"] / 2)
-
-
-def door_floor(rect: dict, scale: float, door: dict, out: float) -> list:
-    """A spot on the floor on the door's line: `out` metres (the hall's measure) into the room from the wall, or
-    behind it, in the corridor, when negative."""
-    return [door_x(rect, door), WALL_Y - out * scale if out >= 0 else 3.05 - out * scale]
 
 
 def boxes(name, parts, m, bevel=0.0):
@@ -74,21 +71,44 @@ def boxes(name, parts, m, bevel=0.0):
     return ob
 
 
-def board_rect(board: dict | None, scale: float) -> dict:
-    """The board's rectangle of the wall (x0, x1, z0, z1): as given, or the hall's own scaled by the presenter."""
-    return {**{key: v * scale for key, v in BOARD.items()}, **{key: v for key, v in (board or {}).items() if key in BOARD}}
+def hang_board(room, b: boards.Board, face, trim, tray: bool = True):
+    """Build a board where its declaration puts it, for any set that has one: the picture (or `face`, a plain
+    material) on a panel just off the plane behind it, facing the room, a frame round it in `trim` and a tray
+    under it. The frame stands outside the picture's rectangle, so the rectangle is the whole of what a camera
+    framed on it sees. Sets `room.board_face`. Works at any facing; a set that wants another surround (an easel,
+    a screen on a stand) passes `tray=False` and builds its own round the same rectangle."""
+    w, h = b.width, b.height
+    cs, cz = b.mid
+    yaw = R(b.wall.facing)
 
-
-def board_floor(rect: dict, scale: float, u, out) -> list:
-    """A spot on the floor in front of board pixel column u, `out` metres (hall measure) from the wall."""
-    return [rect["x0"] + u / 1920 * (rect["x1"] - rect["x0"]), WALL_Y - out * scale]
+    def at(s, z, past=0.0, d=boards.FACE):  # (`past`: further out than d, counted from it, as the hall was built)
+        x, y = b.wall.spot(s, d)
+        return (x + b.wall.normal[0] * past, y + b.wall.normal[1] * past, z)
+    # (a panel made facing +Y, turned to face the room: its picture reads left to right from the room)
+    turn = empty("board_at", None, at(cs, 0), (0, 0, R(180) + yaw))
+    room.board_face = quad("board_face", -w / 2, w / 2, b.z0, b.z1, face, turn)
+    box("board_back", (w + 0.02, 0.02, h + 0.02), trim, loc=at(cs, cz, d=0.012), rot=(0, 0, yaw))
+    e = 0.06
+    for size, loc in (((w + 2 * e, 0.05, e), at(cs, b.z1 + e / 2 + 0.001, 0.005)),
+                      ((w + 2 * e, 0.05, e), at(cs, b.z0 - e / 2 - 0.001, 0.005)),
+                      ((e, 0.05, h - 0.002), at(b.s0 - e / 2 - 0.001, cz, 0.005)),
+                      ((e, 0.05, h - 0.002), at(b.s1 + e / 2 + 0.001, cz, 0.005))):
+        box("board_frame", size, trim, loc=loc, rot=(0, 0, yaw), bevel=0.006)
+    if tray:
+        box("chalk_tray", (w * 0.9, 0.09, 0.02), trim, loc=at(cs, b.z0 - e - 0.012, 0.06), rot=(0, 0, yaw), bevel=0.004)
+    return room.board_face
 
 
 class LectureHall(DeskRoom):
     def __init__(self, palette: dict | None = None, walls: bool = True, door: dict | None = None,
                  board: dict | None = None, image=None, strength: float = 1.0, table: dict | None = None,
-                 scale: float = 1.0, hall: dict | None = None, lights: str = "on"):
+                 scale: float = 1.0, hall: dict | None = None, lights: str = "on", chair: dict | None = None,
+                 stage: boards.Stage | None = None):
+        # (the stage: the board, the door's place and the switch's, as the hall declares them, for this presenter)
+        self.stage = stage = stage or boards.stage("lecture_hall", {"board": board}, scale, door)
+        door = stage.door
         self.door_cfg, self.door, self.handle = door, None, None
+        self.chair_cfg, self.seat, self.chair_back = chair, None, None
         # "off": the hall starts dark, lit by its windows and the corridor, until a `lights` beat switches it on
         # (the ceiling lights and the hall's own fill in banks front to back, the presenter's lights with the
         # front bank). Built split into banks only then, so a hall that is lit from the start is as it was.
@@ -96,18 +116,18 @@ class LectureHall(DeskRoom):
         self.lamps = Lamps()
         self.switch = None
         self.chair, self.desk_y, self.desk_z, self.chair_z = None, 0.0, 0.0, 0.0
-        p = {"wall": "#CFC6B2", "wall2": "#BDB29C", "floor": "#6E5540", "desk": "#8A6444", "board": "#2F4A3C",
-             "trim": "#5B3F2A", **(palette or {})}
+        # (the board's own colours come with its declaration, and a palette's "board" and "trim" replace them)
+        p = {"wall": "#CFC6B2", "wall2": "#BDB29C", "floor": "#6E5540", "desk": "#8A6444", **DECLARED["look"],
+             **(palette or {})}
         self.events: list[dict] = []
         self.walls = walls
         self.glow = strength  # (emission that shows as its own colour under this film's exposure)
         self.scale = k = scale
-        b = board_rect(board, k)
-        self.board = b
+        self.board = b = stage.board.rect
         t = {"at": (1.6 * k, 1.42 * k), "size": (0.5 * k, 0.5 * k), "height": 0.97 * k, **(table or {})}
         if isinstance(t["at"], dict):  # {"board": [u, out]}: in front of a board column, as a presenter is placed,
             # and then its size and height are in the hall's measure too, as are the cup's and chalk's spots
-            spot = lambda r: (b["x0"] + r["board"][0] / 1920 * (b["x1"] - b["x0"]), WALL_Y - r["board"][1] * k)  # noqa: E731
+            spot = lambda r: tuple(stage.board.floor(*r["board"]))  # noqa: E731
             t["at"] = spot(t["at"])
             if table and "size" in table:
                 t["size"] = tuple(x * k for x in table["size"])
@@ -117,9 +137,6 @@ class LectureHall(DeskRoom):
                 if isinstance(t.get(prop), dict):
                     t[prop] = spot(t[prop])
         self.table = t
-        if door is not None and "x" not in door:  # (beside the board, clear of its frame)
-            door = {**door, "x": door_x(b, door)}
-            self.door_cfg = door
         self.hall = None
         if hall is not None and walls:  # (a dressed hall: deeper, wider and higher, with rows, windows and lights)
             self.hall = {**HALL, **hall, "rows": {**HALL["rows"], **(hall.get("rows") or {})},
@@ -162,6 +179,8 @@ class LectureHall(DeskRoom):
         self.table_top = None
         if table is not False:  # (False: no table at all, as in a lecture that never puts its chalk down)
             self._table()
+        if chair:
+            self._chair()
         self._props()
         if table is False:
             for ob in (self.cup_table, self.chalk_table, *self.cup_table.children):
@@ -207,8 +226,7 @@ class LectureHall(DeskRoom):
 
     def hall_point(self, x: float, out: float, z: float) -> list:
         """A point named in the hall's measure: x from the board's middle, `out` from its wall, z up from the floor."""
-        b, k = self.board, self.scale
-        return [(b["x0"] + b["x1"]) / 2 + x * k, self.out_y(out), z * k]
+        return self.stage.board.measure(x, out, z)
 
     def _dress(self, M):
         """A lecture hall worth seeing wide: a floor in front of the board, rows of desks and benches on a rake
@@ -380,10 +398,8 @@ class LectureHall(DeskRoom):
         """A switch plate on the wall beside the door, on the side away from its hinge (where a hand coming in
         finds it), at the height of a hand reaching out: the door handle's (sized for the presenter) and a
         little more. Named door_* so a room that is not drawn keeps it to be reached and does not draw it."""
-        d, k = self.door_cfg, self.scale
-        side = 1 if d["x"] > 0 else -1
-        x = d["x"] - side * (d["width"] / 2 + 0.07 + 0.09 * k)
-        z = d["handle"] + 0.2 * k
+        k = self.scale
+        x, z = self.stage.switch["x"], self.stage.switch["z"]
         plate = mat("switch_plate", "#ECE8DE", 0.4)
         self.switch = empty("door_switch", None, (x, WALL_Y, z))
         box("door_switch_plate", (0.085 * k, 0.012, 0.12 * k), plate, self.switch, (0, -0.006, 0), bevel=0.003)
@@ -391,7 +407,7 @@ class LectureHall(DeskRoom):
         box("door_switch_rocker", (0.03 * k, 0.012, 0.05 * k), plate, self.rocker, (0, -0.004, 0), bevel=0.002)
         self.rocker.rotation_euler = (R(-9), 0, 0)  # (off: the top of the rocker in)
 
-    SWITCH_ALONG = 0.25  # where someone stands to press the switch: this far from it toward the door (hall measure)
+    SWITCH_ALONG = DECLARED["switch"]["along"]  # 0.25: where someone stands to press the switch: this far from it toward the door (hall measure)
 
     def switch_floor(self, out: float, along: float = 0.0) -> list:
         """A spot on the floor in front of the switch, `out` metres into the room and `along` metres from it
@@ -461,22 +477,8 @@ class LectureHall(DeskRoom):
         """The board: the picture on a panel just off the wall, facing the room, and a wooden frame round it
         with a chalk tray under it. The frame stands outside the picture's rectangle, so the rectangle is the
         whole of what a camera framed on it sees."""
-        b, M = self.board, self.m
-        w, h = b["x1"] - b["x0"], b["z1"] - b["z0"]
-        cx, cz = (b["x0"] + b["x1"]) / 2, (b["z0"] + b["z1"]) / 2
-        y = WALL_Y - 0.03
-        # (a panel made facing +Y, turned to face the room: its picture reads left to right from the room)
-        turn = empty("board_at", None, (cx, y, 0), (0, 0, R(180)))
-        face = media("board_picture", image, strength) if image else M["board"]
-        self.board_face = quad("board_face", -w / 2, w / 2, b["z0"], b["z1"], face, turn)
-        box("board_back", (w + 0.02, 0.02, h + 0.02), M["trim"], loc=(cx, WALL_Y - 0.012, cz))
-        e = 0.06
-        for size, at in (((w + 2 * e, 0.05, e), (cx, y - 0.005, b["z1"] + e / 2 + 0.001)),
-                         ((w + 2 * e, 0.05, e), (cx, y - 0.005, b["z0"] - e / 2 - 0.001)),
-                         ((e, 0.05, h - 0.002), (b["x0"] - e / 2 - 0.001, y - 0.005, cz)),
-                         ((e, 0.05, h - 0.002), (b["x1"] + e / 2 + 0.001, y - 0.005, cz))):
-            box("board_frame", size, M["trim"], loc=at, bevel=0.006)
-        box("chalk_tray", (w * 0.9, 0.09, 0.02), M["trim"], loc=(cx, y - 0.06, b["z0"] - e - 0.012), bevel=0.004)
+        hang_board(self, self.stage.board, media("board_picture", image, strength) if image else self.m["board"],
+                   self.m["trim"])
 
     def _table(self):
         t, M = self.table, self.m
@@ -486,6 +488,27 @@ class LectureHall(DeskRoom):
             for sy in (-1, 1):
                 cyl("table_leg", 0.02, h - 0.04, M["metal"], loc=(x + sx * (w / 2 - 0.05), y + sy * (d / 2 - 0.05),
                                                                  (h - 0.04) / 2))
+
+    def _chair(self):
+        """A wooden chair behind where the presenter stands, for a `sit_down` in the middle of a lecture: its seat
+        a thigh's length behind the spot (`at`, a floor point) of someone facing `facing` degrees there, at their
+        own knee height (`fit`, as a desk room's chair is fitted). It is drawn in a transparent clip too."""
+        c, M = self.chair_cfg, self.m
+        yaw = R(float(c.get("facing", 0)))
+        back = float(c.get("thigh", 0.45))
+        x = c["at"][0] - math.sin(yaw) * back
+        y = c["at"][1] + math.cos(yaw) * back
+        ch = self.chair = empty("chair", None, (x, y, 0))
+        ch.rotation_euler = (0, 0, yaw)
+        seat_z = 0.5 + float(c.get("fit", 0.0))
+        self.seat = box("seat", (0.46, 0.44, 0.045), M["wood"], ch, (0, 0.05, seat_z), bevel=0.012)
+        self.chair_back = box("chair_back", (0.44, 0.04, 0.16), M["wood"], ch, (0, 0.27, seat_z + 0.42),
+                              (R(-8), 0, 0), bevel=0.01)
+        box("chair_rail", (0.4, 0.025, 0.04), M["wood"], ch, (0, 0.265, seat_z + 0.2), (R(-8), 0, 0), bevel=0.006)
+        for sx in (-0.2, 0.2):
+            cyl("chair_leg", 0.018, seat_z, M["wood"], ch, (sx, -0.14, seat_z / 2), seg=12, smooth=True)
+            cyl("chair_leg_back", 0.02, seat_z + 0.5, M["wood"], ch, (sx, 0.25, (seat_z + 0.5) / 2), (R(-4), 0, 0),
+                seg=12, smooth=True)
 
     CUP_H, CUP_R = 0.115, 0.045
 
@@ -538,32 +561,25 @@ class LectureHall(DeskRoom):
     # A board pixel (u, v) is one of the Remotion frame's 1920x1080 when the board fills it: the board camera.
     def board_point(self, u, v) -> list:
         """The point of the board's face at pixel (u, v), a hand's breadth off it (where a point or a look goes)."""
-        b = self.board
-        return [b["x0"] + u / 1920 * (b["x1"] - b["x0"]), WALL_Y - 0.05, b["z1"] - v / 1080 * (b["z1"] - b["z0"])]
+        return self.stage.board.point(u, v)
 
     def board_floor(self, u, out) -> list:
         """A spot on the floor in front of board column u, `out` metres from the wall in the hall's measure (so
         the same number puts any presenter as far off the board, against their size)."""
-        return board_floor(self.board, self.scale, u, out)
+        return self.stage.board.floor(u, out)
 
     def door_floor(self, out) -> list:
         """A spot on the door's line, `out` metres into the room (the hall's measure), behind it when negative."""
-        if not self.door_cfg:
-            raise ValueError('this hall has no door: give the set "door": {}')
-        return door_floor(self.board, self.scale, self.door_cfg, out)
+        return self.stage.door_floor(out)
 
-    def board_camera(self, lens: float, sensor: float = 36.0) -> tuple[list, list]:
-        """A camera square on to the board that frames it edge to edge with a `lens` mm lens: (cam, aim)."""
-        b = self.board
-        cx, cz = (b["x0"] + b["x1"]) / 2, (b["z0"] + b["z1"]) / 2
-        d = (b["x1"] - b["x0"]) / 2 * lens / (sensor / 2)
-        face = WALL_Y - 0.03
-        return [cx, face - d, cz], [cx, face, cz]
+    def board_camera(self, lens: float | None = None) -> tuple[list, list]:
+        """A camera square on to the board that frames it edge to edge with a `lens` mm lens (the board's own
+        unless it says): (cam, aim)."""
+        return self.stage.board.camera(lens)
 
     def board_px(self, point) -> tuple[float, float]:
         """Where a point of the board's face is, in board pixels (the inverse of board_point)."""
-        b = self.board
-        return ((point[0] - b["x0"]) / (b["x1"] - b["x0"]) * 1920, (b["z1"] - point[2]) / (b["z1"] - b["z0"]) * 1080)
+        return self.stage.board.px(point)
 
     # ------------------------------------------------------------ what the compiler and the cameras ask of a set
     def anchors(self) -> dict:
@@ -573,19 +589,17 @@ class LectureHall(DeskRoom):
         raise ValueError("a lecture hall has no desk to pull a chair in to")
 
     def solids(self) -> list:
-        return ([(self.table_top, 0.0)] if self.table_top else []) + ([(self.leaf, 0.0)] if self.door else [])
+        return (([(self.table_top, 0.0)] if self.table_top else []) + ([(self.leaf, 0.0)] if self.door else [])
+                + ([(self.seat, 0.03), (self.chair_back, 0.02)] if self.seat else []))
 
     def screen_center(self) -> Vector:
-        b = self.board
-        return Vector(((b["x0"] + b["x1"]) / 2, WALL_Y - 0.03, (b["z0"] + b["z1"]) / 2))
+        return Vector(self.stage.board.centre())
 
     def screen_normal(self) -> Vector:
-        return Vector((0, -1, 0))
+        return Vector(self.stage.board.normal)
 
     def screen_points(self) -> list:
-        b, y = self.board, WALL_Y - 0.04
-        return [self.screen_center()] + [Vector((x, y, z)) for x in (b["x0"] + 0.2, b["x1"] - 0.2)
-                                         for z in (b["z0"] + 0.2, b["z1"] - 0.2)]
+        return [Vector(p) for p in self.stage.board.marks()]
 
     def visible_objects(self) -> set:
         return {self.board_face} if self.walls else set()

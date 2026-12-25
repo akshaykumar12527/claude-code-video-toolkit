@@ -295,9 +295,9 @@ When patterns emerge across templates:
 
 ```
 1. Identify common components/utilities
-2. Extract to lib/ (e.g., lib/components/, lib/animations/)
+2. Extract to lib/ (e.g., lib/components/, lib/transitions/)
 3. Import in templates instead of duplicating
-4. Document in lib/README.md
+4. Document in .claude/skills/remotion/components.md and _internal/toolkit-registry.json
 ```
 
 ---

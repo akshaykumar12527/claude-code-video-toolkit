@@ -10,6 +10,7 @@
 import React, { useEffect, useState } from 'react';
 import { AbsoluteFill, Audio, Sequence, continueRender, delayRender, getStaticFiles, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { BlenderClip, blenderClip, type BlenderManifest } from '../components/BlenderClip';
+import { H, W, useLook } from './Board';
 import { Stroke, box } from './chalk';
 import defaults from './defaults.json';
 import type { Lecture, LectureTimeline, Sound } from './timeline';
@@ -34,17 +35,18 @@ const has = (file: string) => getStaticFiles().some((f) => f.name === `blender/$
 /** The share of the frame the presenter's clips cover, in board pixels (staging.window is left, bottom, right, top). */
 export const presenterBox = (L: LectureTimeline) => {
   const [x0, y0, x1, y1] = L.staging.window;
-  return { left: Math.round(x0 * 1920), top: Math.round((1 - y1) * 1080), width: Math.round((x1 - x0) * 1920), height: Math.round((y1 - y0) * 1080) };
+  return { left: Math.round(x0 * W), top: Math.round((1 - y1) * H), width: Math.round((x1 - x0) * W), height: Math.round((y1 - y0) * H) };
 };
 
 /** The lecture hall's room shots, frames 0 to the first presenter clip. A dark card stands in until they exist. */
 export const Room: React.FC<{ L: LectureTimeline }> = ({ L }) => {
   const manifest = useManifest();
   const frame = useCurrentFrame();
+  const look = useLook();
   const shots = (manifest?.clips ?? []).filter((c) => /^E/.test(c.id) && has(c.file)).sort((x, y) => x.id.localeCompare(y.id));
   if (!shots.length) {
     return (
-      <AbsoluteFill style={{ background: '#161b1a', color: '#5d6b66', font: '28px sans-serif', alignItems: 'center', justifyContent: 'center' }}>
+      <AbsoluteFill style={{ background: look.card, color: look.card_text, font: '28px sans-serif', alignItems: 'center', justifyContent: 'center' }}>
         the lecture hall (Blender room shots, public/blender E*)
       </AbsoluteFill>
     );
@@ -79,7 +81,7 @@ export const Closes: React.FC<{ L: LectureTimeline }> = ({ L }) => {
   if (!c || !manifest || !entry || !has(entry.file)) return null;
   return (
     <Sequence from={c.from} durationInFrames={c.to - c.from} layout="none">
-      <BlenderClip clip={blenderClip(manifest, c.id)} volume={0} style={{ left: 0, top: 0, width: 1920, height: 1080 }} />
+      <BlenderClip clip={blenderClip(manifest, c.id)} volume={0} style={{ left: 0, top: 0, width: W, height: H }} />
     </Sequence>
   );
 };
@@ -144,6 +146,7 @@ export const insetRegion = (L: LectureTimeline) => {
 export const Inset: React.FC<{ L: LectureTimeline }> = ({ L }) => {
   const manifest = useManifest();
   const frame = useCurrentFrame();
+  const look = useLook();
   const win = L.tl.windows.find((w) => frame >= w.from - 10 && frame < w.to + 10);
   if (!manifest || !win) return null;
   const c = L.clips.find((x) => frame >= x.from && frame < x.until);
@@ -160,14 +163,14 @@ export const Inset: React.FC<{ L: LectureTimeline }> = ({ L }) => {
   const shrink = inset.width / region.w;
   const bg = getStaticFiles().some((f) => f.name === 'board/bg-presenter.png') ? 'board/bg-presenter.png' : undefined;
   return (
-    <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, opacity: o }}>
+    <div style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: o }}>
       {/* their clip, cropped, over the part of the bare board it stands in front of (`tools/lecture.py bg`) */}
       <Sequence from={c.from} durationInFrames={c.until - c.from} layout="none">
         <BlenderClip clip={clip} volume={0} crop={crop} background={bg}
           clipStyle={{ filter: shadow(L, frame, shrink) }}
-          style={{ ...inset, borderRadius: 4, background: '#2a3633' }} />
+          style={{ ...inset, borderRadius: 4, background: look.inset }} />
       </Sequence>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, filter: 'url(#chalkFx)', pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, filter: 'url(#chalkFx)', pointerEvents: 'none' }}>
         <Stroke d={box(inset.left - 6, inset.top - 6, inset.width + 12, inset.height + 12, 5)} at={win.from - 10} dur={10} width={5} />
       </div>
     </div>
@@ -186,7 +189,8 @@ export const PropSounds: React.FC<{ L: LectureTimeline; lecture: Lecture }> = ({
   const sounds = { ...defaults.sounds, ...(lecture.sounds ?? {}) } as Record<string, Sound>;
   // the room shots' events (the latch, the door, the footsteps of the walk in) take the opening's sounds
   const opening = typeof lecture.opening === 'object' ? lecture.opening : {};
-  const roomSounds = { ...sounds, ...defaults.opening.sounds, ...(opening.sounds ?? {}) } as Record<string, Sound>;
+  // (a room of another kind brings its own: the timeline carries public/audio/sfx/<kind>/sounds.json)
+  const roomSounds = { ...sounds, ...defaults.opening.sounds, ...(L.tl.roomSounds ?? {}), ...(opening.sounds ?? {}) } as Record<string, Sound>;
   // a room shot starts where the shots before it (by id) end, as Room plays them; a presenter clip at its span
   const starts: Record<string, number> = {};
   let t = 0;

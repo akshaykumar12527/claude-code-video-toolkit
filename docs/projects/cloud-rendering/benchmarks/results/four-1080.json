@@ -1,0 +1,739 @@
+{
+  "prediction_eligible": false,
+  "trial_date": "2026-12-17",
+  "picture_hash": "d133d46fd905fc547e793b1b488f996810dc78a446a2a388c1dd2a0d603db9c2",
+  "inputs": {
+    "blend": "scene.blend",
+    "blender_build": "02f0899d78e3",
+    "blender_version": "5.3.0",
+    "compiler_version": "1e0f3e980630116858d339b12b83c733d8f28d3b3776ec55152b3be0c9e5fbe3",
+    "files": {
+      "scene.blend": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1"
+    },
+    "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+    "independence": "independent",
+    "scene": "Scene",
+    "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+    "toolkit_revision": "b01d86d"
+  },
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "exposure_by_frame": {
+      "1": -12.899999618530273,
+      "45": -0.9098672866821289
+    },
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "requested": [
+    1,
+    45,
+    49,
+    60,
+    69,
+    73,
+    90,
+    120,
+    125,
+    135,
+    145,
+    158,
+    168,
+    169,
+    170,
+    181,
+    193,
+    205,
+    217,
+    229,
+    235,
+    250,
+    265,
+    280,
+    295,
+    310,
+    325,
+    333,
+    334,
+    348
+  ],
+  "attempts": [
+    {
+      "provider": "salad",
+      "outcome": "completed",
+      "workers": [
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T18:34:04.289006Z",
+            "expires": "2026-12-17T18:36:04.289006Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 462,
+            "confirmed_at": "2026-12-17T18:34:07.402240Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.12,
+          "start": "2026-12-17T18:34:08.845503+00:00",
+          "through_closure_s": 345.3343698978424,
+          "compute_model_usd": 0.033286396209597585,
+          "settled_usd": null
+        },
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T18:34:04.289006Z",
+            "expires": "2026-12-17T18:36:04.289006Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 462,
+            "confirmed_at": "2026-12-17T18:34:13.274873Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.119223,
+          "start": "2026-12-17T18:34:16.624296+00:00",
+          "through_closure_s": 329.6406672000885,
+          "compute_model_usd": 0.031773697644008524,
+          "settled_usd": null
+        },
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T18:34:04.289006Z",
+            "expires": "2026-12-17T18:36:04.289006Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 462,
+            "confirmed_at": "2026-12-17T18:34:19.544478Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.118799,
+          "start": "2026-12-17T18:34:20.860573+00:00",
+          "through_closure_s": 334.2600073814392,
+          "compute_model_usd": 0.03221895071148872,
+          "settled_usd": null
+        },
+        {
+          "provider": "salad",
+          "quote": {
+            "provider": "salad",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.347,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "SaladCloud GPU classes medium",
+            "retrieved": "2026-12-17T18:34:04.289006Z",
+            "expires": "2026-12-17T18:36:04.289006Z",
+            "capacity": 50,
+            "cpu_cores": 2,
+            "ram_gib": 16,
+            "vram_gib": 24,
+            "reported_stock": 462,
+            "confirmed_at": "2026-12-17T18:34:23.574064Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.118354,
+          "start": "2026-12-17T18:34:25.311663+00:00",
+          "through_closure_s": 331.38580894470215,
+          "compute_model_usd": 0.031941909917725456,
+          "settled_usd": null
+        }
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "worker": 1,
+          "digest": "a138423efce2989c7275af963a99528adde25e234c2ec8368a2b100363b68d94",
+          "start": 1797532685.6307058,
+          "end": 1797532694.1909409,
+          "ssim": 1.0,
+          "mae": [
+            0.0,
+            0.0,
+            4.822530864197531e-07
+          ],
+          "peak": 1,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 45,
+          "worker": 2,
+          "digest": "10c2c3d3c9ad9aa351635bf151d8608fcc05bd77bafb88d6900529a7df7e9303",
+          "start": 1797532685.634209,
+          "end": 1797532697.832523,
+          "ssim": 0.999983,
+          "mae": [
+            0.0021865354938271605,
+            0.0010927854938271606,
+            0.0009399112654320988
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 49,
+          "worker": 3,
+          "digest": "a0b83ad5e1e43ed6b84f20a3218c1efe88109c48574dd54523d4d979c8704244",
+          "start": 1797532685.640584,
+          "end": 1797532697.8482502,
+          "ssim": 0.999984,
+          "mae": [
+            0.002066454475308642,
+            0.0011130401234567902,
+            0.0009346064814814815
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 60,
+          "worker": 0,
+          "digest": "635ec56f089925f507c6105273d0be6df95fc576375788c5318303ac0a7cadb0",
+          "start": 1797532685.652988,
+          "end": 1797532695.521089,
+          "ssim": 0.999978,
+          "mae": [
+            0.002941743827160494,
+            0.001437596450617284,
+            0.0010624035493827161
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 69,
+          "worker": 1,
+          "digest": "4cbbeeea50facffeb93aedbfedf3dbdd7e4981a608aa895b3ad2732f20facad2",
+          "start": 1797532694.465729,
+          "end": 1797532703.107732,
+          "ssim": 0.99998,
+          "mae": [
+            0.002687596450617284,
+            0.0014289158950617283,
+            0.001039255401234568
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 73,
+          "worker": 0,
+          "digest": "fbea795a1cbe8e1f8526053c18ed1ffc53ae622d309aa1f175b21413b13d000e",
+          "start": 1797532695.709367,
+          "end": 1797532706.574989,
+          "ssim": 0.999979,
+          "mae": [
+            0.002878568672839506,
+            0.001433256172839506,
+            0.0011559606481481481
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 90,
+          "worker": 2,
+          "digest": "75a0e050e9eed07f23c0129786039a8fa3e5b3a42d42679934ea16fcaad1cae0",
+          "start": 1797532698.034318,
+          "end": 1797532708.924035,
+          "ssim": 0.999978,
+          "mae": [
+            0.0031809413580246916,
+            0.0016179591049382716,
+            0.0011631944444444443
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 120,
+          "worker": 3,
+          "digest": "9b178523bcf5edb66fef3b43495e59f7f6013aa1a0be42ca8cabb54e24654f28",
+          "start": 1797532698.058893,
+          "end": 1797532708.807393,
+          "ssim": 0.999977,
+          "mae": [
+            0.003538773148148148,
+            0.0016493055555555556,
+            0.0011733217592592592
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 125,
+          "worker": 1,
+          "digest": "85f552730d9f73fa51008089b6b558fff84bcbf2bcb366ab22a8eeb69b9d62be",
+          "start": 1797532703.2909498,
+          "end": 1797532711.8403578,
+          "ssim": 0.999978,
+          "mae": [
+            0.003460648148148148,
+            0.001605420524691358,
+            0.001142457561728395
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 135,
+          "worker": 0,
+          "digest": "257672f2ab44d72c9e8fe4f89d7c86abeea8dbdb28b9bb1dcb92d2f6e7bc49c3",
+          "start": 1797532706.769208,
+          "end": 1797532716.332567,
+          "ssim": 0.999978,
+          "mae": [
+            0.0033034336419753086,
+            0.0016237461419753086,
+            0.0011246141975308642
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 145,
+          "worker": 3,
+          "digest": "787cc600529fbed7f2d44d7f4ab65724259fd2f65f55167dd58ac37879e70554",
+          "start": 1797532708.995606,
+          "end": 1797532720.803367,
+          "ssim": 0.999977,
+          "mae": [
+            0.003550347222222222,
+            0.0016396604938271604,
+            0.0011501736111111111
+          ],
+          "peak": 17,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 158,
+          "worker": 2,
+          "digest": "387b06d0128c4acb5de97571e82e886a9f6bfde34f70e613caaea32285ebbfdb",
+          "start": 1797532709.1283982,
+          "end": 1797532720.876797,
+          "ssim": 0.999976,
+          "mae": [
+            0.003627025462962963,
+            0.0016960841049382717,
+            0.00123022762345679
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 168,
+          "worker": 1,
+          "digest": "cbf4f1b1907af303f546c707f97b03dc010d3d0c0398785a86e6ae227b90d7ce",
+          "start": 1797532712.048673,
+          "end": 1797532721.757649,
+          "ssim": 0.999978,
+          "mae": [
+            0.0033077739197530866,
+            0.001599633487654321,
+            0.0012075617283950617
+          ],
+          "peak": 19,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 169,
+          "worker": 0,
+          "digest": "28edb3172e88c0759ab5db10911fd39ada5358bcd2e7c114da355934962a8d24",
+          "start": 1797532716.5631738,
+          "end": 1797532727.358954,
+          "ssim": 0.999978,
+          "mae": [
+            0.003349247685185185,
+            0.001560570987654321,
+            0.0011969521604938273
+          ],
+          "peak": 19,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 170,
+          "worker": 3,
+          "digest": "8dedc95e2fd55320f42e73edd229c9bc578d7c98f8146a8e2420789d5850d895",
+          "start": 1797532720.996049,
+          "end": 1797532733.0799448,
+          "ssim": 0.999978,
+          "mae": [
+            0.0032957175925925927,
+            0.0015335648148148149,
+            0.0011766975308641976
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 181,
+          "worker": 2,
+          "digest": "24ebfab27de624c245e4ef74d674e633ec3a1660a9f1b14f198a98d9552deb88",
+          "start": 1797532721.07163,
+          "end": 1797532734.358143,
+          "ssim": 0.999956,
+          "mae": [
+            0.005963059413580247,
+            0.0029504243827160495,
+            0.0019097222222222222
+          ],
+          "peak": 15,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 193,
+          "worker": 1,
+          "digest": "9ad596f0c402ba6821d0382c3935e24e8f5e81de3d25727b4e3babd7d245e821",
+          "start": 1797532722.024313,
+          "end": 1797532732.4098098,
+          "ssim": 0.999941,
+          "mae": [
+            0.007221257716049383,
+            0.003681520061728395,
+            0.002595968364197531
+          ],
+          "peak": 16,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 205,
+          "worker": 0,
+          "digest": "84ba2f25dbb55de7c257558b98e46da7c08664cb049c3bf7b0611349875b0f44",
+          "start": 1797532728.0349598,
+          "end": 1797532739.0478752,
+          "ssim": 0.999935,
+          "mae": [
+            0.007630690586419753,
+            0.004303144290123457,
+            0.003277391975308642
+          ],
+          "peak": 23,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 217,
+          "worker": 1,
+          "digest": "73fc5dda945a4d38aa0926b3342d50bf1226e7461fb36fc2a1c88a3c3acbabff",
+          "start": 1797532733.058393,
+          "end": 1797532743.548579,
+          "ssim": 0.99993,
+          "mae": [
+            0.007785976080246913,
+            0.004555844907407408,
+            0.003960744598765432
+          ],
+          "peak": 17,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 229,
+          "worker": 3,
+          "digest": "7536c18cf135278defa6aa12de362afd8c8ee08d884c3714f3edf1ac76f33bef",
+          "start": 1797532733.625878,
+          "end": 1797532745.328762,
+          "ssim": 0.999931,
+          "mae": [
+            0.007897376543209876,
+            0.004596836419753086,
+            0.003938078703703704
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 235,
+          "worker": 2,
+          "digest": "fec5dc78bbec92908c72f786f388c9bb250c140b4ccfe720e444ae78b78cf4fb",
+          "start": 1797532734.678981,
+          "end": 1797532751.719799,
+          "ssim": 0.999931,
+          "mae": [
+            0.007881944444444445,
+            0.004616608796296297,
+            0.003918788580246913
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 250,
+          "worker": 0,
+          "digest": "3c878b4e207fe70c1ef154c1b021d078aeb029d14a60cc62393aa638e24ea084",
+          "start": 1797532739.3685188,
+          "end": 1797532750.835736,
+          "ssim": 0.999926,
+          "mae": [
+            0.008494405864197531,
+            0.005120081018518519,
+            0.004565489969135803
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 265,
+          "worker": 1,
+          "digest": "c8512874470e4873adb31df240cb7fe7e8ea4bcc1c3922d0676622ea13572805",
+          "start": 1797532743.898452,
+          "end": 1797532755.982498,
+          "ssim": 0.999646,
+          "mae": [
+            0.04517361111111111,
+            0.028296199845679014,
+            0.021380208333333334
+          ],
+          "peak": 16,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 280,
+          "worker": 3,
+          "digest": "b0fb8eafd8e3da1f7038ac13d98087c002f6217dbe1fbdcdd716fc72fea945b5",
+          "start": 1797532745.804737,
+          "end": 1797532761.062156,
+          "ssim": 0.999699,
+          "mae": [
+            0.039555844907407406,
+            0.024192708333333333,
+            0.01749903549382716
+          ],
+          "peak": 27,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 295,
+          "worker": 0,
+          "digest": "ec60e823caffc4ac5ffccab47beeb10f32d143beb7d447df7b15942c1d2aa65b",
+          "start": 1797532751.189,
+          "end": 1797532762.271455,
+          "ssim": 0.999917,
+          "mae": [
+            0.010109953703703704,
+            0.00628761574074074,
+            0.004846643518518518
+          ],
+          "peak": 7,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 310,
+          "worker": 2,
+          "digest": "e1142f17b99e544f305ecd578da925771e1b9a2a153e4fd184f4607194f0e5c0",
+          "start": 1797532751.955306,
+          "end": 1797532764.0277991,
+          "ssim": 0.999923,
+          "mae": [
+            0.009212962962962963,
+            0.005692033179012346,
+            0.00435619212962963
+          ],
+          "peak": 6,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 325,
+          "worker": 1,
+          "digest": "9725c9572bbe6ff5ee2bbcb304347754142a75b2791757187a6f2e6cfd09f4ad",
+          "start": 1797532756.592194,
+          "end": 1797532767.477859,
+          "ssim": 0.999724,
+          "mae": [
+            0.028545524691358026,
+            0.016978684413580247,
+            0.014300250771604938
+          ],
+          "peak": 6,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 333,
+          "worker": 3,
+          "digest": "2853e5d938cf6264ec471755d6ad7bcd2afeddfeefdb8e530fc0f46c7e6e0ad6",
+          "start": 1797532761.319356,
+          "end": 1797532778.681571,
+          "ssim": 0.999938,
+          "mae": [
+            0.005221836419753086,
+            0.0036733217592592594,
+            0.003350212191358025
+          ],
+          "peak": 2,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 334,
+          "worker": 0,
+          "digest": "bb3fe807a3dc322f4b0480a94a83b948ee26192a60bc960aa05ba21a05c72798",
+          "start": 1797532762.521277,
+          "end": 1797532773.239865,
+          "ssim": 0.999938,
+          "mae": [
+            0.005212191358024691,
+            0.0036511381172839507,
+            0.0033299575617283953
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 348,
+          "worker": 2,
+          "digest": "bcbbd37ebe30104516f60300a6fce1b6e81565586ac2b39eac43a8e6ac7d9e8d",
+          "start": 1797532764.31136,
+          "end": 1797532775.3821151,
+          "ssim": 0.999733,
+          "mae": [
+            0.024636863425925925,
+            0.015122010030864198,
+            0.013665123456790123
+          ],
+          "peak": 4,
+          "passes_numeric_gate": true
+        }
+      ]
+    },
+    {
+      "provider": "vast",
+      "outcome": "offer changed",
+      "workers": [],
+      "frames": []
+    },
+    {
+      "provider": "vast",
+      "outcome": "offer changed",
+      "workers": [
+        {
+          "provider": "vast",
+          "quote": {
+            "provider": "vast",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.43500000000000005,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "Vast.ai on-demand 30 GB",
+            "retrieved": "2026-12-17T18:40:56.054268Z",
+            "expires": "2026-12-17T18:42:56.054268Z",
+            "capacity": 1,
+            "cpu_cores": 12.0,
+            "ram_gib": 62.70703125,
+            "vram_gib": 23.98828125,
+            "reliability": 0.9904046,
+            "power_w": 400.0,
+            "down_usd_gb": 0.0026041666666666665,
+            "up_usd_gb": 0.00390625,
+            "available_s": 7339687,
+            "confirmed_at": "2026-12-17T18:40:57.009382Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.6,
+          "start": "2026-12-17T18:40:57.670923+00:00",
+          "through_closure_s": 39.5742552280426,
+          "compute_model_usd": 0.004781889173388482,
+          "settled_usd": null
+        }
+      ],
+      "frames": []
+    },
+    {
+      "provider": "vast",
+      "outcome": "offer changed",
+      "workers": [
+        {
+          "provider": "vast",
+          "quote": {
+            "provider": "vast",
+            "gpu": "4090",
+            "backend": "CUDA",
+            "region": "ANY",
+            "gpu_usd_h": 0.44833333333333336,
+            "extra_usd_h": 0,
+            "currency": "USD",
+            "source": "Vast.ai on-demand 30 GB",
+            "retrieved": "2026-12-17T18:43:18.325968Z",
+            "expires": "2026-12-17T18:45:18.325968Z",
+            "capacity": 1,
+            "cpu_cores": 12.0,
+            "ram_gib": 62.623046875,
+            "vram_gib": 23.98828125,
+            "reliability": 0.9950317,
+            "power_w": 400.0,
+            "down_usd_gb": 0.00390625,
+            "up_usd_gb": 0.00390625,
+            "available_s": 2671941,
+            "confirmed_at": "2026-12-17T18:43:19.281843Z"
+          },
+          "state": "CLOSED",
+          "reserved_usd": 0.5,
+          "start": "2026-12-17T18:43:19.885772+00:00",
+          "through_closure_s": 39.20773005485535,
+          "compute_model_usd": 0.0048828145299796705,
+          "settled_usd": null
+        }
+      ],
+      "frames": []
+    }
+  ]
+}

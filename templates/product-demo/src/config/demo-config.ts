@@ -12,9 +12,13 @@ export const demoConfig: ProductDemoConfig = {
 
   scenes: [
     // Title Scene
+    // Narration a scene at a time (recommended): write public/audio/scenes/01-title.txt and so on, voice them with
+    // `uv run tools/voiceover.py --scene-dir <project>/public/audio/scenes`, name each file on its scene as
+    // `audioFile: 'scenes/01-title.mp3'`, then `uv run tools/sync_timing.py --apply` sets every durationSeconds.
     {
       type: 'title',
       durationSeconds: 8,
+      // audioFile: 'scenes/01-title.mp3',
       content: {
         headline: 'Build Video Features in Minutes',
         subheadline: 'From zero to production with AI',
@@ -103,6 +107,7 @@ export const demoConfig: ProductDemoConfig = {
   ],
 
   audio: {
+    // One file for the whole video. Not played once a scene has an audioFile of its own.
     voiceoverFile: 'audio/voiceover.mp3',
     voiceoverStartFrame: 120, // 4 seconds in
     backgroundMusicFile: 'audio/background-music.mp3',
@@ -136,6 +141,6 @@ export const videoConfig: VideoConfig = {
 // Calculate total duration from scenes
 export function calculateTotalFrames(config: ProductDemoConfig, fps: number): number {
   return config.scenes.reduce((total, scene) => {
-    return total + scene.durationSeconds * fps;
+    return total + Math.round(scene.durationSeconds * fps);
   }, 0);
 }

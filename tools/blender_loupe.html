@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare two stills</title>
+<style>
+:root{color-scheme:dark;--gold:#ffca81;--ink:#f8f2e7;--soft:#bac3bd;--line:#35423f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#101917;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{width:min(93vw,1440px);margin:clamp(14px,4vh,56px) auto}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:clamp(16px,3vw,34px)}
+h1,figure,p{margin:0}
+h1{font:400 clamp(29px,3.8vw,52px)/1.07 Georgia,serif;letter-spacing:-.03em}
+header p,.tag,output{font:500 14px/1.45 ui-monospace,monospace;color:var(--gold);font-variant-numeric:tabular-nums}
+header p,.tag{letter-spacing:.07em;text-transform:uppercase}
+section,.pair{display:grid;min-width:0;gap:clamp(18px,3.6vw,60px);grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:center}
+aside{min-width:0}
+#frame{width:min(100%,calc(68vh * $w / $h));margin:auto;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+#frame img{display:block;width:100%;height:auto;pointer-events:none}
+#mark{position:absolute;box-shadow:0 0 0 1px #171305bf,0 0 0 160vmax #080d0c42;outline:2px solid var(--gold);outline-offset:-2px;pointer-events:none}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid #53605a;background:none;border-radius:4px;padding:8px 13px;min-height:44px;overflow-wrap:anywhere}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:#352f22;color:var(--gold);border-color:#d9a869}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#choose,.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(9px,1vw,18px)}
+#choose{display:grid;margin-top:12px}
+#choose button{font-size:15px}
+.pair{align-items:start;margin:15px 0 24px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#0b100f}
+.sharp canvas{image-rendering:pixelated}
+figcaption{overflow-wrap:anywhere;margin-top:9px}
+figcaption b{font:600 14px ui-monospace,monospace;color:var(--gold);margin-right:9px}
+label{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
+input{accent-color:var(--gold);width:18px;height:18px;margin:0}
+.note,#help,label{color:var(--soft);font-size:15px}
+.note{padding-top:14px;border-top:1px solid var(--line);margin-top:16px}
+#help{margin-top:7px;max-width:55ch}
+@media(max-width:850px){
+ main{width:min(92vw,620px);margin:18px auto}
+ header{gap:7px;margin-bottom:14px;padding-bottom:13px}
+ section{grid-template-columns:minmax(0,1fr);gap:22px}
+ #frame{width:min(100%,calc(39vh * $w / $h))}
+ h1{width:100%}
+ .pair{margin:9px 0 14px}
+ .note,#help,button,label,figcaption,#choose button{font-size:14px}
+ header p,.tag,output{font-size:13px}
+ .bar{gap:4px 10px}
+ button{padding:7px 10px}
+}
+</style>
+<main>
+<header>
+  <h1>Compare two stills</h1>
+  <p>$w × $h px</p>
+</header>
+<noscript>Enable JavaScript to compare the two crops.</noscript>
+<section aria-label="Image comparison" aria-busy="true">
+  <div>
+    <div id="frame" role="group" aria-label="Move the magnifier" aria-describedby="help" tabindex="0">
+      <img width="$w" height="$h" alt="$first" draggable="false" src="data:image/png;base64,$a">
+      <img width="$w" height="$h" alt="$second" draggable="false" src="data:image/png;base64,$b" hidden>
+      <div id="mark" aria-hidden="true"></div>
+    </div>
+    <div id="choose" role="group" aria-label="Full picture">
+      <button aria-pressed="true">A · $first</button>
+      <button aria-pressed="false">B · $second</button>
+    </div>
+  </div>
+  <aside>
+    <div class="bar"><span class="tag">$size × $size px</span><output aria-label="Top left pixel"></output></div>
+    <div class="pair">
+      <figure><canvas role="img" width="$size" height="$size" aria-label="Crop A"></canvas><figcaption><b>A</b>$first</figcaption></figure>
+      <figure><canvas role="img" width="$size" height="$size" aria-label="Crop B"></canvas><figcaption><b>B</b>$second</figcaption></figure>
+    </div>
+    <div class="bar">
+      <button id="peak">Largest change</button>
+      <label><input type="checkbox" id="pixels">Show pixels</label>
+    </div>
+    <p class="note">Peak mean absolute RGB change of $peak out of 255 at ($x, $y).</p>
+    <p id="help">Drag the square or tap the picture. Use arrow keys to move one pixel, or hold Shift to move ten. Coordinates start at the top left.</p>
+    <p id="error" role="alert" hidden>Could not display both crops. Check the image dimensions and browser limits.</p>
+  </aside>
+</section>
+</main>
+<script>
+'use strict';
+const q = s => document.querySelector(s);
+const field = q('#frame'), mark = q('#mark'), images = [...field.querySelectorAll('img')];
+const buttons = [...q('#choose').querySelectorAll('button')];
+const w = $w, h = $h, size = $size, startX = $x, startY = $y;
+let x = startX, y = startY, finger = null;
+const limit = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+function fail() {
+    q('#error').hidden = false;
+    q('section').setAttribute('aria-busy','false');
+}
+Promise.all(images.map(img => img.decode())).then(() => {
+    const contexts = [...document.querySelectorAll('canvas')].map(c => c.getContext('2d'));
+    if (contexts.some(c => !c) || images.some(img => img.naturalWidth !== w || img.naturalHeight !== h)) return fail();
+    mark.style.width = (100 * size / w) + '%';
+    mark.style.height = (100 * size / h) + '%';
+    function move(a, b) {
+        x = limit(a, w - size);
+        y = limit(b, h - size);
+        mark.style.left = (100 * x / w) + '%';
+        mark.style.top = (100 * y / h) + '%';
+        contexts.forEach((ctx, i) => ctx.drawImage(images[i], x, y, size, size, 0, 0, size, size));
+        q('output').value = 'x ' + x + '   y ' + y;
+    }
+    function point(e) {
+        const r = field.getBoundingClientRect();
+        move((e.clientX - r.left) * w / r.width - size / 2,
+             (e.clientY - r.top) * h / r.height - size / 2);
+    }
+    field.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary || finger !== null) return;
+        e.preventDefault();
+        field.focus({preventScroll:true});
+        field.setPointerCapture(e.pointerId);
+        finger = e.pointerId;
+        point(e);
+    };
+    field.onpointermove = e => { if (finger === e.pointerId) point(e); };
+    field.onpointerup = field.onpointercancel = field.onlostpointercapture = e => {
+        if (finger === e.pointerId) finger = null;
+    };
+    // Some touch browsers deliver a mouse sequence without a pointer event.
+    field.onmousedown = e => {
+        if (finger !== null || e.button !== 0) return;
+        e.preventDefault();
+        field.focus({preventScroll:true});
+        finger = 'mouse';
+        point(e);
+    };
+    window.onmousemove = e => {
+        if (finger !== 'mouse') return;
+        if (e.buttons & 1) point(e);
+        else finger = null;
+    };
+    window.onmouseup = () => { if (finger === 'mouse') finger = null; };
+    window.onblur = () => { finger = null; };
+    const delta = new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,-1]],['ArrowDown',[0,1]]]);
+    field.onkeydown = e => {
+        if (!delta.has(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        const [dx,dy] = delta.get(e.key), step = e.shiftKey ? 10 : 1;
+        move(x + dx * step, y + dy * step);
+    };
+    buttons.forEach((b, i) => {
+        b.onclick = () => images.forEach((img, j) => {
+            img.hidden = i !== j;
+            buttons[j].setAttribute('aria-pressed',String(i === j));
+        });
+    });
+    q('#peak').onclick = () => move(startX, startY);
+    const sharp = () => q('.pair').classList.toggle('sharp',q('#pixels').checked);
+    q('#pixels').onchange = sharp;
+    sharp();
+    move(startX, startY);
+    q('section').setAttribute('aria-busy','false');
+}).catch(fail);
+</script>
+</html>

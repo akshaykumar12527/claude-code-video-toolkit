@@ -32,11 +32,15 @@ Usage:
 
     # Local and free
     uv run tools/captions.py projects/my-video/public/audio/scenes --engine whisper --json
+
+    # Subtitles cut for reading: wrapped lines, and no cue gone before it can be read
+    uv run tools/captions.py talk.captions.json --srt --cue-style reading --language en
 """
 from __future__ import annotations
 
 import argparse
 import difflib
+import itertools
 import json
 import math
 import os
@@ -196,10 +200,178 @@ def join_captions(clips: list[tuple[list[dict], Fraction]], gap_ms: int) -> list
     return merged
 
 
-def export_subtitles(words: object, *, format: str = 'srt', max_words: int = 7) -> str:
-    """Group Caption[] at sentence ends, pauses over 600ms, or the word limit."""
+# ─── Subtitle export ────────────────────────────────────────
+
+SENTENCE_END = re.compile(r'[.?!。！？]["\'”’\)\]]*$')
+CUE_PAUSE_MS = 600   # silence that ends a cue in either style
+CUE_GAP_MS = 40      # left free before the next cue when one is stretched toward it
+
+# A line should not end on one of these: the eye takes the word and what follows as one
+# unit, so a break there costs more than a pair of uneven lines. The rule is ordinary
+# subtitle practice; the lists shipped are for the languages it has been measured on, and
+# a cue with no language given is broken on punctuation and balance alone.
+BIND_WORDS = {
+    'en': frozenset(
+        "a an the and or but nor so yet of to in on at by for from with as into onto "
+        "this that these those his her its their our your my is are was were be been "
+        "will would can could may might must has have had not no more very such than".split()),
+    'de': frozenset(
+        "der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner "
+        "und oder aber sondern denn mit von zu zum zur für auf in im an am als bei nach seit "
+        "über unter vor durch ohne um gegen ist sind war waren wird werden kann können "
+        "hat haben hatte sich nicht so wie auch noch sehr mehr ihr ihre ihren ihrem ihrer "
+        "unser unsere mein meine dein deine".split()),
+}
+
+# German only: an inflected attributive adjective belongs with the noun it qualifies
+# (weltweiten | Entwicklergemeinschaft), and the capital letter after it gives the noun away.
+BIND_BEFORE_NOUN = {'de': re.compile(r'[a-zäöüß](?:e|en|er|es|em)$')}
+
+
+def _bind_rules(language: str | None) -> tuple[frozenset, object]:
+    """The bind words and noun rule for a language code such as 'de' or 'de-DE'."""
+    code = (language or '').replace('_', '-').split('-')[0].lower()
+    return BIND_WORDS.get(code, frozenset()), BIND_BEFORE_NOUN.get(code)
+
+
+def _bad_break(left: str, right: str, bind_words: frozenset, before_noun) -> bool:
+    """True when ending a line on `left` splits it from the `right` it belongs to."""
+    if left[-1:] in ',;:.!?':   # punctuation already ends the phrase
+        return False
+    word = left.strip('"\'()[]').lower()
+    if word in bind_words:
+        return True
+    return bool(before_noun and before_noun.search(word) and right[:1].isupper())
+
+
+def _wrap_lines(texts: list[str], max_line: int, max_lines: int,
+                bind_words: frozenset, before_noun) -> list[str] | None:
+    """Wrap words into at most `max_lines` lines of at most `max_line` characters.
+
+    Returns the lines, or None when they do not fit. The wrap with the shortest longest
+    line wins, a break away from a bound word is worth a few characters of it, and a
+    break after punctuation settles what is left. One word always fits: nothing can be
+    done about a word longer than the line.
+    """
+    text = ' '.join(texts)
+    if len(text) <= max_line or len(texts) < 2:
+        return [text]
+    # Each break takes one space with it, so this is the most the lines can hold. Checked
+    # before the search, which tries every set of breaks and is slow on a long run.
+    if len(text) > max_line * max_lines + max_lines - 1:
+        return None
+    for count in range(2, max_lines + 1):
+        best, best_score = None, None
+        for cuts in itertools.combinations(range(1, len(texts)), count - 1):
+            lines, bad, after_punctuation, start = [], 0, 0, 0
+            for cut in (*cuts, len(texts)):
+                lines.append(' '.join(texts[start:cut]))
+                if cut < len(texts):
+                    bad += _bad_break(texts[cut - 1], texts[cut], bind_words, before_noun)
+                    after_punctuation += texts[cut - 1][-1:] in ',;:'
+                start = cut
+            lengths = [len(line) for line in lines]
+            if max(lengths) > max_line:
+                continue
+            score = (max(lengths) + 6 * bad, -after_punctuation, max(lengths) - min(lengths))
+            if best_score is None or score < best_score:
+                best, best_score = lines, score
+        if best is not None:
+            return best
+    return None
+
+
+def _split_run(words: list[dict], max_line: int, max_lines: int,
+               bind_words: frozenset, before_noun) -> list[list[dict]]:
+    """Split one run of caption words into cues that each wrap into readable lines."""
+    texts = [word['text'] for word in words]
+    if len(words) < 2 or _wrap_lines(texts, max_line, max_lines, bind_words, before_noun):
+        return [words]
+    budget = max_line * max_lines + max_lines - 1
+    best, best_score = None, None
+    for index in range(1, len(words)):
+        left, right = texts[:index], texts[index:]
+        if len(' '.join(left)) > budget:
+            break
+        if not _wrap_lines(left, max_line, max_lines, bind_words, before_noun):
+            continue
+        bad = _bad_break(left[-1], right[0], bind_words, before_noun)
+        # A break after punctuation is worth about this many characters of imbalance, so a
+        # comma wins a close call but never justifies a 15-against-82 split.
+        punctuation = 25 if left[-1][-1:] in ',;:' else 0
+        score = (bad, abs(len(' '.join(left)) - len(' '.join(right))) - punctuation)
+        if best_score is None or score < best_score:
+            best, best_score = index, score
+    if best is None:
+        best = len(words) // 2
+    return (_split_run(words[:best], max_line, max_lines, bind_words, before_noun)
+            + _split_run(words[best:], max_line, max_lines, bind_words, before_noun))
+
+
+def _reading_cues(words: list[dict], max_line: int, max_lines: int,
+                  bind_words: frozenset, before_noun) -> list[list[dict]]:
+    """Cut at sentence ends and pauses first, then only where the line budget forces it."""
+    runs, run = [], []
+    for index, word in enumerate(words):
+        run.append(word)
+        pause = index + 1 < len(words) and words[index + 1]['startMs'] - word['endMs'] > CUE_PAUSE_MS
+        if SENTENCE_END.search(word['text']) or pause:
+            runs.append(run)
+            run = []
+    if run:
+        runs.append(run)
+    return [cue for group in runs
+            for cue in _split_run(group, max_line, max_lines, bind_words, before_noun)]
+
+
+def _reading_times(cues: list[list[dict]], min_duration: float, hold: float,
+                   max_duration: float) -> list[list[int]]:
+    """Give every cue its minimum time on screen, plus the silence that follows it.
+
+    A cue is stretched into the gap after it and never onto the next one, so the words a
+    sentence ends on stay readable instead of flashing past while the speaker breathes.
+    `max_duration` limits that stretch and never the speech: a cue whose words take longer
+    to say stays up until the last of them.
+    """
+    times = [[cue[0]['startMs'], cue[-1]['endMs']] for cue in cues]
+    minimum, holding, longest = (round(v * 1000) for v in (min_duration, hold, max_duration))
+    for index, pair in enumerate(times):
+        start, end = pair
+        spoken = end
+        following = times[index + 1][0] - CUE_GAP_MS if index + 1 < len(times) else None
+        if end - start < minimum:
+            ceiling = following if following is not None else start + minimum
+            end = min(max(end, start + minimum), max(ceiling, end))
+        ceiling = following if following is not None else end + holding
+        end = max(end, min(ceiling, end + holding))
+        pair[1] = max(start + 1, min(end, max(start + longest, spoken)))
+    return times
+
+
+def export_subtitles(words: object, *, format: str = 'srt', max_words: int = 7,
+                     style: str = 'words', max_line: int = 42, max_lines: int = 2,
+                     min_duration: float = 1.0, hold: float = .9, max_duration: float = 7.,
+                     language: str | None = None) -> str:
+    """Caption[] as an SRT or VTT subtitle, cut into cues one of two ways.
+
+    `words` (the default) puts each cue on one line and ends it at a sentence, a pause
+    over 600ms, or `max_words`. `reading` fills a line budget instead, `max_lines` lines
+    of `max_line` characters, wrapped, and holds every cue for `min_duration` seconds
+    plus up to `hold` seconds of the silence after it, so the words a sentence ends on
+    don't flash past on their own. `language` ('en', 'de') adds that language's bind
+    words, which keep a line from ending on a word the eye reads with the next one;
+    `max_words` does not apply to `reading`.
+    """
     if format not in ('srt', 'vtt') or type(max_words) is not int or not 1 <= max_words <= 30 or not isinstance(words, list):
         raise ValueError('Use srt/vtt, a word limit of 1-30 and a caption array')
+    if style not in ('words', 'reading'):
+        raise ValueError("Use a cue style of 'words' or 'reading'")
+    if type(max_line) is not int or not 10 <= max_line <= 120 or type(max_lines) is not int or not 1 <= max_lines <= 4:
+        raise ValueError('Use a line length of 10-120 characters across 1-4 lines')
+    spans = (min_duration, hold, max_duration)
+    if (not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 for v in spans)
+            or max_duration < min_duration):
+        raise ValueError('Cue times must be finite and nonnegative, and the longest at least the shortest')
     previous = 0
     validated = []
     for word in words:
@@ -225,23 +397,30 @@ def export_subtitles(words: object, *, format: str = 'srt', max_words: int = 7) 
         hours, minutes = divmod(minutes, 60)
         return f'{hours:02}:{minutes:02}:{seconds:02}{"," if format == "srt" else "."}{millis:03}'
 
-    groups, pending = [], []
-    for index, word in enumerate(validated):
-        pending.append(word)
-        sentence_end = re.search(r'[.?!。！？]["\'”’\)\]]*$', word['text'])
-        pause = index + 1 < len(validated) and validated[index + 1]['startMs'] - word['endMs'] > 600
-        if sentence_end or pause or len(pending) >= max_words:
+    if style == 'reading':
+        bind_words, before_noun = _bind_rules(language)
+        groups = _reading_cues(validated, max_line, max_lines, bind_words, before_noun)
+        times = _reading_times(groups, min_duration, hold, max_duration)
+        wrapped = [_wrap_lines([word['text'] for word in group], max_line, max_lines, bind_words, before_noun)
+                   or [' '.join(word['text'] for word in group)] for group in groups]
+    else:
+        groups, pending = [], []
+        for index, word in enumerate(validated):
+            pending.append(word)
+            pause = index + 1 < len(validated) and validated[index + 1]['startMs'] - word['endMs'] > CUE_PAUSE_MS
+            if SENTENCE_END.search(word['text']) or pause or len(pending) >= max_words:
+                groups.append(pending)
+                pending = []
+        if pending:
             groups.append(pending)
-            pending = []
-    if pending:
-        groups.append(pending)
+        times = [[group[0]['startMs'], max(group[0]['startMs'] + 1, group[-1]['endMs'])] for group in groups]
+        wrapped = [[' '.join(word['text'] for word in group)] for group in groups]
+
     blocks = []
-    for group in groups:
-        content = ' '.join(word['text'] for word in group).replace('-->', '→')
+    for (start, end), lines in zip(times, wrapped):
+        content = '\n'.join(line.replace('-->', '→') for line in lines)
         if format == 'vtt':
             content = content.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-        start = group[0]['startMs']
-        end = max(start + 1, group[-1]['endMs'])
         blocks.append(f'{len(blocks) + 1}\n{timestamp(start)} --> {timestamp(end)}\n{content}')
     return ('WEBVTT\n\n' if format == 'vtt' else '') + '\n\n'.join(blocks) + ('\n' if blocks else '')
 
@@ -258,7 +437,8 @@ def write_text_atomic(path: Path, content: str) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def write_caption_outputs(out: Path, captions: list, *, srt=False, vtt=False, max_words=7, write_json=True) -> dict:
+def write_caption_outputs(out: Path, captions: list, *, srt=False, vtt=False, max_words=7,
+                          write_json=True, cues=None) -> dict:
     # The caption JSON is what the paid transcription bought, so it is written first and kept even if a
     # subtitle can't be built. The subtitles are serialized before either is replaced.
     if write_json:
@@ -268,7 +448,7 @@ def write_caption_outputs(out: Path, captions: list, *, srt=False, vtt=False, ma
     for format, enabled in [('srt', srt), ('vtt', vtt)]:
         if enabled:
             target = out.with_name(out.name[:-len(SUFFIX)] + '.' + format)
-            outputs[target] = export_subtitles(captions, format=format, max_words=max_words)
+            outputs[target] = export_subtitles(captions, format=format, max_words=max_words, **(cues or {}))
             paths[format] = str(target)
     for path, content in outputs.items():
         write_text_atomic(path, content)
@@ -313,13 +493,26 @@ def main(argv=None) -> None:
     ap.add_argument("--json", action="store_true", help="Emit a machine-readable JSON summary on stdout")
     ap.add_argument('--srt', action='store_true', help='Also write a sibling <name>.srt subtitle file')
     ap.add_argument('--vtt', action='store_true', help='Also write a sibling <name>.vtt subtitle file')
-    ap.add_argument('--max-words', type=int, default=7, help='Maximum words per subtitle cue (1-30, default 7); sentences and pauses also split cues')
+    ap.add_argument('--max-words', type=int, default=7, help='words style: maximum words per cue (1-30, default 7); sentences and pauses also split cues')
+    ap.add_argument('--cue-style', choices=('words', 'reading'), default='words',
+                    help="How subtitle cues are cut: 'words' (default) ends a one-line cue at --max-words; "
+                         "'reading' fills --max-lines wrapped lines of --max-line characters and keeps every "
+                         'cue on screen for --min-duration, so a sentence\'s last words do not flash past')
+    ap.add_argument('--max-line', type=int, default=42, help='reading style: characters per line (10-120, default 42)')
+    ap.add_argument('--max-lines', type=int, default=2, help='reading style: lines per cue (1-4, default 2)')
+    ap.add_argument('--min-duration', type=float, default=1.0, help='reading style: seconds a cue stays on screen (default 1.0)')
     ap.add_argument("--joined", type=Path, metavar="FILE.captions.json",
                     help="Transcribe each audio clip and write one caption file for their joined timeline")
     ap.add_argument("--gap-ms", type=int, help="Silence in milliseconds between clips for --joined (default: 0)")
     args = ap.parse_args(argv)
     if not 1 <= args.max_words <= 30:
         ap.error('--max-words must be between 1 and 30')
+    if not 10 <= args.max_line <= 120 or not 1 <= args.max_lines <= 4:
+        ap.error('--max-line must be 10-120 characters and --max-lines 1-4')
+    if not 0 <= args.min_duration <= 7:
+        ap.error('--min-duration must be between 0 and 7 seconds')
+    cues = {'style': args.cue_style, 'max_line': args.max_line, 'max_lines': args.max_lines,
+            'min_duration': args.min_duration, 'language': args.language}
     if args.gap_ms is not None and (not args.joined or args.gap_ms < 0):
         ap.error("--gap-ms requires --joined and a nonnegative gap")
 
@@ -371,7 +564,7 @@ def main(argv=None) -> None:
             try:
                 captions = json.loads(audio.read_text(encoding='utf-8-sig'))
                 paths = write_caption_outputs(audio, captions, srt=args.srt, vtt=args.vtt,
-                                              max_words=args.max_words, write_json=False)
+                                              max_words=args.max_words, write_json=False, cues=cues)
                 results.append({**paths, 'words': len(captions)})
             except (ValueError, OSError) as error:
                 print(f'  [error] {audio.name}: {error}', file=sys.stderr)
@@ -383,6 +576,25 @@ def main(argv=None) -> None:
             script_path = Path(args.script) if args.script else audio.with_suffix(".txt")
             if not script_path.is_file():
                 script_path = None
+        if script_path and not spoken_text(script_path.read_text(encoding="utf-8-sig")).split():
+            # a wordless phrase (music, a sound): its script says there is nothing to caption, and a
+            # transcriber would only hear words in the noise
+            try:
+                if args.joined:
+                    clips.append(([], durations[index]))
+                    paths = {}
+                else:
+                    paths = write_caption_outputs(out, [], srt=args.srt, vtt=args.vtt,
+                                                  max_words=args.max_words, cues=cues)
+            except (ValueError, OSError) as error:
+                print(f'  [error] {audio.name}: {error}', file=sys.stderr)
+                results.append({'audio': str(audio), 'error': str(error)})
+                continue
+            print(f"  {audio.name if args.joined else out.name}: no words in {script_path.name}, "
+                  "not transcribed", file=sys.stderr)
+            results.append({"audio": str(audio), **paths, "words": 0, "script": str(script_path),
+                            "matchRatio": None, "durationSeconds": None, "wordless": True})
+            continue
 
         try:
             heard = (transcribe_scribe(audio, api_key, scribe_model, args.language)
@@ -408,7 +620,8 @@ def main(argv=None) -> None:
                 clips.append((words, durations[index]))
                 paths = {}
             else:
-                paths = write_caption_outputs(out, to_remotion(words), srt=args.srt, vtt=args.vtt, max_words=args.max_words)
+                paths = write_caption_outputs(out, to_remotion(words), srt=args.srt, vtt=args.vtt,
+                                              max_words=args.max_words, cues=cues)
         except (ValueError, OSError, TypeError, OverflowError) as error:
             print(f'  [error] {audio.name}: {error}', file=sys.stderr)
             results.append({'audio': str(audio), 'error': str(error)})
@@ -434,7 +647,8 @@ def main(argv=None) -> None:
     if args.joined and not failed:
         try:
             merged = join_captions(clips, args.gap_ms or 0)
-            paths = write_caption_outputs(args.joined, merged, srt=args.srt, vtt=args.vtt, max_words=args.max_words)
+            paths = write_caption_outputs(args.joined, merged, srt=args.srt, vtt=args.vtt,
+                                          max_words=args.max_words, cues=cues)
             summary["joined"] = {**paths, "words": len(merged)}
             print(f"  {args.joined}: {len(merged)} words across {len(clips)} clips", file=sys.stderr)
         except (ValueError, OSError, TypeError, OverflowError) as error:

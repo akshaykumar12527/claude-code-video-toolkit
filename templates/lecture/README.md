@@ -88,14 +88,30 @@ frame (the chalk, the windows, the acting) is looked up from the captions, so no
   heading goes up, or within two seconds of another, and says which. Lettering chalked during a close is on the
   board when the cut comes back. After `specs`, run `uv run tools/lecture.py boards projects/my-talk` for the
   board stills behind them. Each renders at 1920x1080 at the room shot's speed (about 4 s a frame on an Apple M4).
+- **A close that moves, and an ending**: `{"in": "clip", "out": "clip", "type": "move", "camera": {"from": {"cam":
+  [x, out, z], "aim": [x, out, z], "lens": 20}, "to": {...}, "start": 3, "arrive": 17}}` travels from one framing to
+  another (points in the room's measure; the whole board has to stay in frame). `"in": "clip"` and `"out": "clip"`
+  are the edges of the segment's own clip, so two closes on neighbouring segments meet in a cut with no board
+  between them; they are allowed only where no heading goes up. With `"fade_out": 3.5` on the lecture (and a short
+  `rules.tail`) the video ends on that shot going to black. A song is a segment like any other: its audio file,
+  its lyrics as the `.txt`, captions aligned to them.
 - **Acting**, on the narration's words: `gesture` (`open`, `both`, `count`, `shrug`), `show` (they turn and point
   at a board pixel; in a window it becomes a gesture to the hall, so the inset keeps their face), `look` (at the
   lens, with a face: `happy`, `content`, `worried`, `neutral`), or `beat` with any verb from the blender skill.
   Two beats that would use the same arm at once: the later one is dropped, and `specs` says so.
+- **A heading that stays up**: `"continues": true` on a segment (with no heading of its own) keeps the heading of
+  the segment before it while the board under it is wiped. A long section is then several short segments, each
+  with its own audio file and a clean board, under one heading. There is no turn to the board at such a join.
 - **The heading**: chalked as each segment starts, while they turn to it. That turn starts in the clip before
   (`rules.carry`), so the clips join in the middle of a move, not on a stance they return to each time.
 
 ## Staging and rules
+
+The room is `"set": {"kind": "lecture_hall"}` in lecture.json (the default, and the one set with a board so far;
+anything else the set takes, such as a `"palette"`, goes to every clip). The board camera's lens is the board's
+own, as its set declares it. The drawn board's colours are `"board": {"look": {...}}`: `lib/lecture/defaults.json`
+names each one (slate, frame, tray, panes, inset), a chalkboard's unless you change them, and `npm run board`
+draws the stills again after a change.
 
 `"staging"` and `"rules"` in lecture.json override the defaults in `lib/lecture/defaults.json`:
 where they stand (a board column and metres out from the wall, in the hall's measure), the part of the frame their
@@ -109,6 +125,21 @@ pane's title and source line that is the five sizes a video should hold (the `vi
 
 The hall is sized by the presenter: a fitted character of 2.25 m and one of 1.65 m stand at the same size beside
 the board, and `check` fails a clip if the presenter hides more than 10% of the board.
+
+A presenter who is seated for the whole lecture (`"opening": {"entry": "seated"}` in a fireside, or
+`staging.seated`) never turns to the board: headings chalk themselves and a `show` becomes a gesture to the room.
+Give them a wider `staging.window` (`[0.54, 0, 1, 0.7]`), since a seated gesture reaches further across.
+
+`"staging": {"chair": true}` puts a wooden chair behind the presenter's mark in every clip, so a segment's acting
+can sit them down and stand them up on its words: `["and it runs", "beat", {"do": "sit_down", "dur": 1.8}]`, later
+`{"do": "stand_up", "dur": 1.7}`. The board camera shows them from the chest up, so sitting reads as the lean and
+the drop of the head and shoulders; the chair itself shows only in the opening and the closer shots. Give the
+seated stretch its own `look_at` beats (at the board, every four seconds or so), or the looks out at the hall go on
+as if they were standing. A silence to sit through (a clip playing in a pane) is silence in that segment's audio:
+voice the two halves, join them with the gap (ffmpeg `anullsrc`), caption the joined file.
+
+`rules.close` may also be `"table"`: the hidden table is in the last clip only and nothing is acted for you, so the
+last segment's own beats put the chalk down and dust the hands on its words (`put_down`, then `dust_hands`).
 
 `rules.close` (off by default) ends the last segment with the chalk put down on a hidden table, the hands dusted,
 a look and a smile. The table's place (`staging.table`) has to suit the presenter's arms: on the two bodies it was
@@ -212,3 +243,29 @@ Every layout number is under `"short"` in `lib/lecture/defaults.json`, and any o
   with `process.cwd()` (with `__dirname` it pointed elsewhere and the bundle could not find the package).
 
 The sounds in `public/audio/sfx/` are CC0 recordings from Freesound; each has its `.attribution.txt`.
+
+## What a lecture with a screen recording and a late change taught
+
+- **A screen recording in a pane** reads only if its text is large enough at board size. Crop it to the column where
+  things happen and pan the crop as the action moves (ffmpeg `crop` with `y` as an expression of `t`). Then look at
+  the cropped clip a frame a second from its first frame: a crop made for the answer can cut off where the action
+  starts (a question typed in a box at the bottom), and the pane opens blank.
+- **Screen recordings often have a variable frame rate.** Frame numbers in the file do not map to seconds (273
+  frames in 20.6 s in one case). Find moments by timestamp (`ffprobe -show_entries packet=pts_time`) and time the
+  crop in seconds; `fps=30` before the crop makes the output constant.
+- **The presenter sitting down** (`staging.chair`, then `sit_down` and `stand_up` beats) shows on the board camera
+  as a lean and a drop, since it frames them from the chest up. The chair itself shows in the opening and in closer
+  shots.
+- **A closer shot shows the board behind the head.** A long chalk line written just before it sits blurred beside
+  the face. Look at a still of the closer shot after any change to the board's words near it.
+- **One spoken line changed after the render** costs one segment: replace its `.txt`, voice and caption that file,
+  then `timeline`, keep a copy of `blender/presenter/`, run `specs` and compare. Only the specs that differ need
+  `render --ids`. Segments before it keep their start times, so cue files made from the timeline change only from
+  that segment on. Re-run `boards` first when the segment has a closer shot.
+- **An offset on a phrase counts from the phrase's first word** unless the cue has `"edge": "end"`. Something that
+  should land after a line (a screenshot, a sound) placed on the last phrase without it lands under the words.
+- **A recording shown full screen** is a window on its pane: the camera goes into the board and the presenter
+  stays as the inset. Drop a sit-down from that stretch, since the presenter would sit behind the inset.
+- **A timeline for another tool** (cue times for a bot, chapters) should not be written to `out/timeline.json`:
+  `qc.py --project` reads that name as the lecture's own timeline and reports an error.
+

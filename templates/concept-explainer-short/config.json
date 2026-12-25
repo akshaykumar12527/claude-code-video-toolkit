@@ -1,5 +1,6 @@
 {
   "format": { "width": 1080, "height": 1920, "fps": 30 },
+  "font": "",
   "palette": {
     "ink": "#0A0A14",
     "accent1": "#7C5CFF",
@@ -15,7 +16,8 @@
     "maxWords": 3,
     "maxChars": 22,
     "fill": "#FFFFFF",
-    "whisperModel": "auto"
+    "whisperModel": "auto",
+    "language": "en"
   },
   "timing": {
     "startPad": 0.3,

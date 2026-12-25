@@ -1,0 +1,17 @@
+# The root projects/ rule also covers this documentation tree.
+!/projects/
+/projects/*
+!/projects/cloud-rendering/
+/projects/cloud-rendering/**
+!/projects/cloud-rendering/**/
+!/projects/cloud-rendering/**/*.md
+!/projects/cloud-rendering/benchmarks/results/*.json
+!/projects/unreal-rendering/
+/projects/unreal-rendering/**
+!/projects/unreal-rendering/**/
+!/projects/unreal-rendering/**/*.md
+!/projects/unreal-rendering/benchmarks/results/runpod-u2.json
+!/projects/unreal-rendering/benchmarks/results/runpod-u4.json
+!/projects/unreal-rendering/benchmarks/results/runpod-u5.json
+!/projects/unreal-rendering/benchmarks/results/salad-u8.json
+!/projects/unreal-rendering/benchmarks/results/runpod-u9.json

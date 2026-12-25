@@ -74,5 +74,36 @@ class CheckHelpersTest(unittest.TestCase):
                          "https://console.developers.google.com/apis/api/youtubeanalytics.googleapis.com/overview?project=1")
 
 
+class SubtitleCuesTest(unittest.TestCase):
+    """The kit's subtitles are shown by YouTube's player, so they are cut for reading by default."""
+
+    def run_kit(self, *extra):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / "out").mkdir()
+            (project / "out" / "video.mp4").write_bytes(b"not a video")
+            said = "Cut for reading, each subtitle holds two lines at most, and stays up long enough to read."
+            heard = [{"w": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate(said.split())]
+            with (mock.patch.object(pk, "duration_of", return_value=8.0),
+                  mock.patch.object(pk, "extract_audio"),
+                  mock.patch.object(pk, "transcribe", return_value=(heard, "whisper")),
+                  redirect_stderr(StringIO())):
+                pk.main(["--project", str(project), "--video", str(project / "out" / "video.mp4"),
+                         "--no-chapters", *extra])
+            return (project / "out" / "publish" / "video.srt").read_text(encoding="utf-8")
+
+    def test_reading_cues_by_default(self):
+        srt = self.run_kit()
+        self.assertEqual(srt.count(" --> "), 2, srt)
+        self.assertIn("Cut for reading, each subtitle\nholds two lines at most,", srt)
+
+    def test_words_style_keeps_one_line_cues(self):
+        srt = self.run_kit("--cue-style", "words")
+        self.assertEqual(srt.count(" --> "), 3, srt)
+
+
 if __name__ == "__main__":
     unittest.main()

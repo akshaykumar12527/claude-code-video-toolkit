@@ -36,7 +36,33 @@ class Slot(unittest.TestCase):
             self.assertLess(o["title_frame"], o["frames"], name)
 
 
+    def test_an_ident_made_without_blender_fills_the_slot_the_same_way(self):
+        manim = self.manifest["idents"]["manim"]
+        for part in ("open", "close"):
+            self.assertEqual(set(manim[part]["files"]), {"16x9", "9x16"})
+            self.assertEqual(manim[part]["ground"], "light")
+            self.assertTrue(manim[part]["hit_checked"])
+
+
 class Reader(unittest.TestCase):
+    def test_a_clip_carries_the_ground_it_was_drawn_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder, clips = Path(d) / "ident", ident.CLIPS
+            folder.mkdir()
+            (folder / "a.mp4").write_bytes(b"0")
+            manifest = {"idents": {
+                "flat": {"close": {"frames": 90, "fps": 30, "ground": "light", "files": {"9x16": "a.mp4"}}},
+                "lit": {"close": {"frames": 90, "fps": 30, "files": {"9x16": "a.mp4"}}}}}
+            ident.CLIPS = Path(d) / "public"
+            try:
+                self.assertEqual(ident.clip(folder, manifest, "flat", "close", "9x16"),
+                                 {"file": "ident/a.mp4", "frames": 90, "ground": "light"})
+                self.assertNotIn("ground", ident.clip(folder, manifest, "lit", "close", "9x16"))
+                self.assertIsNone(ident.clip(folder, manifest, "flat", "close", "16x9"))
+            finally:
+                ident.CLIPS = clips
+
+
     def test_brand_comes_from_the_import_not_the_comment(self):
         self.assertEqual(ident.brand_name(), "video-toolkit")
 

@@ -19,7 +19,8 @@ to move are cut out of the paint itself and laid on the face as thin patches:
   * the mouth: the painted lips, moved by the head's own smile and frown shapes. The rig's mouth (dark, teeth,
     lips in the painted colour) waits behind the face and comes forward only when the mouth opens.
 
-At rest such a face is the model's own, texel for texel.
+By default a resting face keeps its painted gaze. Set centre_gaze to true with paint set to keep
+to ease strong inward convergence inside both painted openings.
 """
 from __future__ import annotations
 
@@ -59,6 +60,24 @@ def _erode(m, times=1):
     for _ in range(times):
         m = m & _shift(m, 1, 0) & _shift(m, -1, 0) & _shift(m, 0, 1) & _shift(m, 0, -1)
     return m
+
+
+def link_thin_paint(mask):
+    """Expand ink by one sample for 8-connected labelling of fine strokes.
+
+    This joins gaps of one or two samples, even if the ends are on different
+    rows. It can also join nearby distinct lines. Intersect each labelled part
+    with the original mask before measuring its area, position or colour.
+    """
+    ink = np.asarray(mask)
+    if ink.ndim != 2 or ink.dtype.kind != "b":
+        raise ValueError("Supply a two-dimensional boolean ink mask")
+    if not ink.size:
+        return ink.copy()
+    line = ink
+    for dz, dx in ((0, 1), (1, 0)):
+        line = line | _shift(line, dz, dx) | _shift(line, -dz, -dx)
+    return line
 
 
 def _grow(seed, mask):
@@ -165,10 +184,13 @@ def _iris_circle(P, L, S, skin, dark, white, cz0, cx0, r_in):
     return float(m[0] + uc), float(m[1] + vc), float(r)
 
 
-def measure_eye(P, step=STEP):
+def measure_eye(P, step=STEP, iris=None, *, moving_iris=False):
     """A painted eye, from a patch of the face round it (rows go up, columns to the character's left).
     Returns None when there is no white beside something dark (no painted eye to keep), else a dict:
-    numbers in metres from the patch's corner, and the arrays the plates are made from."""
+    numbers in metres from the patch's corner, and the arrays the plates are made from.
+    `iris` is (x, z, radius) in metres from the patch's corner, for an iris that cannot be found: a pale grey
+    or green one is as light and as grey as the white, so the pupil is read as the iris, or a heavy lash line
+    is (it is then the thickest dark shape beside white), and the lid's edge is cut round the wrong thing."""
     h, w = P.shape[:2]
     L, S = _luma(P), _sat(P)
     skin = _skin(P)
@@ -185,7 +207,15 @@ def measure_eye(P, step=STEP):
     inner[int(0.2 * h):int(0.8 * h), int(0.2 * w):int(0.8 * w)] = True
     near_white = _dilate(white, 3)
     best = None
-    for part in _parts(dark, least=30)[:8]:  # the iris: the thickest dark shape with white beside it
+    given = None
+    if iris:
+        given = (iris[0] / step, iris[1] / step, iris[2] / step)
+        gz, gx = np.mgrid[0:h, 0:w]
+        pupil_ = dark & (np.hypot(gx - given[0], gz - given[1]) < 0.6 * given[2])
+        if pupil_.sum() < 10:
+            return None
+        best = (max(int(_depth(pupil_).max()), int(0.0012 / step) + 1), int(round(given[1])), int(round(given[0])), pupil_)
+    for part in ([] if given else _parts(dark, least=30)[:8]):  # the iris: the thickest dark shape with white beside it
         if not (part & near_white).any():
             continue
         d = _depth(part) * inner
@@ -228,9 +258,11 @@ def measure_eye(P, step=STEP):
     # a coloured iris has rings of its own (a dark rim, a paler band, a dark ring round the pupil), and the steps
     # between them are as sharp as its rim: where its sides can be seen against the white, the circle through
     # those points is the iris
-    round_ = _iris_circle(P, L, S, skin, dark, white, cz0, cx0, r_in)
+    round_ = None if given else _iris_circle(P, L, S, skin, dark, white, cz0, cx0, r_in)
     if round_:
         cx, cz, r = round_
+    if given:
+        cx, cz, r = given
     zz, xx = np.mgrid[0:h, 0:w]
     rad = np.hypot(xx - cx, zz - cz)
     disc = rad <= r
@@ -244,6 +276,16 @@ def measure_eye(P, step=STEP):
         return None
     cols = np.where(seen.any(axis=0))[0]
     x0, x1 = int(min(cols.min(), cx - r)), int(max(cols.max(), cx + r))
+    outline = None
+    if moving_iris and not given and r > 0:
+        # White on only one side can hide the opposite lid. A compact, isolated iris
+        # gives another boundary. Never extend the opening along an attached lash.
+        iz, ix = np.where(part)
+        reach = np.array([cx - ix.min(), ix.max() - cx, cz - iz.min(), iz.max() - cz]) / r
+        if np.all((reach > 0.76) & (reach < 1.23)) and np.count_nonzero(part & disc) > 0.72 * disc.sum():
+            outline = _dilate(part, max(2, int(round(0.10 * r))))
+            across = np.flatnonzero(outline.any(axis=0))
+            x0, x1 = min(x0, int(across[0])), max(x1, int(across[-1]))
     xs = np.arange(x0, x1 + 1)
     top = np.full(len(xs), np.nan)
     bot = np.full(len(xs), np.nan)
@@ -278,6 +320,14 @@ def measure_eye(P, step=STEP):
         line[:] = [np.median(padded[i:i + 2 * m + 1]) for i in range(len(line))]
         k = np.ones(5) / 5
         line[:] = np.convolve(np.pad(line, 2, mode="edge"), k, mode="valid")
+    if outline is not None:
+        # A curve fitted only to the visible white can cross the iris. Include the
+        # whole observed dark patch and the soft transition around its edge.
+        for i, x in enumerate(xs):
+            visible = np.flatnonzero(outline[:, x])
+            if visible.size:
+                top[i] = max(top[i], visible[-1])
+                bot[i] = min(bot[i], visible[0])
     top = np.maximum(top, bot + 1)
     opening = np.zeros((h, w), dtype=bool)
     hh = np.zeros((h, w), dtype=np.float32)  # 0 on the lid line, 1 on the lower edge, below 0 above the eye
@@ -313,7 +363,7 @@ def measure_eye(P, step=STEP):
     lid_colour = _skin(P, above) if above.sum() > 20 else skin
     # the iris: its colour (between the pupil and its rim), the pupil, how much of it shows
     shown = disc & opening
-    ring = shown & (rad > 0.5 * r) & (rad < 0.9 * r) & ~white
+    ring = shown & (rad > 0.5 * r) & (rad < 0.9 * r) & (~white if not given else True)
     iris_colour = np.median(P[ring][:, :3], axis=0) if ring.sum() > 10 else np.median(P[shown][:, :3], axis=0)
     core = shown & (L < 0.5 * max(float(iris_colour.mean()), 0.1))
     pupil = math.sqrt(core.sum() / math.pi) if float(iris_colour.mean()) > 0.12 else r
@@ -326,7 +376,14 @@ def measure_eye(P, step=STEP):
     overall = np.median(P[whites][:, :3], axis=0) if whites.sum() > 5 else np.array([0.9, 0.9, 0.9])
     rows = np.where(whites.sum(axis=1) >= 3)[0]
     shade = np.array([np.median(P[z][whites[z]][:, :3], axis=0) for z in rows]) if len(rows) else None
-    out = _dilate(disc, max(2, int(0.12 * r))) & opening
+    if moving_iris:
+        # The soft rim can reach beyond a circle read from the darkest part. Clean a
+        # wider disc beneath the iris and give the blur room outside the opening.
+        out = (rad < 1.38 * r) & _dilate(opening, 4)
+        if shade is not None:
+            shade = _blur(shade[:, None, :], 4)[:, 0, :]
+    else:
+        out = _dilate(disc, max(2, int(0.12 * r))) & opening
     for z in np.where(out.any(axis=1))[0]:
         c = overall if shade is None else shade[int(np.argmin(np.abs(rows - z)))]
         fill[z, out[z]] = c
@@ -505,13 +562,36 @@ def measure(ob, face: dict, centre_x: float = 0.0, step=STEP):
     its `box` (x0, x1, z0, z1 on the model) and its arrays under `plates`, and the lips."""
     ew, eh = face["eye_size"]
     seen = {"eyes": [], "lips": None}
-    for x, z in face["eyes"]:
+    patches = []
+    for i, (x, z) in enumerate(face["eyes"]):
         box = (x - centre_x - 0.8 * ew, x - centre_x + 0.8 * ew, z - 0.75 * eh, z + 0.75 * eh)
         P, _ = sample_front(ob, *box, step)
-        e = measure_eye(P, step)
+        # ("iris": [[x, z, radius], [x, z, radius]] in the fit's face, on the model as `eyes` are: a pale iris)
+        told = face["iris"][i] if face.get("iris") else None
+        iris = (told[0] - centre_x - box[0], told[1] - box[2], told[2]) if told else None
+        e = measure_eye(P, step, iris)
         if e:
             e["box"] = list(box)
         seen["eyes"].append(e)
+        patches.append((P, iris))
+    if face.get("paint") == "keep" and face.get("centre_gaze") is True and any(rest_offsets(seen["eyes"])):
+        corrected = []
+        for (patch, iris), original in zip(patches, seen["eyes"]):
+            e = measure_eye(patch, step, iris, moving_iris=True)
+            if not e:
+                break
+            e["box"] = original["box"]
+            corrected.append(e)
+        if len(corrected) == 2 and any(rest_offsets(corrected)):
+            seen["eyes"] = corrected
+            seen["rest_offsets"] = rest_offsets(corrected)
+    if face.get("paint") == "keep" and face.get("lid_colour") is not None:
+        lid = np.asarray(face["lid_colour"], dtype=float)
+        if lid.shape != (3,) or not np.isfinite(lid).all() or lid.min() < 0 or lid.max() > 1:
+            raise ValueError("lid_colour must contain three sRGB values from zero to one")
+        for eye in seen["eyes"]:
+            if eye:
+                eye["lid_colour"] = lid.tolist()
     if not face.get("moustache"):
         mw = face["mouth_width"]
         mx, mz = face["mouth"]
@@ -525,7 +605,26 @@ def _linear(c):
     return tuple(float(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c)
 
 
-def store(seen: dict, placed, scale: float, gamma=None, keep=False) -> dict:
+def rest_offsets(eyes):
+    """Slide opposing inward irises apart while keeping their average gaze in eye widths.
+
+    The first eye is on the viewer's left. Its inner corner is at higher X.
+    Keep a small convergence and limit travel to half the radius of either iris.
+    """
+    if len(eyes) != 2 or not all(eyes):
+        return 0.0, 0.0
+    widths = [e["open"][0] for e in eyes]
+    if min(widths) <= 0:
+        return 0.0, 0.0
+    left, right = [(e["iris"][0] - sum(e["corner"]) / 2) / w for e, w in zip(eyes, widths)]
+    if not left > 0 > right:
+        return 0.0, 0.0
+    limit = min(0.5 * e["iris_r"] / w for e, w in zip(eyes, widths))
+    amount = max(0.0, min((left - right) / 2 - 0.045, left, -right, limit))
+    return -amount * widths[0], amount * widths[1]
+
+
+def store(seen: dict, placed, scale: float, gamma=None, keep=False, centre_gaze=False) -> dict:
     """What goes into the fitted file. `placed` turns a point on the model as loaded into one on the model as
     saved. Returns {"seen": the numbers, "paint": where each eye's patch goes and which images it draws}
     (`paint` only when the painted face is kept: its plates are packed into the file as images)."""
@@ -539,6 +638,7 @@ def store(seen: dict, placed, scale: float, gamma=None, keep=False) -> dict:
                                "line": [lips["line"][0] / scale, lips["line"][1], lips["line"][2] * scale],
                                "colour": [float(v) for v in tone(np.array(lips["colour"]))]}
     eyes = []
+    offsets = seen.get("rest_offsets", (0.0, 0.0)) if keep and centre_gaze else (0.0, 0.0)
     for i, e in enumerate(seen["eyes"]):
         if not e:
             out["seen"]["eyes"].append(None)
@@ -570,7 +670,8 @@ def store(seen: dict, placed, scale: float, gamma=None, keep=False) -> dict:
             img.use_fake_user = True
             img.pack()
             names[kind] = img.name
-        at = placed((x0 + e["iris"][0], 0, z0 + e["iris"][1]))
+        shift = offsets[i] if i < len(offsets) else 0.0
+        at = placed((x0 + e["iris"][0] + shift, 0, z0 + e["iris"][1]))
         eyes.append({"box": [a[0], b[0], a[2], b[2]], "iris": [at[0], at[2]], "iris_r": e["iris_r"] * scale,
                      "sprite_m": e["sprite_m"] * scale, "open": [v * scale for v in e["open"]],
                      "lash": max(e["lash_m"], 0.0006) * scale,
@@ -578,6 +679,8 @@ def store(seen: dict, placed, scale: float, gamma=None, keep=False) -> dict:
                      "lash_colour": [float(v) for v in tone(np.array(e["lash_colour"]))], "images": names})
     if keep:
         out["paint"] = {"eyes": eyes}
+        if centre_gaze:
+            out["paint"]["rest_offsets"] = [dx * scale for dx in offsets]
     return out
 
 
@@ -707,7 +810,8 @@ def _drive(tree, node, ob, kind):
     t.id, t.transform_type, t.transform_space = ob, kind, "LOCAL_SPACE"
 
 
-def eyes(cid, body, paint: dict, path, head, to_parent, controls: dict, lid_open: float, lid_shut: float):
+def eyes(cid, body, paint: dict, path, head, to_parent, controls: dict, lid_open: float, lid_shut: float,
+         iris_in: float = 0.85):
     """The kept eyes: one patch over each painted eye, drawing the white, the painted iris where the pupil
     control puts it and the lid as far down as the lid control is turned. `controls` is {side: (eye, pupil,
     lid)}, the same things the rig's own eyes are moved by, so every verb works as it did."""
@@ -744,6 +848,16 @@ def eyes(cid, body, paint: dict, path, head, to_parent, controls: dict, lid_open
         # the iris: a glance of 25 degrees slides it most of its own radius, as an eye that size would turn
         reach = 0.85 * r / 0.0211
         gx = N.math("MULTIPLY", N.value("pupil_x"), reach)
+        if abs(iris_in - 0.85) > 1e-3:
+            # Toward the nose the slide is shorter (`iris_in` of the radius, the fit's "iris_in"): on an almond
+            # eye the iris sits near the inner corner, and slid its 0.85 that way under half of it was left in
+            # the opening (0.48 on one face; 0.59 at 0.55). The eye on the character's right is s = -1 and its
+            # nose is toward +x.
+            k = iris_in / 0.85
+            if s < 0:
+                gx = N.math("ADD", N.math("MINIMUM", gx, 0.0), N.math("MULTIPLY", N.math("MAXIMUM", gx, 0.0), k))
+            else:
+                gx = N.math("ADD", N.math("MAXIMUM", gx, 0.0), N.math("MULTIPLY", N.math("MINIMUM", gx, 0.0), k))
         gz = N.math("MULTIPLY", N.math("ADD", N.value("pupil_z"), 0.012), 0.6 * reach)
         grown = N.math("MULTIPLY", N.math("ADD", N.math("MULTIPLY", N.value("pupil_size", 1.0), 0.35), 0.65), size)
         ru = N.math("DIVIDE", N.math("SUBTRACT", N.math("MULTIPLY", N.math("SUBTRACT", u, (e["iris"][0] - x0) / W), W), gx), grown)
@@ -786,12 +900,15 @@ def eyes(cid, body, paint: dict, path, head, to_parent, controls: dict, lid_open
     return out
 
 
-def brow_keys(body, marks: dict, seen: dict, brow_length: float, controls: dict, rest_z: float, unit: float):
+def brow_keys(body, marks: dict, seen: dict, brow_length: float, controls: dict, rest_z: float, unit: float,
+              tilt: float = 0.6):
     """Painted brows move with the skin they are painted on: two shape keys in the head for each, `brow_up`
     (the forehead over the eye lifts) and `brow_tilt` (it turns about the brow's middle), driven by the brow
     control's own height and turn. The skin moves most at the brow, not at all at the eye's lid line, and
     fades out up the forehead and to either side. The tilt is 0.6 of the control's turn: skin that turns as far as
-    a separate brow would folds into a crease between the brows. `unit` is the length of one of the control's units (m)."""
+    a separate brow would folds into a crease between the brows. `tilt` (the fit's "brow_tilt") sets it for a
+    face whose brows are heavy level slabs that only lift at 0.6: 0.9 slopes them in worry, and took one
+    face's `brow_squeeze` from 0.72 to 0.59 (under 0.5 fails). `unit` is the length of one of the control's units (m)."""
     me = body.data
     co = np.empty(len(me.vertices) * 3, dtype=np.float32)
     me.vertices.foreach_get("co", co)
@@ -825,8 +942,8 @@ def brow_keys(body, marks: dict, seen: dict, brow_length: float, controls: dict,
         f = f * ease((s * (co[:, 0] - middle) - 0.003) / 0.012)
         side = "L" if s > 0 else "R"
         for way in (1, -1):
-            tilted[way] += way * R_BROW * -0.6 * x * f
-        for name, dz in ((f"brow_up.{side}", unit * f), (f"brow_tilt.{side}", -0.6 * x * f)):
+            tilted[way] += way * R_BROW * -tilt * x * f
+        for name, dz in ((f"brow_up.{side}", unit * f), (f"brow_tilt.{side}", -tilt * x * f)):
             kb = body.shape_key_add(name=name)
             moved = co.copy()
             moved[:, 2] += dz

@@ -246,8 +246,8 @@ def get_provider_config(provider: str, tool_name: str) -> dict:
         env_var = _MODAL_ENV_VARS.get(tool_name)
         return {
             "endpoint_url": os.getenv(env_var) if env_var else None,
-            "token_id": os.getenv("MODAL_TOKEN_ID"),
-            "token_secret": os.getenv("MODAL_TOKEN_SECRET"),
+            "token_id": os.getenv(MODAL_PROXY_ID_VAR),
+            "token_secret": os.getenv(MODAL_PROXY_SECRET_VAR),
         }
     else:
         raise ValueError(f"Unknown provider: {provider}. Use 'runpod' or 'modal'.")
@@ -484,6 +484,33 @@ _MODAL_LOGS_HINT = (
 )
 
 
+# The toolkit's Modal endpoints are deployed with requires_proxy_auth=True, so a call
+# without a proxy token gets a 401 from Modal before any container starts. A proxy
+# token is not the account token `modal setup` saves: it only opens web endpoints.
+MODAL_PROXY_ID_VAR = "MODAL_PROXY_TOKEN_ID"
+MODAL_PROXY_SECRET_VAR = "MODAL_PROXY_TOKEN_SECRET"
+MODAL_PROXY_TOKENS_URL = "https://modal.com/settings/proxy-auth-tokens"
+
+
+def modal_auth_headers(token_id: str | None, token_secret: str | None) -> dict:
+    """The headers Modal's proxy checks. Empty unless both halves of the token are set."""
+    if token_id and token_secret:
+        return {"Modal-Key": token_id, "Modal-Secret": token_secret}
+    return {}
+
+
+def modal_auth_help(have_token: bool) -> str:
+    """What to do about a 401 from a Modal endpoint."""
+    if have_token:
+        return (f"Modal refused the proxy token in {MODAL_PROXY_ID_VAR} and "
+                f"{MODAL_PROXY_SECRET_VAR}. Check both against {MODAL_PROXY_TOKENS_URL} "
+                f"(same workspace as the app, and the app's environment, usually main, "
+                f"turned on for the token).")
+    return (f"This Modal endpoint needs a proxy token. Create one at "
+            f"{MODAL_PROXY_TOKENS_URL} and add {MODAL_PROXY_ID_VAR} and "
+            f"{MODAL_PROXY_SECRET_VAR} to .env (docs/modal-setup.md).")
+
+
 def _call_modal(
     payload: dict,
     endpoint_url: str | None,
@@ -506,11 +533,7 @@ def _call_modal(
         if progress:
             progress.event(stage, msg, pct=pct, level=level)
 
-    # Modal web endpoints can be public or authenticated.
-    # If token is configured, use it; otherwise call without auth (public endpoint).
-    headers = {"Content-Type": "application/json"}
-    if token_id and token_secret:
-        headers["Authorization"] = f"Bearer {token_id}:{token_secret}"
+    headers = {"Content-Type": "application/json", **modal_auth_headers(token_id, token_secret)}
 
     # Modal expects the payload directly (not wrapped in {"input": ...}).
     # Unwrap if the caller used RunPod's format for compatibility.
@@ -545,7 +568,11 @@ def _call_modal(
 
         # Modal error responses
         error_body = response.text[:500]
-        if response.status_code == 422:
+        if response.status_code == 401:
+            message = modal_auth_help(have_token=bool(token_id and token_secret))
+            _emit("error", message, level="error")
+            return {"error": message}, elapsed
+        elif response.status_code == 422:
             _emit("error", f"Modal validation error: {error_body}", level="error")
             return {"error": f"Modal validation error: {error_body}"}, elapsed
         elif response.status_code == 408:

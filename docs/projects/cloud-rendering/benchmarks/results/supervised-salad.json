@@ -1,0 +1,144 @@
+{
+  "provider": "salad",
+  "gpu": "RTX 4090",
+  "backend": "CUDA",
+  "priority": "medium",
+  "blender": "5.3.0",
+  "scene_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+  "picture_hash": "d133d46fd905fc547e793b1b488f996810dc78a446a2a388c1dd2a0d603db9c2",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "samples": 64,
+  "prediction_eligible": false,
+  "frames": [
+    {
+      "frame": 49,
+      "sha256": "b2067da4eb493fccd0ccdae2f193cf1872a71857c9b05a866119d493c2ad75fa",
+      "delivery_s": 8.771,
+      "metal": {
+        "ssim": 0.999984,
+        "mae": [
+          0.002065972222222222,
+          0.0011125578703703703,
+          0.0009365354938271605
+        ],
+        "peak": 18,
+        "passes_numeric_gate": true
+      },
+      "prior_salad": {
+        "ssim": 1.0,
+        "mae": [
+          3.3275462962962965e-05,
+          1.8325617283950617e-05,
+          1.9772376543209878e-05
+        ],
+        "peak": 1,
+        "passes_numeric_gate": true
+      }
+    },
+    {
+      "frame": 181,
+      "sha256": "b9a97b3a61a1592cc58abe65ff5adf1c0a8aea521fac6589bd4f70f1cb3d16ed",
+      "delivery_s": 8.663,
+      "metal": {
+        "ssim": 0.999956,
+        "mae": [
+          0.005961612654320988,
+          0.0029489776234567903,
+          0.0019130979938271604
+        ],
+        "peak": 15,
+        "passes_numeric_gate": true
+      },
+      "prior_salad": {
+        "ssim": 1.0,
+        "mae": [
+          3.809799382716049e-05,
+          3.134645061728395e-05,
+          2.4594907407407408e-05
+        ],
+        "peak": 1,
+        "passes_numeric_gate": true
+      }
+    },
+    {
+      "frame": 334,
+      "sha256": "25ebba813eed8b1c9dc028b765f52f80fd0bc8ff4dcca4b6f663e54a1fcc6c75",
+      "delivery_s": 8.421,
+      "metal": {
+        "ssim": 0.999938,
+        "mae": [
+          0.005212191358024691,
+          0.0036554783950617283,
+          0.003323688271604938
+        ],
+        "peak": 3,
+        "passes_numeric_gate": true
+      },
+      "prior_salad": {
+        "ssim": 0.999999,
+        "mae": [
+          3.90625e-05,
+          2.8935185185185186e-05,
+          3.423996913580247e-05
+        ],
+        "peak": 1,
+        "passes_numeric_gate": true
+      }
+    }
+  ],
+  "estimated_compute_usd": 0.0108234,
+  "reserved_usd": 0.12,
+  "elapsed_s": 112.951,
+  "retries": 0,
+  "currency": "USD",
+  "pricing_source": "SaladCloud GPU classes medium",
+  "quoted_at": "2026-12-18T13:04:49.914645Z",
+  "hourly_usd": 0.347,
+  "settled_usd": null,
+  "first_lease_s": 65.655,
+  "estimated_compute_per_valid_frame_usd": 0.0036078,
+  "blender_build": "02f0899d78e3",
+  "gpu_count": 1,
+  "gpu_source": "requested marketplace class",
+  "startup_to_lease_s": 73.705,
+  "cli_to_job_complete_s": 121.003,
+  "reserved_to_close_s": 112.288836,
+  "teardown_s": 19.999,
+  "approval_usd": 1,
+  "rate_cap_usd_h": 0.36,
+  "ancillary_hold_usd": 0.06,
+  "worker_limit_s": 600,
+  "workers_closed": 1,
+  "effective_cost_per_valid_frame_usd": null,
+  "scope": "one supervised public worker, one start",
+  "reference": "Fireside M4 Metal and earlier 30-frame Salad run, identical selected frame requests",
+  "limitations": [
+    "Driver, power and memory peaks not measured",
+    "Transfer, loading and render timings combined in stage intervals",
+    "Hourly model excludes ancillary charges and taxes",
+    "Settlement pending"
+  ],
+  "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+  "project": "Fireside",
+  "prior_trial": "scale-ten.json",
+  "engine": "CYCLES",
+  "date_utc": "2026-12-18",
+  "gpu_power_w": null,
+  "driver": null,
+  "peak_vram_gib": null,
+  "peak_ram_gib": null,
+  "reported_capacity": 50,
+  "failures": 0,
+  "provisioning_overhead_included": true,
+  "blend_sha256": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1",
+  "cleanup": {
+    "expired_targets_verified_absent": 6,
+    "pending": 0,
+    "inventory_empty": true,
+    "trial_prefix_empty_reads": 2,
+    "receiver_disabled": true
+  }
+}

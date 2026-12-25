@@ -1,0 +1,188 @@
+{
+  "manifest": {
+    "scene.blend": "cd50aad0650e441ce86746fa9f604581ccaa0aa7b0b4f98b0141b8258fb333fd",
+    "mara-fitted.blend": "088b85e51754cdafd36d0add91746a1618eb7e6549ad1a5230f8bac80fca1df3"
+  },
+  "samples": [
+    {
+      "name": "Control",
+      "repetition": 0,
+      "evaluation_s": 0.0015719581861048937,
+      "edit_s": 0.0003980419132858515,
+      "render_s": 0.9402755838818848,
+      "peak_mib": 790.45,
+      "overhead_s": 0.01218712399713695,
+      "request_s": 0.9909468330442905
+    },
+    {
+      "name": "Turn left",
+      "repetition": 0,
+      "evaluation_s": 0.0010959161445498466,
+      "edit_s": 0.0006577500607818365,
+      "render_s": 0.8592029998544604,
+      "peak_mib": 790.75,
+      "overhead_s": 0.0046097091399133205,
+      "request_s": 0.892861207947135
+    },
+    {
+      "name": "Turn right",
+      "repetition": 0,
+      "evaluation_s": 0.001112957950681448,
+      "edit_s": 0.0006769171450287104,
+      "render_s": 0.8136724170763046,
+      "peak_mib": 790.75,
+      "overhead_s": 0.004738082876428962,
+      "request_s": 0.8373052079696208
+    },
+    {
+      "name": "Look up",
+      "repetition": 0,
+      "evaluation_s": 0.0011198341380804777,
+      "edit_s": 0.0007190830074250698,
+      "render_s": 0.7829581249970943,
+      "peak_mib": 790.75,
+      "overhead_s": 0.004655582830309868,
+      "request_s": 0.8117179579567164
+    },
+    {
+      "name": "Closer",
+      "repetition": 0,
+      "evaluation_s": 0.0011360419448465109,
+      "edit_s": 0.0009743750561028719,
+      "render_s": 0.7869556669611484,
+      "peak_mib": 794.28,
+      "overhead_s": 0.004474541172385216,
+      "request_s": 0.8356956250499934
+    },
+    {
+      "name": "Light from screen",
+      "repetition": 0,
+      "evaluation_s": 0.0014579580165445805,
+      "edit_s": 0.0009534589480608702,
+      "render_s": 0.7877432089298964,
+      "peak_mib": 794.33,
+      "overhead_s": 0.005665874108672142,
+      "request_s": 0.8357525409664959
+    },
+    {
+      "name": "Control",
+      "repetition": 1,
+      "evaluation_s": 0.0014200829900801182,
+      "edit_s": 1.6709091141819954e-05,
+      "render_s": 0.8029824590776116,
+      "peak_mib": 794.48,
+      "overhead_s": 0.00427358178421855,
+      "request_s": 0.8210869580507278
+    },
+    {
+      "name": "Turn left",
+      "repetition": 1,
+      "evaluation_s": 0.0011056249495595694,
+      "edit_s": 0.000667292159050703,
+      "render_s": 0.8043977501802146,
+      "peak_mib": 794.52,
+      "overhead_s": 0.004676582757383585,
+      "request_s": 0.838304040953517
+    },
+    {
+      "name": "Turn right",
+      "repetition": 1,
+      "evaluation_s": 0.0011399590875953436,
+      "edit_s": 0.0007172499317675829,
+      "render_s": 0.8166992920450866,
+      "peak_mib": 794.66,
+      "overhead_s": 0.004512082086876035,
+      "request_s": 0.8774080828297883
+    },
+    {
+      "name": "Look up",
+      "repetition": 1,
+      "evaluation_s": 0.0012714581098407507,
+      "edit_s": 0.0007989169098436832,
+      "render_s": 0.8175998327787966,
+      "peak_mib": 794.73,
+      "overhead_s": 0.0045906673185527325,
+      "request_s": 0.8826921659056097
+    },
+    {
+      "name": "Closer",
+      "repetition": 1,
+      "evaluation_s": 0.00125466613098979,
+      "edit_s": 0.0010400000028312206,
+      "render_s": 0.8109527078922838,
+      "peak_mib": 794.75,
+      "overhead_s": 0.0045794169418513775,
+      "request_s": 0.8701376670505852
+    },
+    {
+      "name": "Light from screen",
+      "repetition": 1,
+      "evaluation_s": 0.001391666941344738,
+      "edit_s": 0.0009276671335101128,
+      "render_s": 0.8047880828380585,
+      "peak_mib": 794.75,
+      "overhead_s": 0.004709041211754084,
+      "request_s": 0.8396222500596195
+    },
+    {
+      "name": "Control",
+      "repetition": 2,
+      "evaluation_s": 0.0014511668123304844,
+      "edit_s": 1.9333092495799065e-05,
+      "render_s": 0.8566367500461638,
+      "peak_mib": 794.75,
+      "overhead_s": 0.005376083077862859,
+      "request_s": 0.8729002089239657
+    },
+    {
+      "name": "Turn left",
+      "repetition": 2,
+      "evaluation_s": 0.0011367090046405792,
+      "edit_s": 0.0007029580883681774,
+      "render_s": 0.8323833339381963,
+      "peak_mib": 794.78,
+      "overhead_s": 0.0047674160450696945,
+      "request_s": 0.8909823750145733
+    },
+    {
+      "name": "Turn right",
+      "repetition": 2,
+      "evaluation_s": 0.0011196248233318329,
+      "edit_s": 0.0006864999886602163,
+      "render_s": 0.84654162498191,
+      "peak_mib": 794.8,
+      "overhead_s": 0.004776292247697711,
+      "request_s": 0.8609454580582678
+    },
+    {
+      "name": "Look up",
+      "repetition": 2,
+      "evaluation_s": 0.0011498748790472746,
+      "edit_s": 0.0007399171590805054,
+      "render_s": 0.8403982499148697,
+      "peak_mib": 794.84,
+      "overhead_s": 0.004919791128486395,
+      "request_s": 0.891330000013113
+    },
+    {
+      "name": "Closer",
+      "repetition": 2,
+      "evaluation_s": 0.0010835831053555012,
+      "edit_s": 0.0009156670421361923,
+      "render_s": 0.8502225829288363,
+      "peak_mib": 794.86,
+      "overhead_s": 0.0045522500295192,
+      "request_s": 0.8869384590070695
+    },
+    {
+      "name": "Light from screen",
+      "repetition": 2,
+      "evaluation_s": 0.0014500839170068502,
+      "edit_s": 0.0009307910222560167,
+      "render_s": 0.8238745841663331,
+      "peak_mib": 794.88,
+      "overhead_s": 0.0048402908723801374,
+      "request_s": 0.8440804588608444
+    }
+  ]
+}

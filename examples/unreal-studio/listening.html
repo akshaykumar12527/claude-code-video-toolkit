@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon • First viewing</title>
+<style>
+  * { box-sizing: border-box }
+  body { background:#071622; color:#eff7f8; font:17px/1.5 system-ui;
+         margin:0 auto; width:min(92%,900px); padding:4vh 0 }
+  header,.actions { display:flex; align-items:center; justify-content:space-between;
+                    gap:12px; flex-wrap:wrap }
+  small,b { color:#99ebdf; font-weight:650; letter-spacing:1px }
+  h1 { font-size:clamp(23px,3vw,34px); line-height:1.15; margin:14px 0 }
+  video { width:100%; max-height:56vh; display:block; background:#03090f;
+          border-radius:12px; margin:18px 0 }
+  button { border:none; background:#ffc26f; color:#061722; padding:12px 18px;
+           font:inherit; font-weight:650; border-radius:8px; cursor:pointer }
+  button:disabled { opacity:.42; cursor:auto }
+  .other { background:#1b3444; color:#fff }
+  aside { color:#bed3db; margin-top:12px }
+  strong { color:#ffcb88 }
+  p { margin:8px 0 }
+  #report { padding:1em; background:#142b39; border-radius:12px; margin-top:14px }
+</style>
+<header><small>BEACON &nbsp; / &nbsp; SCREEN TEST</small><b id="take"></b></header>
+<h1>When does Beacon understand?</h1>
+<p>Turn sound on. Tap “Now” or press Space when you think the news lands.
+Let the shot finish. If there is no clear moment, leave it unmarked.</p>
+<video playsinline preload="auto" id="film"></video>
+<div class="actions">
+  <button id="start">Play</button>
+  <button id="mark" disabled>Now &nbsp; · &nbsp; Space</button>
+  <button id="next" disabled class="other">Continue</button>
+</div>
+<aside id="status" aria-live="polite">Two short takes. Your answers stay on this page.</aside>
+<div id="report" hidden>
+  <b>YOUR FIRST VIEWING</b>
+  <p id="times"></p>
+  <p id="difference"></p>
+  <p id="timing"><strong>In the picture</strong> the response starts 3.60 s into A and 3.00 s into B. The eyes settle on the viewer four frames later.
+  The smile starts to form another nine frames after that.</p>
+  <p>A tap includes your response time. Understanding may read at the eyes,
+  head turn or smile, or have no single instant. These timings describe the animation.</p>
+</div>
+<script>
+  const byId = id => document.getElementById(id)
+  const film = byId('film'), start = byId('start'), mark = byId('mark')
+  const advance = byId('next'), message = byId('status')
+  const smileOnly = location.hash === '#2'
+  const [left, right] = smileOnly ? ['C', 'D'] : ['A', 'B']
+  const order = Math.random() < 0.5 ? [left, right] : [right, left]
+  const marks = {}
+  let index = 0, started = false
+
+  function prepare() {
+    const name = order[index]
+    byId('take').textContent = 'Take ' + name + '   /   ' + (index + 1) + ' of 2'
+    film.src = name + '.mp4'
+    film.load()
+    start.textContent = 'Play ' + name
+    start.disabled = false
+    mark.disabled = advance.disabled = true
+    started = false
+  }
+
+  start.onclick = async () => {
+    start.disabled = true
+    try {
+      if (film.error) film.load()
+      await film.play()
+      started = true
+      mark.disabled = order[index] in marks
+      message.textContent = 'Watch the whole shot.'
+    } catch (error) {
+      start.disabled = false
+      message.textContent = 'Keep this page beside both movies. Try again.'
+    }
+  }
+
+  function record() {
+    if (!started || mark.disabled || film.paused) return
+    marks[order[index]] = Math.min(149, Math.floor(film.currentTime * 30))
+    mark.disabled = true
+    message.textContent = 'Marked. Keep watching.'
+  }
+  mark.onclick = record
+  document.addEventListener('keydown', event => {
+    if (event.code === 'Space' && started) {
+      event.preventDefault()
+      if (!event.repeat) record()
+    }
+  })
+  film.onerror = () => {
+    started = false
+    start.disabled = false
+    mark.disabled = true
+    start.textContent = 'Retry'
+    message.textContent = 'Playback failed. Check the movie and retry this take.'
+  }
+  film.onpause = () => {
+    if (film.ended || !started) return
+    started = false
+    start.disabled = false
+    mark.disabled = true
+    start.textContent = 'Resume'
+    message.textContent = 'Playback paused. Your earlier marks are safe.'
+  }
+  film.onended = () => {
+    started = false
+    start.disabled = mark.disabled = true
+    advance.disabled = false
+    advance.textContent = index ? 'See comparison' : 'Continue'
+    message.textContent = order[index] in marks ? 'Response recorded.' : 'No clear moment marked.'
+  }
+
+  advance.onclick = () => {
+    if (!index) {
+      index++
+      prepare()
+      message.textContent = 'Watch this take on its own.'
+      return
+    }
+    advance.disabled = true
+    byId('times').textContent = order.map(k => k + '   ' + (k in marks
+      ? (marks[k] / 30).toFixed(2) + ' s · frame ' + marks[k] : 'unclear')).join('   /   ')
+    if (smileOnly) {
+      byId('timing').textContent = 'Both takes lift the eyes at 3.00 s. The smile starts to form at 3.43 s in C and 4.03 s in D. The voice is identical.'
+    }
+    if (left in marks && right in marks) {
+      const delta = marks[left] - marks[right]
+      byId('difference').textContent = delta === 0 ? 'You marked the same frame in both.' :
+        'You marked ' + left + ' ' + (Math.abs(delta) / 30).toFixed(2) + ' s ' +
+        (delta > 0 ? 'later' : 'earlier') + ' than ' + right + '.'
+    }
+    message.textContent = 'Reload for a fresh viewer. This page sends no results.'
+    byId('report').hidden = false
+    byId('report').scrollIntoView()
+  }
+  prepare()
+</script>
+</html>
