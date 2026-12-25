@@ -57,20 +57,99 @@ its own (the last card approved in a stage moves the page to the next stage).
 
 **First, the concept.** The presenter types the topic and presses 📖 Explain the concept. The agent writes
 `brief.md`: the idea in one line, how it works step by step with real figures, the other parts, where it
-fails and why, common misconceptions, hook ideas and a suggested 60-second story. The presenter reads it
-(and can ask for more depth), then writes the raw inputs from their own understanding.
+fails and why, common misconceptions, 2 or 3 small tests to try on camera for the hook (each with what should happen), a share angle, and a suggested 50-second story in 3 points. The presenter reads it
+(and can ask for more depth), tries a test, then writes the raw inputs from their own understanding, with a rough
+hook line saying what happened.
 
 Then the presenter pastes raw inputs: the topic, rough notes, facts, the points to make, an example, even a
 rough draft, in any order and language. The agent structures them into the script and the presenter
 edits it in the page (💾 Save), or leaves a note and Regenerates, then approves. Nothing else starts
 before that approval.
 
-- Three sections: `[Hook]` (a question or surprise in about 6 s), `[Main]` (the explanation, about 60 s),
-  `[CTA]` (like, share, follow, about 6 s). Roughly 150 words a minute of speech.
+- Three sections: `[Hook]` (about 5 s), `[Main]` (about 40 s), `[CTA]` (about 5 s). **The whole reel is 45 to 60 s
+  after the cut**: the presenter speaks at about 270 words a minute, so about 25 to 30 / 180 / 25 words. A longer
+  topic becomes two videos (a part 2 the CTA promises), not one long reel.
+- Follow **Retention** below: a hook from a real test, the main as 3 points, one takeaway, a
+  reason to share.
 - Written in Roman Hinglish, the way the presenter speaks; technical terms stay in English. Keep the
   presenter's own phrasing from the raw inputs where it works.
 - Check facts before the draft goes to the presenter, and mark anything uncertain.
 - Run the draft through `tools/copy_lint.py`. The approved text is `script.md`.
+
+## Retention (applies to every step)
+
+Learned 2026-12-18 from a reel that kept viewers (51 s, 1.9k likes, 1.75k shares) against ours stuck at
+300 to 400 views (how-sim-card-works ran 1:46). Instagram widens a reel only when the first viewers watch it
+to the end, rewatch, share and save, so every step serves that.
+
+- **The hook is a myth or a question about the viewer, and the reel answers it.** Learned 2026-12-20 from
+  research on the SIM topic (`projects/how-sim-card-works/research/REPORT.md`): "SIM tod di, phir bhi
+  trace?" got 1.3M views and "The tracking device in your pocket" got 2.4M, while "How does a SIM card work?"
+  reels got 31 to 82 likes. The question must be about the viewer's own safety, money or belief ("aapki call
+  encrypted hai, phir bhi koi sun sakta hai?"), not about the object ("SIM mein kya hota hai?"). One
+  exception: a question raised by a test the viewer has just watched can be about the object. The 3
+  points answer it, the tech is the explanation inside the answer, and nothing in the reel is unrelated to it.
+- **Short.** 45 to 60 s finished. Cut anything the one takeaway doesn't need.
+- **The hook shows the stake before it is said.** Frame 1 is the test happening, or a picture of the
+  viewer's problem or risk (a number, a graph, the thing going wrong), with a short boxed English title over it, plus the spoken line.
+  A question alone is weaker than a question over a picture of what's at stake.
+- **The main is 3 points, in order.** No section titles on screen (`1. Connect`, `2. Cart`): the presenter had them
+  removed from the Zepto reel. The picture changes when the point changes.
+- **Something changes every 2 to 3 s.** The presenter can stay in one chair; the overlays do the work: a
+  B-roll clip, a key word, a number, a simple graphic, a familiar meme or film beat near the end.
+- **Name the emotion before writing.** Learned 2026-12-20 from Paritosh Anand's masterclass
+  (youtu.be/HErLGR8idLk): the platform earns from ads, so it pushes reels that keep people on it, and saves
+  and shares do that best. A reel gets saved and shared when the viewer feels something, in any bucket
+  (education, infotainment, entertainment). Write the one emotion at the top of the draft before the hook. For
+  this channel: fear for their own money or account, worry for family ("papa har link pe click karte hain"),
+  "I didn't know this, now I'm smarter", relief at a simple fix.
+- **The hook starts from a real test, in the presenter's words.** Agreed 2026-12-24: hooks written from templates
+  sounded like the AI videos already on Instagram. The order is:
+  1. **Test.** The brief suggests 2 or 3 small tests the presenter can do on camera with things at home, safe and
+     legal, each with what should happen. Mouse example: hold the mouse still, slide a paper under it, and the
+     cursor should move.
+  2. **His line.** He tries one and says what happened, in a rough line or voice note, the way he would tell a
+     friend. The agent only tightens that line. It never writes that a test worked before he has tried it.
+  3. **The question.** The hook ends on the question the test raises, and the main answers it. Don't give the
+     answer away in the hook ("iske paas ek tiny camera hai" did).
+
+  When a topic has no good test, start from a real problem or a common wrong belief, still from his rough line.
+- **Check the hook with the Triple Hook Method** (Mohsan Irshad's guide, the presenter's choice 2026-12-23; a check
+  since 2026-12-24, not a formula to fill in). Said in one breath, 5 to 7 s, about 25 to 30 words, does it:
+  1. **Stop** them with something specific they see or have lived, never the feature or the news?
+  2. Raise a **curiosity** question?
+  3. **Lock** them in with an answer the reel really gives?
+
+  If one is missing, fix that part and keep his wording. The short boxed title is on screen in frame 1.
+- **No repeated openings.** Compare the hook with the `[Hook]` of the last 5 scripts in `projects/*/script.md` and
+  open differently. Six explainers opened on "kabhi socha hai" and most closed on "chalo samajhte hain": rest both.
+  "Agar aap..." is one opening among many.
+- **No AI-sounding hooks.** Every hook idea gets the humanizer pass before he sees it, in the brief, the script or
+  the chat. Reject clipped drama ("Kharab nahi hai."), a teased "ek cheez hai jo...", "X nahi, Y" reversals and
+  lines that would fit any channel.
+- **The hook can carry four emotions.** Stop is relatable and fear, Curiosity is curiosity, Lock
+  is smarter or relief. Relatable (a moment the viewer has lived:
+  "remote kaam nahi kar raha"), then fear (what that moment costs them), curiosity (a gap or a "kaise?"
+  that only the reel closes) and smarter (a promise they'll know something most people don't). Example: "OTP
+  kisi ko nahi bataya, phir bhi account khali?" One line can carry
+  two of them; skip fear when the topic has no risk.
+- **A reason to share, from the sharer's side.** People share what makes them look smart or caring to the
+  people they send it to. Before writing, answer: who will they send it to, and what does sending it say about
+  them? Name that person in the CTA ("ye reel unko bhejo jo har OTP bata dete hain") before the follow ask.
+- **A reason to save.** A save means "I'll need this again". Give one thing worth coming back to: the exact
+  settings path, a 3-step checklist, the number to call. Put it on screen as text and say "save kar lo, kaam
+  aayega" in the CTA.
+- **Badges on the script.** After every draft the ⓪ Script page shows the reel's category (educational,
+  infotainment, entertainment), its emotions with the line that makes each one land, who it gets shared to
+  and what gets saved (`analysis.json`, written with `studio.py analysis`). A missing share or save shows
+  in red. When the script is edited the badges are marked stale; 🔍 Analyse again reads it afresh.
+  Under the badges it reviews the script like a resume reviewer: a score out of 10 for the hook, the main and
+  the CTA, and for each weak line a rewrite with the reason and the emotion it serves. ✓ Apply swaps the
+  rewrite into the script.
+- **The script matters more than the shoot.** A phone take in one chair is enough if the script hits an
+  emotion; better light and sound only add to it. Spend the time on the hook and the 3 points, not the setup.
+- **The post caption opens with a curiosity line,** not a summary ("DO NOT…", "Your SIM does this every
+  time…"), then the explanation, keywords and hashtags.
 
 ## Step 2: shooting
 
@@ -110,6 +189,12 @@ cuts in the picture with the sound blended: each piece's sound runs 80 ms past i
 (equal power) into the next, and each piece is a whole number of frames with its sound cut to match, so
 the lips stay in sync however many cuts there are. A take uploaded before
 the editor existed can be opened in it with **Edit this take**.
+
+**📱 Edit in Insta Edits** is the other way to cut the take. The agent puts the uploaded pieces into a project in the
+Edits app (`~/Movies/`, through the edits MCP), cuts the pauses and repeats and cleans the sound and picture, and
+saves it without exporting. The presenter reviews it in Edits on the Mac or phone and presses **Use my Edits cut**:
+the agent exports it once to `recording/source.mp4` and checks it like any other take. A note in the card goes to
+the agent with either button.
 
 The agent checks the take before anything else: 9:16, has audio, length, the face position for the hook
 crop, and the audio level. An audio-only take goes the avatar path instead ("Audio only: the avatar" below).
@@ -198,6 +283,7 @@ the note itself, runs `frames.py` / `clips.py` / `build.py`, and marks the card 
 folders and updates in place, with a spinner while a card is being worked on. `scenes.py` is the older
 static page for when no agent session is running.
 
+- **Something on screen changes every 2 to 3 s** (Retention): inside a 4 to 8 s clip, plan a key word, a number or a cut-in in the edit. No section titles.
 - **Plan shots of 4 to 8 seconds.** Seedance bills at least 4 s a clip and makes up to 12, so a 2.5 s
   shot costs the same as a 4 s one. Merge short lines into one shot with one idea.
 - Each shot: `start_prompt` (what we see), `end_edit` (what changes), `motion` (how it moves, camera
@@ -340,7 +426,7 @@ meeting. Measure each effect alone against the voice at its moment: 13 to 21 dB 
 
 Three covers, each drawn whole by ChatGPT images (`"engine": "codex"` in `publish/thumbs.json`, see
 `publish.py`): a two-line headline in English, one word in the accent cyan (#06B6D4) on a dark navy band,
-spelled out in the prompt. One cover has the presenter: give a still from the take (`work/face_4s.png`) as
+spelled out in the prompt. The headline names the stake or the share reason (Retention), not the topic. One cover has the presenter: give a still from the take (`work/face_4s.png`) as
 an input with the shot's frame, and ask the presenter to check the likeness, since the model redraws the
 face. The older PIL covers (a frame with a text band) still work without `engine`. Copy-lint the headlines.
 

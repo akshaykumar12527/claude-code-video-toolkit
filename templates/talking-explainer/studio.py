@@ -15,6 +15,7 @@ review/status.json and the media folders and updates in place.
     uv run studio.py stage clips                  # agent: move the page to a stage
     uv run studio.py done avatar-image            # agent: the avatar photo is checked (fail ... "reason" to refuse it)
     uv run studio.py done avatar-frame hook cta   # agent: avatar frames ready for review (avatar-clip for the clips)
+    uv run studio.py analysis analysis.json       # agent: the script's category, emotions, share and save badges
     uv run studio.py show                         # print status
 """
 import fcntl
@@ -36,6 +37,9 @@ QUEUE = REVIEW / "queue.jsonl"
 STAGES = ["script", "record", "avatar", "scenes", "frames", "clips", "final", "publish"]  # avatar: audio-only takes
 PUBLISH = HERE / "publish"
 AVATAR = HERE / "avatar"
+# Script badges (README "Retention"): the content bucket and the emotions a reel taps, so saves and shares follow.
+CATEGORIES = ("educational", "infotainment", "entertainment")
+EMOTIONS = ("curiosity", "fear", "protective", "smarter", "surprise", "relief", "anger", "relatable", "nostalgia", "humour", "pride")
 AUDIO_EXT = {".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg", ".opus", ".caf", ".aiff", ".aif"}
 LAST_AVATAR_DIR = HERE.parent / ".avatar-last"  # the last avatar photo, offered again on the next audio-only video
 AVATAR_ITEMS = ("hook", "cta")
@@ -86,6 +90,53 @@ def enqueue(event: dict) -> None:
         f.write(json.dumps(event, ensure_ascii=False) + "\n")
 
 
+def script_hash() -> str:
+    import hashlib
+    f = HERE / "script.md"
+    return hashlib.sha1((f.read_text() if f.exists() else "").strip().encode()).hexdigest()[:12]
+
+
+def load_analysis() -> dict:
+    """analysis.json, marked stale when script.md changed after it was written."""
+    f = HERE / "analysis.json"
+    if not f.exists():
+        return {}
+    a = json.loads(f.read_text())
+    return {**a, "stale": a.get("scriptHash") != script_hash()}
+
+
+def write_analysis(a: dict) -> None:
+    """Check the agent's analysis and stamp it with the script it describes."""
+    errs = []
+    if a.get("category") not in CATEGORIES:
+        errs.append(f"category must be one of {', '.join(CATEGORIES)}")
+    ems = a.get("emotions") or []
+    if not ems:
+        errs.append("name at least one emotion")
+    for e in ems:
+        if not isinstance(e, dict) or e.get("name") not in EMOTIONS:
+            errs.append(f"each emotion is {{name, line}} with name one of {', '.join(EMOTIONS)}: {e}")
+    sections = ("hook", "main", "cta")
+    for k, v in (a.get("scores") or {}).items():  # {"hook": {"score": 7, "note": "..."}}
+        if k not in sections or not isinstance(v, dict) or not isinstance(v.get("score"), int) or not 0 <= v["score"] <= 10:
+            errs.append(f"scores.{k} is {{score: 0-10, note}} and the key one of {', '.join(sections)}")
+    text = (HERE / "script.md").read_text() if (HERE / "script.md").exists() else ""
+    for sg in a.get("suggestions") or []:  # each rewrites one line the presenter can apply with a click
+        if sg.get("section") not in sections:
+            errs.append(f"suggestion section must be one of {', '.join(sections)}: {sg.get('line', '')[:40]}")
+        if not sg.get("line") or text.count(sg["line"]) != 1:
+            errs.append(f"suggestion line must appear exactly once in script.md: {sg.get('line', '')[:60]!r}")
+        if not sg.get("rewrite") or not sg.get("issue"):
+            errs.append(f"suggestion needs issue and rewrite: {sg.get('line', '')[:40]}")
+        if sg.get("emotion") and sg["emotion"] not in EMOTIONS:
+            errs.append(f"suggestion emotion must be one of {', '.join(EMOTIONS)}")
+    if errs:
+        sys.exit("analysis refused:\n  " + "\n  ".join(errs))
+    a = {k: a.get(k, "") for k in ("category", "emotions", "share", "save", "verdict", "scores", "suggestions")}
+    a["scriptHash"] = script_hash()
+    (HERE / "analysis.json").write_text(json.dumps(a, ensure_ascii=False, indent=2) + "\n")
+
+
 def mtime(p: Path):
     return int(p.stat().st_mtime) if p.exists() else None
 
@@ -128,12 +179,13 @@ def state() -> dict:
               "items": {k: {**av.get(k, {}), "frameV": mtime(AVATAR / f"{k}_start.png"), "clipV": mtime(AVATAR / f"{k}.mp4"),
                             "line": avatar_line(k)} for k in AVATAR_ITEMS}}
     return {"title": sb.get("title", ""), "slug": HERE.name, "stage": st["stage"], "shots": shots, "final": st.get("final", {}),
-            "script": {**st.get("script", {}), "text": script, "brief": brief,
+            "script": {**st.get("script", {}), "text": script, "brief": brief, "analysis": load_analysis(),
                        "raw": (HERE / "raw.md").read_text() if (HERE / "raw.md").exists() else ""},
             "record": {**st.get("record", {}), "file": rec.name if rec else None,
                        "kind": "audio" if rec and rec.suffix.lower() in AUDIO_EXT else ("video" if rec else None),
                        "mb": round(rec.stat().st_size / 1e6, 1) if rec else None},
             "avatar": avatar,
+            "insta": st.get("insta", {}),
             "edit": {**load_edit(), "render": st.get("edit", {}),
                      "preview": {**st.get("preview", {}), "v": mtime(HERE / "recording" / "preview.mp4")},
                      "enhanceJob": {**st.get("enhance", {}), "v": mtime(HERE / "recording" / "preview_enhanced.mp4")},
@@ -637,6 +689,10 @@ def act(body: dict) -> dict:
                 (HERE / "raw.md").write_text((body.get("topic") or "").strip() + "\n")
         elif action == "script-save":
             (HERE / "script.md").write_text((body.get("text") or "").strip() + "\n")
+        elif action == "script-analyse":  # badge the saved script again (category, emotions, share, save)
+            if body.get("text"):
+                (HERE / "script.md").write_text(body["text"].strip() + "\n")
+            st["script"] = {**st.get("script", {}), "analysisStatus": "pending", "error": ""}
         elif action == "script-approve":
             if body.get("text"):
                 (HERE / "script.md").write_text(body["text"].strip() + "\n")
@@ -730,6 +786,9 @@ def act(body: dict) -> dict:
             if st.get("preview", {}).get("status") == "rendering":
                 return {"ok": False, "error": "already merging"}
             st["preview"] = {**st.get("preview", {}), "status": "rendering", "progress": 0, "error": ""}
+        elif action in ("insta-request", "insta-use"):  # 📱 edit the take in the Edits app (agent builds / exports it)
+            st["insta"] = {**st.get("insta", {}), "status": "pending", "error": "",
+                           "phase": "build" if action == "insta-request" else "export", "note": note}
         elif action == "goto":
             st["stage"] = stage
         save_status(st)
@@ -767,8 +826,14 @@ def mark(stage: str, ids: list, status: str, error: str = "") -> None:
             for i in ids:
                 avatar_card(st, i, stage.split("-")[1]).update({"status": status, "error": error})
             ids = []
+        elif stage == "analysis":  # studio.py analysis file.json (or fail analysis "reason")
+            st.setdefault("script", {}).update({"analysisStatus": status, "error": error})
         elif stage == "brief":  # studio.py done brief
             st.setdefault("script", {}).update({"briefStatus": status, "error": error})
+        elif stage == "insta":  # studio.py done insta "Edits project name"
+            st["insta"] = {**st.get("insta", {}), "status": status, "error": error,
+                           **({"project": ids[0]} if ids else {})}
+            ids = []
         elif stage in ("final", "publish", "script", "record"):
             st[stage] = {**st.get(stage, {}), "status": status, "error": error}
         for i in ids:
@@ -1079,7 +1144,7 @@ function renderPublish(){const P=S.publish||{},m=P.meta||{},busy=P.status==="pen
  const th=(P.thumbs||[]).map(t=>{const k="thumb-"+t.name,busy1=t.name in tp;return `<div style="flex:1;max-width:300px">
   <figure style="cursor:pointer;outline:${P.choice===t.name?"3px solid var(--ok)":"1px solid var(--line)"};border-radius:8px;position:relative" onclick="post({stage:'publish',id:'${t.name}',action:'pick'})">
   <img src="/publish/${t.name}?v=${t.v}" style="${busy1?"opacity:.35":""}"><figcaption>${busy1?'<span class="spin"></span>regenerating':P.choice===t.name?"✅ chosen":"click to choose"}</figcaption></figure>
-  ${busy1?"":`<textarea data-k="${k}" rows="2" style="width:100%;margin-top:6px" placeholder="Note for this thumbnail" oninput="notes['${k}']=this.value">${esc(notes[k]||"")}</textarea>
+  ${busy1?"":`<a class="dl" style="display:block;text-align:center;margin-top:6px" href="/publish/${t.name}?v=${t.v}" download="${S.slug}_${t.name.replace(/^thumb_/,"cover_")}">⬇ Download</a><textarea data-k="${k}" rows="2" style="width:100%;margin-top:6px" placeholder="Note for this thumbnail" oninput="notes['${k}']=this.value">${esc(notes[k]||"")}</textarea>
   <button class="ghost" style="width:100%;margin-top:4px" onclick="post({stage:'publish',id:'${t.name}',action:'thumb-regen',note:notes['${k}']||''});notes['${k}']=''">↻ Regenerate</button>`}</div>`}).join("");
  document.getElementById("list").innerHTML=`<div class="card ${busy?"pending":P.status||""}">
  ${busy?`<p><span class="spin"></span>${P.status==="exporting"?"Exporting…":"Preparing thumbnails and text…"}</p>`:""}${P.error?`<p class="err">${esc(P.error)}</p>`:""}
@@ -1106,6 +1171,39 @@ function autosave(which){clearTimeout(saveTimers[which]);const tag=document.getE
   const t=document.getElementById("saved-"+which);if(t)t.textContent="✓ saved "+new Date().toLocaleTimeString()},1200)}
 function md(t){return esc(t).replace(/^### (.*)$/gm,'<h4 style="margin:12px 0 4px;color:var(--acc)">$1</h4>').replace(/^## (.*)$/gm,'<h3 style="margin:16px 0 6px">$1</h3>')
  .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- (.*)$/gm,'<div style="margin:2px 0 2px 14px">• $1</div>').replace(/\n\n/g,'<br>')}
+const EMO={curiosity:"🤔 Curiosity",fear:"😨 Fear",protective:"🛡️ Worry for family",smarter:"🧠 Now I'm smarter",surprise:"😲 Surprise",relief:"😌 Relief",
+ anger:"😤 Anger",relatable:"🙋 Relatable",nostalgia:"🕰️ Nostalgia",humour:"😂 Humour",pride:"💪 Pride"},
+ CAT={educational:["📘 Educational","#60A5FA"],infotainment:["🎯 Infotainment","#22D3EE"],entertainment:["🎉 Entertainment","#F472B6"]};
+function badges(P){const A=P.analysis||{},busy=P.analysisStatus==="pending",has=!!A.category;
+ const chip=(t,c,tip)=>`<span title="${esc(tip||"")}" style="display:inline-block;font-size:13px;border:1px solid ${c};color:${c};border-radius:999px;padding:2px 10px;margin:0 6px 6px 0">${t}</span>`;
+ const btn=`<button class="ghost" style="font-size:13px;padding:4px 10px" onclick="post({stage:'script',action:'script-analyse',text:notes['script-text']??S.script.text})">🔍 ${has?"Analyse again":"Analyse"}</button>`;
+ if(busy)return`<div class="card" style="margin:6px 0 10px"><span class="spin"></span>Claude is reading the category and emotions…</div>`;
+ if(!has)return`<div class="card" style="margin:6px 0 10px;display:flex;align-items:center;gap:10px"><span class="info" style="flex:1">No category or emotion badges yet.</span>${btn}</div>`;
+ const [cn,cc]=CAT[A.category]||[A.category,"var(--dim)"],ems=A.emotions||[];
+ const line=(lab,v)=>`<div style="font-size:14px;margin:2px 0">${lab} ${v?esc(v):`<span class="err">missing: add one</span>`}</div>`;
+ return`<div class="card" style="margin:6px 0 10px">
+  <div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1">${chip(cn,cc,"Content bucket")}${ems.map(e=>chip(EMO[e.name]||e.name,"var(--warn)",e.line)).join("")||chip("No emotion","var(--err)")}</div>${btn}</div>
+  ${ems.filter(e=>e.line).map(e=>`<div class="info" style="font-size:13px">${EMO[e.name]||e.name}: “${esc(e.line)}”</div>`).join("")}
+  ${line("📤 Share:",A.share)}${line("🔖 Save:",A.save)}
+  ${A.verdict?`<div class="info" style="margin-top:4px">${esc(A.verdict)}</div>`:""}
+  ${review(A)}
+  ${A.stale?`<div style="color:var(--warn);font-size:13px;margin-top:4px">The script changed after this review. Analyse again for fresh scores.</div>`:""}</div>`}
+const SEC={hook:"Hook",main:"Main",cta:"CTA"},applied=new Set(),missing=new Set();
+function review(A){const sc=A.scores||{},sg=(A.suggestions||[]).map((x,i)=>({...x,i}));if(!Object.keys(sc).length&&!sg.length)return"";
+ const col=n=>n>=8?"var(--ok)":n>=5?"var(--warn)":"var(--err)";
+ return`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px">`+["hook","main","cta"].map(k=>{const s=sc[k],items=sg.filter(x=>x.section===k);if(!s&&!items.length)return"";
+  return`<div style="margin:8px 0 4px"><b>${SEC[k]}</b>${s?` <span style="color:${col(s.score)};font-weight:700">${s.score}/10</span> <span class="info">${esc(s.note||"")}</span>`:""}</div>`+
+  items.map(x=>{const done=applied.has(x.line);return`<div style="background:#0b1324;border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:4px 0;${done?"opacity:.45":""}">
+   <div style="font-size:13px;color:var(--err);text-decoration:line-through">${esc(x.line)}</div>
+   <div style="font-size:14px;color:var(--ok);margin:2px 0">${esc(x.rewrite)}</div>
+   <div class="row" style="align-items:center"><span class="info" style="flex:1;font-size:13px">${x.emotion?(EMO[x.emotion]||x.emotion)+" · ":""}${esc(x.issue)}</span>
+   ${missing.has(x.line)?`<span class="err">This line changed in the script: edit it by hand</span>`:done?`<span class="info" style="font-size:13px">Applied</span>`:`<button class="ghost" style="font-size:13px;padding:3px 10px" onclick="applySg(${x.i})">✓ Apply</button>`}</div></div>`}).join("")}).join("")+`</div>`}
+function applySg(i){const x=(S.script.analysis.suggestions||[])[i],cur=notes['script-text']??S.script.text;
+ if(!cur.includes(x.line)){missing.add(x.line);sig="";render();return}
+ notes['script-text']=cur.replace(x.line,x.rewrite);applied.add(x.line);
+ const ta=document.querySelector('[data-k="script-text"]');if(ta)ta.value=notes['script-text'];
+ fetch("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stage:"script",action:"script-save",text:notes['script-text']})});
+ sig="";render()}
 function renderScript(){const P=S.script||{},busy=P.status==="pending",has=(P.text||"").trim().length>0;
  const bBusy=P.briefStatus==="pending",hasBrief=(P.brief||"").trim().length>0;
  const briefCard=`<div class="card ${bBusy?"pending":""}"><h3 style="margin:4px 0">1 · Understand the concept</h3>
@@ -1121,7 +1219,7 @@ function renderScript(){const P=S.script||{},busy=P.status==="pending",has=(P.te
  document.getElementById("list").innerHTML=(hasBrief?`<details class="card"><summary class="info" style="cursor:pointer">The concept explanation</summary>${md(P.brief)}</details>`:"")+"<div id='scriptCard'></div>";
  document.getElementById("scriptCard").innerHTML=`<div class="card ${busy?"pending":P.status||""}">
   ${busy?`<p><span class="spin"></span>Claude is structuring your inputs into Hook, Main and CTA…</p>`:""}${P.error?`<p class="err">${esc(P.error)}</p>`:""}
-  ${has?`<div class="info">Script · [Hook] [Main] [CTA] · edit freely</div><textarea data-k="script-text" rows="24" style="width:100%" ${busy?"disabled":""} oninput="notes['script-text']=this.value;autosave('script')">${esc(notes['script-text']??P.text)}</textarea>
+  ${has?badges(P)+`<div class="info">Script · [Hook] [Main] [CTA] · edit freely</div><textarea data-k="script-text" rows="24" style="width:100%" ${busy?"disabled":""} oninput="notes['script-text']=this.value;autosave('script')">${esc(notes['script-text']??P.text)}</textarea>
   ${P.status==="approved"&&!busy?`<div class="row" style="margin:8px 0;align-items:center"><span class="badge b-approved" style="margin:0">✅ Approved</span>
    <span class="info">You can still edit or regenerate it${S.record&&S.record.file?" (you have already uploaded a take, so re-shoot if the words change)":""}.</span>
    <button style="margin-left:auto" onclick="view='record';sig='';render()">Go to ⓵ Recording →</button></div>`:""}
@@ -1129,6 +1227,18 @@ function renderScript(){const P=S.script||{},busy=P.status==="pending",has=(P.te
   <div class="row"><textarea data-k="script-note" placeholder="Note for Claude (shorter hook, simpler words, add an example…)" oninput="notes['script-note']=this.value">${esc(notes['script-note']||"")}</textarea>
   <button class="ghost" onclick="post({stage:'script',action:'script-regen',note:notes['script-note']||'',text:notes['script-text']??S.script.text});notes['script-note']='';delete notes['script-text']">↻ Regenerate</button>
   ${P.status==="approved"&&notes['script-text']===undefined?"":`<button onclick="post({stage:'script',action:'script-approve',text:notes['script-text']??S.script.text})">✅ ${P.status==="approved"?"Approve changes":"Approve script"}</button>`}</div>`}`:""}</div>`}
+// 📱 Insta Edits: Claude builds an Edits-app project from the uploaded pieces (cuts, pauses, clean-up); the presenter
+// reviews it in Edits on the Mac or phone, then "Use my Edits cut" has Claude export it once as the take.
+function instaCard(){const I=S.insta||{},busy=I.status==="pending",R=S.record||{};
+ return `<div class="card ${busy?"pending":I.error?"error":I.status||""}"><h3 style="margin:4px 0">📱 Edit in Insta Edits</h3>
+  <p class="info">Instead of the editor above: Claude puts your pieces into an Edits app project, cuts the pauses and repeats and cleans the sound and picture. You review it in Edits (Mac or phone), then use it as your take.</p>
+  ${busy?`<p><span class="spin"></span>${I.phase==="export"?"Exporting your Edits cut and checking the take…":"Claude is building your Edits project…"}</p>`:""}
+  ${I.error?`<p class="err">${esc(I.error)}</p>`:""}
+  ${I.status==="review"&&I.project&&!busy?`<p>Ready in Edits: <b>${esc(I.project)}</b>. Open it in the Edits app, check it, then press Use my Edits cut, or leave a note for changes.</p>`:""}
+  <textarea id="instaNote" placeholder="Anything Claude should know for the edit (optional)" ${busy?"disabled":""} style="width:100%;min-height:44px">${esc(notes['insta']??"")}</textarea>
+  <div class="row" style="margin-top:6px">
+  <button ${busy||R.status==="pending"?"disabled":""} onclick="notes['insta']=document.getElementById('instaNote').value;post({stage:'record',action:'insta-request',note:notes['insta']})">📱 ${I.project?"Redo in Insta Edits":"Edit in Insta Edits"}</button>
+  ${I.status==="review"&&I.project&&!busy?`<button onclick="post({stage:'record',action:'insta-use',note:document.getElementById('instaNote').value})">Use my Edits cut ›</button>`:""}</div></div>`}
 function renderRecord(){const R=S.record||{},busy=R.status==="pending",A=S.avatar||{},audio=R.kind==="audio";
  const img=A.image||{},imgBusy=img.status==="pending";
  document.getElementById("list").innerHTML=`<div class="card ${busy?"pending":R.status||""}">
@@ -1140,6 +1250,7 @@ function renderRecord(){const R=S.record||{},busy=R.status==="pending",A=S.avata
   <div id="prog" class="info" style="margin-top:6px">${esc(upMsg)}</div>
   ${R.file&&!(S.edit.parts||[]).length&&!busy?`<div class="row" style="margin-top:8px"><button class="ghost" onclick="post({stage:'record',action:'edit-import'})">✂ Edit this take</button></div>`:""}</div>
   <div id="edHost"></div>
+  ${(S.edit.parts||[]).length&&!audio?instaCard():""}
   ${audio?`<div class="card ${imgBusy?"pending":img.error?"error":img.status||""}"><h3 style="margin:4px 0">Your avatar photo</h3>
   <p class="info">A photo of you facing the camera, mouth closed, good light, face and shoulders in frame (a phone photo or a frame from an old video). Claude animates it into your hook and CTA.</p>
   ${A.photo?`<div class="media"><figure><img src="/recording/${A.photo}"><figcaption>current photo</figcaption></figure></div>`:""}
@@ -1557,6 +1668,11 @@ def main() -> None:
         if cmd == "fail":
             ids, err = ids[:-1], ids[-1]
         mark(stage, ids, {"done": "review", "review": "review", "fail": "review"}[cmd], err)
+    elif cmd == "analysis":  # studio.py analysis analysis.json  (or - for stdin)
+        src = sys.stdin.read() if len(args) < 2 or args[1] == "-" else Path(args[1]).read_text()
+        write_analysis(json.loads(src))
+        mark("analysis", [], "review")
+        print(HERE / "analysis.json")
     elif cmd == "stage":
         with locked():
             st = load_status()
