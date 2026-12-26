@@ -81,8 +81,8 @@ def write_html(sb: dict) -> Path:
     <figure><img src="frames/{s['id']}_start.png"><figcaption>start</figcaption></figure>
     <figure><img src="frames/{s['id']}_end.png"><figcaption>end</figcaption></figure>
   </div>
-  <p class="shot">{html.escape(s['shot'])}</p>
-  <p class="motion">Motion: {html.escape(s['motion'])}</p>
+  <p class="shot">{html.escape(s.get('shot') or s.get('see', ''))}</p>
+  <p class="motion">{html.escape('Motion: ' + s['motion'] if s.get('motion') else '')}</p>
 </section>""")
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>{html.escape(sb['title'])}: storyboard</title>
 <style>
@@ -223,7 +223,9 @@ def main() -> None:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         (HERE / "frames").mkdir(exist_ok=True)
         pick = args.only or args.ids
-        todo = [(i, s) for i, s in enumerate(sb["shots"]) if not pick or s["id"] in pick]
+        # local scenes keep the stills taken from their own build or recording (same list as clips.py)
+        todo = [(i, s) for i, s in enumerate(sb["shots"]) if (not pick or s["id"] in pick)
+                and s.get("source") not in ("camera", "broll", "graphic")]
         for i, s in todo:
             if args.only:
                 for k in ("start", "end"):
