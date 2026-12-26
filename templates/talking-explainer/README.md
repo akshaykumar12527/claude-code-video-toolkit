@@ -25,16 +25,16 @@ that costs money runs until the presenter has approved what it will make.
 | 2½ | Audio only instead: presenter uploads the audio and a photo; the agent makes the avatar hook and CTA first (**gate: approve the avatar, or record yourself**) | presenter, agent | `avatar.py`, avatar pod | ≈ $0.45 |
 | 3 | Transcribe, split into hook / main / CTA | agent | whisper `turbo`, local | free |
 | 4 | **Scene list**: one line per shot (time, the words, what we see at the start, what changes by the end, the motion) | agent, or the presenter writes any scene | `storyboard.json` | free |
-| 5 | **Gate 1: approve the scenes** in the studio (✅ or a note + Regenerate per scene) | presenter | `studio.py` | |
+| 5 | **Gate 1: approve the scenes** in the studio (Approve, or a note + Regenerate per scene) | presenter | `studio.py` | |
 | 6 | Start and end frames; the agent looks at every end frame and redoes broken edits | agent | `frames.py`: ChatGPT images (`codex`), Seedream + Qwen Edit as fallback | free (ChatGPT plan) |
 | 7 | **Gate 2: approve the frames** (`storyboard.html`; redo one with `frames.py --only M03`) | presenter | | |
 | 8 | Start the pod (README "Pod"); hook clip, then the hook preview | agent | `clips.py --only H1`, `build.py --hook` | pod time |
 | 9 | **Gate 3: approve the hook** (the look and motion, before the main clips are paid for) | presenter | | |
 | 10 | Main clips, then **terminate the pod** | agent | `clips.py`: Wan 2.2 first-last-frame on the pod | pod time |
 | 11 | Build and QC: `hook.mp4`, `main.mp4`, `final.mp4`, loudness to -14 LUFS | agent | `build.py`, `tools/qc.py --render … --fix` | free |
-| 12 | **Gate 4: approve the final video** (④ Final in the studio) | presenter | | |
+| 12 | **Gate 4: approve the final video** (Final in the studio) | presenter | | |
 | 13 | Publish kit: 3 covers drawn by ChatGPT images (English headline), title, caption, SEO keywords, hashtags | agent | `publish.py thumbs`, `publish/meta.json` | free |
-| 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (⑤ Publish) | presenter | | |
+| 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (Publish) | presenter | | |
 | 15 | Export → `exports/<project>/`: the video with the cover embedded, hook, main and the cleaned recording, `thumbnail.png`, `caption.txt`, `tags.txt` | agent | `publish.py export` | free |
 
 Frames come from ChatGPT's image model on the presenter's ChatGPT plan (`codex`, no per-image bill),
@@ -46,14 +46,14 @@ video in total against ~$5 with Seedance (measured 2026-11-25). Seedance stays a
 ## Starting a video
 
 `uv run templates/talking-explainer/studio.py new <slug>` makes `projects/<slug>`; run `uv run studio.py serve`
-there. The studio opens on ⓪ Script and walks through every step: each approval opens the next step on
+there. The studio opens on Script and walks through every step: each approval opens the next step on
 its own (the last card approved in a stage moves the page to the next stage).
 
 ```
-⓪ Script → ⓵ Recording → ① Scenes → ② Frames → ③ Clips → ④ Final → ⑤ Publish → Export
+Script → Recording → Scenes → Frames → Clips → Final → Publish → Export
 ```
 
-## Step 1: the script (⓪ Script)
+## Step 1: the script (Script)
 
 **First, the concept.** The presenter types the topic and presses 📖 Explain the concept. The agent writes
 `brief.md`: the idea in one line, how it works step by step with real figures, the other parts, where it
@@ -139,10 +139,10 @@ to the end, rewatch, share and save, so every step serves that.
 - **A reason to save.** A save means "I'll need this again". Give one thing worth coming back to: the exact
   settings path, a 3-step checklist, the number to call. Put it on screen as text and say "save kar lo, kaam
   aayega" in the CTA.
-- **Badges on the script.** After every draft the ⓪ Script page shows the reel's category (educational,
+- **Badges on the script.** After every draft the Script page shows the reel's category (educational,
   infotainment, entertainment), its emotions with the line that makes each one land, who it gets shared to
   and what gets saved (`analysis.json`, written with `studio.py analysis`). A missing share or save shows
-  in red. When the script is edited the badges are marked stale; 🔍 Analyse again reads it afresh.
+  in red. When the script is edited the badges are marked stale; Analyse again reads it afresh.
   Under the badges it reviews the script like a resume reviewer: a score out of 10 for the hook, the main and
   the CTA, and for each weak line a rewrite with the reason and the emotion it serves. ✓ Apply swaps the
   rewrite into the script.
@@ -153,7 +153,7 @@ to the end, rewatch, share and save, so every step serves that.
 
 ## Step 2: shooting
 
-After approving the script, the page opens ⓵ Recording. The presenter shoots it and uploads the take
+After approving the script, the page opens Recording. The presenter shoots it and uploads the take
 there: one file or several pieces, in one go or a few at a time. Each upload lands in
 `recording/parts/` and opens in the page's editor, which works like a phone edit app: play the whole
 timeline, split at the playhead, trim a piece's start or end, delete, duplicate, reorder, speed
@@ -164,11 +164,11 @@ up and deleted as one, with every cut inside it kept, so nothing deleted comes b
 joined piece the button is **Unjoin**.
 **⏸ Pauses** finds the silences in every upload (ffmpeg `silencedetect`, 0.4 s or longer, 22 dB under the
 take's speech level; measured once a file and kept in `edit.json`) and splits each one inside a piece out as
-its own piece, marked in orange (`"pause": true`), with 0.1 s of quiet left on the speech side so no word is
+its own piece, marked in yellow (`"pause": true`), with 0.1 s of quiet left on the speech side so no word is
 clipped. Nothing is deleted: tap one to watch it, then **Delete pause** or **Keep pause**, or **Delete N
 pauses** with nothing selected; undo brings them back. On the noise video's takes speech sat near -28 dB and
 pauses near -63 dB.
-**✨ Auto** merges the timeline (if the preview is stale) and measures it: loudness and true peak of the
+**Auto** merges the timeline (if the preview is stale) and measures it: loudness and true peak of the
 sound, and brightness, contrast and colour of the presenter's face (the middle of the frame, one frame a
 second; a white wall would fool a whole-frame average). It then makes `recording/preview_enhanced.mp4`:
 the voice chain of `build.py`, plain gain to -14 LUFS with a limiter under -2 dBFS (not loudnorm: a quiet take needs so much gain
@@ -190,7 +190,7 @@ cuts in the picture with the sound blended: each piece's sound runs 80 ms past i
 the lips stay in sync however many cuts there are. A take uploaded before
 the editor existed can be opened in it with **Edit this take**.
 
-**📱 Edit in Insta Edits** is the other way to cut the take. The agent puts the uploaded pieces into a project in the
+**Edit in Insta Edits** is the other way to cut the take. The agent puts the uploaded pieces into a project in the
 Edits app (`~/Movies/`, through the edits MCP), cuts the pauses and repeats and cleans the sound and picture, and
 saves it without exporting. The presenter reviews it in Edits on the Mac or phone and presses **Use my Edits cut**:
 the agent exports it once to `recording/source.mp4` and checks it like any other take. A note in the card goes to
@@ -207,7 +207,7 @@ audio-only pieces is refused.
 - A lav mic recorded at -31 LUFS on the first video. `qc.py --fix` brings it to the -14 target, but a
   little more gain at the source gives cleaner sound.
 
-## Audio only: the avatar (⓵½ Avatar)
+## Audio only: the avatar (Avatar)
 
 The presenter can upload only the audio of the script instead of a video (any of m4a, mp3, wav, aac, flac,
 ogg, opus). Then they also upload a photo of themselves on the same page (or press **Use last avatar image**:
@@ -228,9 +228,9 @@ and can press **I'll record myself** to go back and upload a video instead.
    LatentSync and its worker, then a ComfyUI restart). `avatar.py pod-check` must show nothing missing and the
    worker running. Then `avatar.py clips` (hook, then CTA) and `studio.py done avatar-clip hook cta`.
 4. **Both clips approved** (`avatar-approve-all`): terminate the pod and read it back; the page moves to
-   ① Scenes. **Regenerate** on a clip reruns `avatar.py clips <name>` (pod still up); on a frame, edit
+   Scenes. **Regenerate** on a clip reruns `avatar.py clips <name>` (pod still up); on a frame, edit
    `avatar.json` from the note and rerun `avatar.py frames <name>`.
-5. **I'll record myself** (`avatar-reject`): terminate the pod if one is up; the page is back on ⓵ Recording.
+5. **I'll record myself** (`avatar-reject`): terminate the pod if one is up; the page is back on Recording.
    Leave `avatar/` in place; a video upload simply takes the video path.
 
 `build.py` sees an audio recording and puts `avatar/hook.mp4` on the hook's bottom half (crop from
@@ -265,13 +265,17 @@ leaves the video clean. `config.json` `"captions": {"enabled": true}` turns them
 
 ## Step 3 onward: the studio (all gates on one page)
 
+**The look:** brand black, cream and orange in Archivo (JetBrains Mono for times), served from
+`brands/akshay-tech-core/assets/fonts`; the system font is used if they are missing. Orange marks only the current
+step and the page's main button, approved cards go quiet, and icons are line icons from `IC` in the page, not emoji.
+
 **On a phone:** `uv run studio.py serve --lan` also listens on the Wi-Fi and prints the address to open
 (e.g. http://192.168.1.7:8765/). The page is laid out for phones under 700 px: the stage tabs scroll sideways,
 a clip card shows the clip full width with its start and end frames under it, and the editor's tools wrap onto
 two lines. There is no login, so anyone on that Wi-Fi can use the page: only on a home network.
 
 `uv run studio.py serve` opens http://127.0.0.1:8765, one page with four stages:
-① Scenes → ② Frames → ③ Clips → ④ Final. Each card shows the time, the line and one plain sentence of
+Scenes → Frames → Clips → Final. Each card shows the time, the line and one plain sentence of
 what the viewer sees, then the frames, then the clip playing in the browser. The presenter approves a
 card or writes a note and presses Regenerate; "Approve all" moves to the next stage (the Clips step shows
 the cost first).
@@ -339,7 +343,7 @@ make the frames with Qwen-Image and Qwen-Image-Edit (`"startModel"/"endModel": "
 ChatGPT images (free on the presenter's plan), so the pod only runs the clips. The agent drives the pod with the RunPod
 MCP tools:
 
-1. **When:** the presenter approves the frames (② → ③); with pod frames, at ① → ②. Read GPU stock first.
+1. **When:** the presenter approves the frames (Frames → Clips); with pod frames, at Scenes → Frames. Read GPU stock first.
 2. **Card: cheapest per clip, not per hour.** A faster card costs more an hour but less a clip, until the
    model download (billed on the same card) outweighs it. Pick the first one in stock:
 
@@ -410,19 +414,19 @@ Fallback: `"clipEngine": "seedance"` uses Seedance 1.5 Pro I2V on a RunPod Publi
 from its start frame to its end frame. RunPod marks it deprecated (Seedance 2.5 replaces it at about 7x
 the price). Managed Wan endpoints take a start image only, which is why Wan runs on the pod.
 
-## Sound effects (optional, after ④ Final is built)
+## Sound effects (optional, after Final is built)
 
 `sfx_mix.py` lays effects under the narration: `out/final.mp4` + `sfx.json` (cues `{name, file, at, vol, dur, skip,
 fade_in, fade_out, note}`, times in the final) -> `out/final.sfx.mp4`, limited at -2 dBFS so a final at -14 LUFS stays at the standard as mixed; copy it to
 `final.sfx.loudnorm.mp4` (avoid `qc.py --fix` when the level is already right: for a small peak trim loudnorm
-switches to its dynamic mode and flattens the speech), which ④ Final shows beside the version without effects and the export prefers
+switches to its dynamic mode and flattens the speech), which Final shows beside the version without effects and the export prefers
 (`config.json "exportFinal"` names another). Sounds: `tools/sfx_search.py` (Freesound CC0 first: no credit needed),
 `tools/sfx.py` (ElevenLabs) for what isn't there, or a tone made with ffmpeg. Place hits with `tools/sync_check.py`
 and then look at the frames: on the first video it put an arrow clash 3 s late, on the growing flash instead of the
 meeting. Measure each effect alone against the voice at its moment: 13 to 21 dB under the voice read well; a swoosh
 35 dB under was inaudible, a click 7 dB under poked through the words.
 
-## Covers (⑤ Publish)
+## Covers (Publish)
 
 Three covers, each drawn whole by ChatGPT images (`"engine": "codex"` in `publish/thumbs.json`, see
 `publish.py`): a two-line headline in English, one word in the accent cyan (#06B6D4) on a dark navy band,

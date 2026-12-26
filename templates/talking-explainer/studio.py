@@ -43,6 +43,8 @@ EMOTIONS = ("curiosity", "fear", "protective", "smarter", "surprise", "relief", 
 AUDIO_EXT = {".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg", ".opus", ".caf", ".aiff", ".aif"}
 LAST_AVATAR_DIR = HERE.parent / ".avatar-last"  # the last avatar photo, offered again on the next audio-only video
 AVATAR_ITEMS = ("hook", "cta")
+FONT_DIR = HERE.parent.parent / "brands" / "akshay-tech-core" / "assets" / "fonts"
+FONTS = {"/fonts/archivo.ttf": "Archivo[wdth,wght].ttf", "/fonts/mono.ttf": "JetBrainsMono[wght].ttf"}
 SEEDANCE_PER_S = 0.052  # 720p, RunPod docs 2026-11
 POD_PER_HR, POD_S_PER_CLIP = 0.79, 80  # default card L40S (community, 2026-11 read); Wan 4-step 720p, estimate
 
@@ -866,6 +868,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/state":
             return self._json(state())
+        if path in FONTS:  # the brand fonts; without them the page falls back to the system font
+            f = FONT_DIR / FONTS[path]
+            if not f.is_file():
+                return self._json({"error": "not found"}, 404)
+            b = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "font/ttf")
+            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            return
         f = (HERE / path.lstrip("/")).resolve()
         ok = (re.match(r"^/(frames|clips|out|publish|exports|avatar)/[\w.\-/]+$", path)
               or re.match(r"^/recording/(avatar|source|preview|preview_enhanced)\.\w+$", path) or re.match(r"^/recording/parts/[\w.\-]+$", path))
@@ -948,67 +962,84 @@ class Handler(BaseHTTPRequestHandler):
 
 
 PAGE = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Studio</title><style>
-:root{--bg:#0B1220;--card:#111a2e;--line:#1E293B;--ink:#E2E8F0;--dim:#94A3B8;--acc:#22D3EE;--ok:#22C55E;--warn:#F59E0B;--err:#F87171}
-*{box-sizing:border-box} body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0}
-header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px;z-index:3}
-.bar{display:flex;gap:12px;align-items:center} h1{font-size:18px;margin:0;flex:1}
-.steps{display:flex;gap:6px;margin-top:8px} .step{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--dim);cursor:pointer}
-.step.on{color:#04121a;background:var(--acc);border-color:var(--acc)} .step.done{color:var(--ok);border-color:var(--ok)}
-button{background:var(--acc);color:#04121a;border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:14px}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)} button:disabled{opacity:.4;cursor:default}
-main{max-width:980px;margin:0 auto;padding:10px 20px 80px} .info{color:var(--dim);font-size:14px}
-.part{color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:22px 0 6px}
-.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0;position:relative}
-.card.approved{border-left-color:var(--ok)} .card.pending{border-left-color:var(--acc)} .card.error{border-left-color:var(--err)}
-.meta{display:flex;gap:10px;font-size:13px;color:var(--dim)} .id{color:var(--acc);font-weight:700;font-size:15px}
-.say{color:var(--dim);font-style:italic;margin:4px 0} .see{margin:4px 0 10px}
-.media{display:flex;gap:10px;margin:6px 0 10px} .media figure{margin:0;flex:1;max-width:300px} .media img,.media video{width:100%;border-radius:6px;display:block;background:#000}
-figcaption{color:var(--dim);font-size:12px;text-align:center}
-.ph-box{position:relative;border-radius:6px;overflow:hidden;background:#000;min-height:120px}
+@font-face{font-family:Archivo;src:url(/fonts/archivo.ttf);font-weight:100 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/mono.ttf);font-weight:100 800;font-display:swap}
+/* Brand black, cream and orange. Orange (--acc) marks two things only: the current step and the page's main button.
+   Text sizes 12 13 14 16 20; corners 4 8 12; spacing on a 4px grid. */
+:root{color-scheme:dark;--bg:#141414;--card:#1B1A18;--raise:#262522;--field:#121211;--line:#33312D;--ink:#F3F0E8;--dim:#A8A39A;--acc:#FF5A1F;--on:#141414;--ok:#4CC38A;--warn:#E3B341;--err:#F0716B;
+ --sans:Archivo,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box} body{background:var(--bg);color:var(--ink);font:400 14px/20px var(--sans);margin:0}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 24px 0;z-index:7}
+.bar{display:flex;gap:12px;align-items:center;min-height:36px} h1{font-size:20px;line-height:28px;font-weight:600;margin:0;flex:1}
+h3{font-size:16px;line-height:24px;font-weight:600} h4{font-size:14px;font-weight:600} b{font-weight:600}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+button,a.dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;background:var(--ink);color:var(--on);border:1px solid transparent;border-radius:8px;padding:7px 12px;font:600 14px/20px var(--sans);cursor:pointer;text-decoration:none;white-space:nowrap;
+ transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+button:hover{background:#fff} button.go{background:var(--acc)} button.go:hover{background:#FF7440}
+button.ghost,a.dl{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500} button.ghost:hover,a.dl:hover{background:var(--raise);border-color:#45423C}
+button.sm{min-height:28px;padding:3px 12px;font-size:13px}
+button:disabled,button:disabled:hover{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.steps{display:flex;gap:4px;margin-top:4px}
+.step,.step:hover{background:none;color:var(--dim);border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;font-weight:500;gap:4px} .step:hover{color:var(--ink)}
+.step:first-child{margin-left:-12px} .step.on,.step.on:hover{color:var(--ink);border-bottom-color:var(--acc)} .step.done{color:var(--dim)} .step.done .i{color:var(--ok)} .step.done:hover{color:var(--ink)} .step:focus-visible{outline-offset:-2px}
+main{max-width:980px;margin:0 auto;padding:12px 24px 80px} .info{color:var(--dim);font-size:14px}
+.part{color:var(--ink);font-size:16px;line-height:24px;font-weight:600;margin:28px 0 8px} .part span{color:var(--dim);font-weight:400;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;position:relative}
+.card .card{background:var(--field);border-radius:8px} .card.error{border-color:var(--err)}
+.meta{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--dim);min-height:24px} .id{color:var(--ink);font-weight:600;font-size:14px}
+.tc{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.say{color:var(--dim);margin:4px 0;font-size:16px;line-height:24px} .see{margin:4px 0 12px;font-size:16px;line-height:24px}
+.media{display:flex;gap:12px;margin:8px 0 12px} .media figure{margin:0;flex:1;max-width:300px} .media img,.media video{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{color:var(--dim);font-size:12px;line-height:16px;text-align:center;padding:4px 0}
+.pick{cursor:pointer;border-radius:8px;outline:1px solid var(--line)} .pick:hover{outline-color:var(--dim)} .pick.on{outline:2px solid var(--ink)} .pick.on figcaption{color:var(--ink)}
+.ph-box{position:relative;border-radius:8px;overflow:hidden;background:#000;min-height:120px}
 .ph-box img{width:100%;display:block;filter:blur(14px) brightness(.55);transform:scale(1.1)}
-.ph-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:13px;text-align:center}
-.ph-play{font-size:34px;opacity:.35;cursor:not-allowed}
-.row{display:flex;gap:8px;align-items:flex-start} textarea{flex:1;background:#0b1324;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;font-size:14px;min-height:36px;resize:vertical}
-.badge{font-size:12px;border-radius:999px;padding:1px 8px;margin-left:auto} .b-approved{color:var(--ok);border:1px solid var(--ok)} .b-pending{color:var(--acc);border:1px solid var(--acc)} .b-error{color:var(--err);border:1px solid var(--err)}
-.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite;vertical-align:-2px;margin-right:4px}
-@keyframes r{to{transform:rotate(360deg)}} .err{color:var(--err);font-size:13px} .hold{color:var(--dim);font-size:13px;padding:20px 0}
+.ph-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:13px;text-align:center}
+.ph-play{opacity:.35;cursor:not-allowed} .ph-play .i{width:32px;height:32px}
+.row{display:flex;gap:8px;align-items:flex-start} textarea{flex:1;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;min-height:36px;resize:vertical}
+textarea::placeholder{color:#8A857C} textarea:focus{outline:none;border-color:var(--dim)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;margin-left:auto;color:var(--dim)} .b-approved .i{color:var(--ok)} .b-error{color:var(--err)}
+.tag{display:inline-block;font-size:13px;color:var(--ink);background:var(--raise);border-radius:4px;padding:2px 8px}
+.emos{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:12px 0;font-size:13px} .emos dt{color:var(--ink);font-weight:500} .emos dd{margin:0;color:var(--dim)}
+.sug{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:4px 0 12px} .sug.done{opacity:.45}
+.sug .old{font-size:13px;color:var(--dim);text-decoration:line-through} .sug .new{margin:4px 0} .sug .row{align-items:center}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite;vertical-align:-2px;margin-right:4px}
+@keyframes r{to{transform:rotate(360deg)}} .err{color:var(--err);font-size:13px} .hold{color:var(--dim);font-size:14px;padding:20px 0}
 .final video{max-width:360px;width:100%;border-radius:8px}
-.dls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px} a.dl{background:var(--acc);color:#04121a;border-radius:8px;padding:9px 14px;font-weight:700;font-size:14px;text-decoration:none;display:inline-block}
-#ov{position:fixed;inset:0;background:#0B1220e6;display:none;align-items:center;justify-content:center;z-index:9}
-#ov div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 34px;font-size:18px;display:flex;gap:12px;align-items:center}
-#ov .spin{width:20px;height:20px;border-width:3px}
-.edx{background:#0E1116;border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:10px 0 0;user-select:none;-webkit-user-select:none}
-.edx-top{display:flex;align-items:center;gap:6px;padding:0 14px 8px} .edx-top h3{margin:0;font-size:17px;flex:1}
-.edx-next{background:#fff;color:#000;border-radius:10px;padding:8px 16px;font-weight:700;font-size:15px;margin-left:8px}
-.edx-pv{display:flex;justify-content:center;padding:2px 0 6px}
-.edx-pv{display:grid;justify-content:center} .edx-pv video{grid-area:1/1} .edx-pv video.on{z-index:1}  /* the next player sits under the shown one: covered, not hidden, so Chrome keeps drawing it */
+.dls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+#ov{position:fixed;inset:0;background:#141414e6;display:none;align-items:center;justify-content:center;z-index:9}
+#ov div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 32px;font-size:16px;display:flex;gap:12px;align-items:center}
+#ov .spin{width:20px;height:20px;border-width:2px}
+.edx{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:12px 0 0;user-select:none;-webkit-user-select:none}
+.edx-top{display:flex;align-items:center;gap:8px;padding:0 16px 12px} .edx-top h3{margin:0;flex:1}
+.edx-pv{display:grid;justify-content:center;padding:0 0 8px} .edx-pv video{grid-area:1/1} .edx-pv video.on{z-index:1}  /* the next player sits under the shown one: covered, not hidden, so Chrome keeps drawing it */
 .edx-pv video{height:min(58vh,560px);aspect-ratio:9/16;background:#000;border-radius:4px;object-fit:contain;display:block}
-.edx-ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:2px 14px}
-.edx-time{font:600 15px ui-monospace,Menlo,monospace;color:#fff;font-variant-numeric:tabular-nums} .edx-time span{color:#8b93a1;font-weight:400}
-.edx-ic{background:none;border:0;color:#fff;font-size:22px;padding:4px 10px;font-weight:400} .edx-ic:disabled{opacity:.3}
-.edx-play{font-size:26px;width:52px}
-.edx-mbtn{background:#1A1D24;color:#fff;border:1px solid #2a2f39;border-radius:10px;padding:7px 13px;font-weight:600;font-size:14px;margin-left:6px}
-.edx-merge{margin:0 14px 12px;padding:12px;border:1px solid #2a2f39;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#0E1116}
-.edx-merge video{height:min(58vh,560px);aspect-ratio:9/16;background:#000;border-radius:6px;display:block}
+.edx-ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
+.edx-time{font:500 14px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums} .edx-time span{color:var(--dim);font-weight:400}
+.edx-ic,.edx-ic:hover{background:none;color:var(--ink);padding:8px} .edx-ic:hover{background:var(--raise)} .edx-ic:disabled,.edx-ic:disabled:hover{opacity:.3;background:none}
+.edx-play{width:52px} .edx-play .i{width:24px;height:24px}
+.edx-merge{margin:0 16px 12px;padding:12px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--field)}
+.edx-merge video{height:min(58vh,560px);aspect-ratio:9/16;background:#000;border-radius:4px;display:block}
 .edx-merge .row{width:100%;align-items:center}
 .edx-cmp{display:grid} .edx-cmp video{grid-area:1/1} .edx-cmp video.on{z-index:1}
-.edx-ab{display:flex;border:1px solid #2a2f39;border-radius:10px;overflow:hidden} .edx-ab button{background:#1A1D24;color:#fff;border:0;border-radius:0;padding:7px 16px;font-weight:600}
-.edx-ab button.on{background:#fff;color:#000}
-.edx-rep{width:100%;font-size:13px;color:#c5cbd3;margin:0;padding-left:18px} .edx-rep li{margin:2px 0}
-.edx-tl{position:relative;margin-top:2px}
-.edx-sc{overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;scrollbar-color:#4b5260 transparent;padding-bottom:4px}
-.edx-sc.pan{cursor:grabbing;user-select:none} .edx-sc::-webkit-scrollbar{height:8px} .edx-sc::-webkit-scrollbar-thumb{background:#4b5260;border-radius:4px}
+.edx-ab{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden} .edx-ab button{background:none;color:var(--ink);border:0;border-radius:0;padding:8px 16px} .edx-ab button:hover{background:var(--raise)}
+.edx-ab button.on,.edx-ab button.on:hover{background:var(--ink);color:var(--on)}
+.edx-rep{width:100%;font-size:13px;color:var(--dim);margin:0;padding-left:20px} .edx-rep li{margin:4px 0}
+.edx-tl{position:relative;margin-top:4px}
+.edx-sc{overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;scrollbar-color:#57534B transparent;padding-bottom:4px}
+.edx-sc.pan{cursor:grabbing;user-select:none} .edx-sc::-webkit-scrollbar{height:8px} .edx-sc::-webkit-scrollbar-thumb{background:#57534B;border-radius:4px}
 .edx-in{width:max-content}
-.edx-ruler{height:24px;position:relative;color:#8b93a1;font:11px ui-monospace,Menlo,monospace}
-.edx-ruler i{position:absolute;bottom:3px;width:1px;height:5px;background:#4b5260} .edx-ruler i.l{height:9px;background:#8b93a1}
-.edx-ruler b{position:absolute;top:0;transform:translateX(-50%);font-weight:400}
-.edx-track{display:flex;align-items:center;height:64px;margin:8px 0 14px}
-.edx-seg{position:relative;flex:none;height:60px;cursor:pointer;background:#1A1D24}
-.edx-seg .film{position:absolute;inset:0;overflow:hidden;display:flex;border-radius:3px;background:#1A1D24 center/cover}
-.edx-seg::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:#0E1116;z-index:1}
+.edx-ruler{height:24px;position:relative;color:var(--dim);font:12px var(--mono)}
+.edx-ruler i{position:absolute;bottom:3px;width:1px;height:5px;background:#57534B} .edx-ruler i.l{height:9px;background:var(--dim)}
+.edx-ruler b{position:absolute;top:0;transform:translateX(-50%);font-weight:400;line-height:14px}
+.edx-track{display:flex;align-items:center;height:64px;margin:8px 0 16px}
+.edx-seg{position:relative;flex:none;height:60px;cursor:pointer;background:var(--raise)}
+.edx-seg .film{position:absolute;inset:0;overflow:hidden;display:flex;border-radius:4px;background:var(--raise) center/cover}
+.edx-seg::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--card);z-index:1}
 .edx-seg .tile{flex:none;width:34px;height:60px;background-repeat:no-repeat}
-.edx-seg .aud{flex:1;display:flex;align-items:center;justify-content:center;background:#1d3a4a;font-size:18px}
-.edx-seg .lab{position:absolute;left:5px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none;white-space:nowrap;z-index:2}
+.edx-seg .aud{flex:1;display:flex;align-items:center;justify-content:center;background:var(--raise);color:var(--dim)}
+.edx-seg .lab{position:absolute;left:4px;bottom:2px;font:12px/16px var(--mono);color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none;white-space:nowrap;z-index:2} .lab .i{width:12px;height:12px;vertical-align:-2px}
 .edx-seg.sel{z-index:3} .edx-seg.sel::after{display:none}
 .edx-seg.sel .film{box-shadow:inset 0 3px 0 #fff,inset 0 -3px 0 #fff}
 .edx-seg.sel.first .film{box-shadow:inset 2px 0 0 #fff,inset 0 3px 0 #fff,inset 0 -3px 0 #fff}
@@ -1017,53 +1048,63 @@ figcaption{color:var(--dim);font-size:12px;text-align:center}
 .edx-seg.gl .film{border-top-right-radius:0;border-bottom-right-radius:0} .edx-seg.gr .film{border-top-left-radius:0;border-bottom-left-radius:0}
 .edx-seg.gl::after{width:1px;background:#ffffff59;display:block}
 .edx-seg.pz .film{opacity:.5}
-.edx-seg.pz::before{content:"";position:absolute;inset:0;border-radius:3px;z-index:1;pointer-events:none;background:repeating-linear-gradient(135deg,#F59E0B66 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1px #F59E0B}
+.edx-seg.pz::before{content:"";position:absolute;inset:0;border-radius:4px;z-index:1;pointer-events:none;background:repeating-linear-gradient(135deg,#E3B34166 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1px var(--warn)}
 .edx-h{position:absolute;top:0;bottom:0;width:16px;background:#fff;display:flex;align-items:center;justify-content:center;color:#000;
- font-size:16px;font-weight:700;cursor:ew-resize;touch-action:none;z-index:4}
-.edx-h.l{left:-14px;border-radius:6px 0 0 6px} .edx-h.r{right:-14px;border-radius:0 6px 6px 0}
-.edx-add{flex:none;width:44px;height:44px;margin-left:22px;background:#fff;color:#000;border-radius:9px;font-size:26px;padding:0;line-height:1}
-.edx-join{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:6;width:30px;height:30px;border-radius:50%;padding:0;
- background:#fff;color:#000;font-size:18px;font-weight:700;line-height:1;box-shadow:0 0 0 3px #0E1116;display:none}
-.edx-join.on{display:block}
-.edx-ph{position:absolute;left:50%;top:0;bottom:6px;width:2px;margin-left:-1px;background:#fff;pointer-events:none;z-index:5;border-radius:1px}
-.edx-sheet{border-top:1px solid #1f232b;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:#c5cbd3}
+ font-size:16px;font-weight:600;cursor:ew-resize;touch-action:none;z-index:4}
+.edx-h.l{left:-14px;border-radius:4px 0 0 4px} .edx-h.r{right:-14px;border-radius:0 4px 4px 0}
+.edx-add{flex:none;width:44px;height:44px;margin-left:24px;padding:0}
+.edx-join,.edx-join:hover{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:6;width:32px;height:32px;min-height:0;border-radius:50%;padding:0;box-shadow:0 0 0 3px var(--card);display:none}
+.edx-join.on{display:inline-flex}
+.edx-ph{position:absolute;left:50%;top:0;bottom:6px;width:2px;margin-left:-1px;background:#fff;pointer-events:none;z-index:5}
+.edx-sheet{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim)}
 .edx-sheet:empty{display:none}
-.edx-chip{background:#1A1D24;color:#fff;border:1px solid #2a2f39;border-radius:999px;padding:5px 13px;font-weight:500}
-.edx-chip.on{background:#fff;color:#000;border-color:#fff}
-.edx-bar{display:flex;gap:2px;overflow-x:auto;border-top:1px solid #1f232b;padding:8px 6px 6px;justify-content:space-around;scrollbar-width:none}
-.edx-bar button{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;font-size:12px;font-weight:500;padding:4px 2px}
-.edx-bar button span{font-size:21px;line-height:1.1}
-.edx-foot{padding:4px 14px 12px;font-size:13px}
-input[type=range]{accent-color:var(--acc)}
+.edx-chip,.edx-chip:hover{background:var(--raise);color:var(--ink);border-color:var(--line);font-weight:500} .edx-chip:hover{border-color:var(--dim)}
+.edx-chip.on,.edx-chip.on:hover{background:var(--ink);color:var(--on)}
+.edx-bar{display:flex;gap:4px;overflow-x:auto;border-top:1px solid var(--line);padding:8px;justify-content:space-around;scrollbar-width:none}
+.edx-bar button{background:none;color:var(--ink);flex-direction:column;gap:4px;min-width:64px;font-size:12px;line-height:16px;font-weight:500;padding:8px 4px} .edx-bar button:hover{background:var(--raise)} .edx-bar button:disabled:hover{background:none}
+.edx-bar .i{width:20px;height:20px}
+.edx-foot{padding:4px 16px 16px} .edx-foot .info{font-size:13px}
+input[type=range],input[type=checkbox]{accent-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){button,a.dl{transition:none}}
 /* phones (the studio served with --lan): one column, steps scroll sideways, bigger tap targets */
 @media (max-width:700px){
- body{font-size:15px} header{padding:8px 12px} h1{font-size:16px} .bar{flex-wrap:wrap;gap:8px}
- .steps{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
- .steps::-webkit-scrollbar{display:none} .step{flex:none;padding:5px 12px}
- main{padding:8px 10px 90px} .card{padding:10px 10px;margin:8px 0}
- .meta{flex-wrap:wrap;gap:6px}
+ header{padding:8px 12px 0} h1{font-size:16px;line-height:24px} .bar{flex-wrap:wrap;gap:8px}
+ .steps{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .steps::-webkit-scrollbar{display:none} .step{flex:none;min-height:40px}
+ main{padding:8px 12px 88px} .card{padding:12px;margin:8px 0}
+ .meta{flex-wrap:wrap;gap:8px}
  .media{flex-wrap:wrap;gap:8px} .media figure{flex:1 1 calc(50% - 8px);max-width:none;min-width:0}
  .media figure:first-child:nth-last-child(3){flex-basis:100%} /* the clip big, its start and end frames under it */
  .media figure:first-child:nth-last-child(3) video{max-height:62vh;object-fit:contain}
  .row{flex-wrap:wrap} .row textarea{flex:1 1 100%;font-size:16px} /* 16px: iOS doesn't zoom in on focus */
- .row button{flex:1 1 auto;min-height:40px}
- button{min-height:36px} .final video{max-width:100%}
- .edx{border-radius:10px} .edx-top{flex-wrap:wrap;padding:0 10px 8px;row-gap:8px}
- .edx-top{gap:5px} .edx-top h3{flex:1 1 auto;order:0} .edx-next{order:1;margin-left:0;padding:7px 12px;font-size:14px}
- .edx-top>.info{order:1} .edx-top>.edx-ic,.edx-top>.edx-mbtn{order:2}  /* title and Use on one line, the tools on the next */
- .edx-top>.edx-ic{padding:4px 6px;font-size:20px} .edx-mbtn{margin-left:0;padding:7px 8px;font-size:12px;white-space:nowrap}
+ .row button{flex:1 1 auto;min-height:40px} .emos{grid-template-columns:1fr;gap:0} .emos dd{margin-bottom:8px}
+ .final video{max-width:100%}
+ .edx-top{flex-wrap:wrap;padding:0 12px 8px;gap:4px} .edx-top h3{flex:1 1 auto;order:0} .edx-top>.go{order:1}
+ .edx-top>.info{order:1} .edx-top>.edx-ic,.edx-top>.ghost{order:2}  /* title and Use on one line, the tools on the next */
+ .edx-top>.ghost{padding:7px 8px;font-size:12px}
  .edx-pv video,.edx-merge video{height:min(52vh,520px);max-width:100%}
- .edx-merge{margin:0 8px 10px}
- .edx-ctl{padding:2px 8px} .edx-ic{padding:6px 10px}
- .edx-bar{justify-content:flex-start} .edx-bar button{min-width:58px}
- .edx-sheet{padding:10px} .edx-sheet input[type=range]{min-width:0!important;flex:1 1 100%}
- #ov div{margin:0 16px;padding:20px;font-size:16px}
+ .edx-merge{margin:0 8px 12px} .edx-ctl{padding:4px 8px}
+ .edx-bar{justify-content:flex-start} .edx-bar button{min-width:60px}
+ .edx-sheet{padding:12px} .edx-sheet input[type=range]{min-width:0!important;flex:1 1 100%}
+ #ov div{margin:0 16px;padding:20px}
 }
 </style></head><body>
-<header><div class="bar"><h1 id="title">Studio</h1><span class="info" id="count"></span><button id="stageBtn"></button></div>
+<header><div class="bar"><h1 id="title">Studio</h1><span class="info" id="count"></span><button id="stageBtn" class="go"></button></div>
 <div class="steps" id="steps"></div></header><div id="ov"><div><span class="spin"></span><span id="ovt"></span></div></div><main><p class="info" id="help"></p><div id="list"></div></main>
 <script>
-const NAMES={script:"⓪ Script",record:"⓵ Recording",avatar:"⓵½ Avatar",scenes:"① Scenes",frames:"② Frames",clips:"③ Clips",final:"④ Final",publish:"⑤ Publish"},
+// line icons (lucide, ISC licence), drawn in the text colour
+const IC={check:'<path d="M20 6 9 17l-5-5"/>',redo2:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+ search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+ up:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 12 12M20 4 8.12 15.88M14.8 14.8 20 20"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
+ play:'<path d="m7 4 13 8-13 8z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+ layers:'<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ vol:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',mute:'<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',flip:'<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 3v18"/>',
+ left:'<path d="M19 12H5M12 19l-7-7 7-7"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ before:'<path d="M4 4v16M20 12H9M13 8l-4 4 4 4"/>',after:'<path d="M20 4v16M4 12h11M11 8l4 4-4 4"/>',folder:'<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+ join:'<path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const NAMES={script:"Script",record:"Recording",avatar:"Avatar",scenes:"Scenes",frames:"Frames",clips:"Clips",final:"Final",publish:"Publish"},
  ORDER=["script","record","avatar","scenes","frames","clips","final","publish"];
 const showStep=k=>k!=="avatar"||(S.record&&S.record.kind==="audio")||S.stage==="avatar";
 let lastStage=null;
@@ -1080,7 +1121,7 @@ async function poll(force){const r=await fetch("/api/state");S=await r.json();
  if(S.stage!==lastStage){  // every approval moves the page to the next step, with a short "opening" screen
   const first=lastStage===null;lastStage=S.stage;
   if(first){view=S.stage;force=true}
-  else{moving=true;ov(`✅ Approved · opening ${NAMES[S.stage]}…`);
+  else{moving=true;ov(`Approved, opening ${NAMES[S.stage]}…`);
    setTimeout(()=>{view=S.stage;sig="";moving=false;ov("");render();window.scrollTo(0,0)},1200);return}}
  if(edDrag)return;  // a trim in progress: redraw after it
  const s=JSON.stringify([S,view]);if(force||s!==sig){sig=s;render()}}
@@ -1097,18 +1138,18 @@ function card(s){const st=s[view], pend=st.status==="pending", err=st.error;
  if(view==="clips"){  // the clip (or, while it renders, a blurred stand-in where it will play), then its start and end frames
   const busy=s.clips.status==="pending",show=s.media.clip&&!busy;
   const ph=`<figure class="ph"><div class="ph-box">${s.media.start?`<img src="/frames/${s.id}_start.png${v}">`:""}
-   <div class="ph-over">${busy?`<span class="spin"></span>${s.media.clip?"Re-rendering clip…":"Rendering clip…"}`:"Waiting to render"}<span class="ph-play">▶</span></div></div><figcaption>clip</figcaption></figure>`;
+   <div class="ph-over">${busy?`<span class="spin"></span>${s.media.clip?"Re-rendering clip…":"Rendering clip…"}`:"Waiting to render"}<span class="ph-play">${ic('play')}</span></div></div><figcaption>clip</figcaption></figure>`;
   m=`<div class="media">${show?`<figure><video src="/clips/${s.id}.mp4${v}" controls loop playsinline preload="metadata"></video><figcaption>clip</figcaption></figure>`:ph}
   ${s.media.start?`<figure><img src="/frames/${s.id}_start.png${v}"><figcaption>start</figcaption></figure>`:""}${s.media.end?`<figure><img src="/frames/${s.id}_end.png${v}"><figcaption>end</figcaption></figure>`:""}</div>`}
  const ready=view==="scenes"||(view==="frames"?s.media.start&&s.media.end:s.media.clip);
- const badge=pend?`<span class="badge b-pending"><span class="spin"></span>${st.note?"regenerating":"generating"}</span>`:err?`<span class="badge b-error">error</span>`:st.status==="approved"?`<span class="badge b-approved">approved</span>`:"";
- return `<section class="card ${pend?"pending":err?"error":st.status}"><div class="meta"><span class="id">${s.id}</span><span>${s.start.toFixed(1)}s to ${s.end.toFixed(1)}s</span>${badge}</div>
+ const badge=pend?`<span class="badge b-pending"><span class="spin"></span>${st.note?"regenerating":"generating"}</span>`:err?`<span class="badge b-error">error</span>`:st.status==="approved"?`<span class="badge b-approved">${ic('check')}approved</span>`:"";
+ return `<section class="card ${pend?"pending":err?"error":st.status}"><div class="meta"><span class="id">${s.id}</span><span class="tc">${fmt(s.start)} to ${fmt(s.end)}</span>${badge}</div>
  <p class="say">“${esc(s.text)}”</p><p class="see">${esc(s.see)}</p>${m}${err?`<p class="err">${esc(err)}</p>`:""}
  ${pend?"":`<div class="row"><textarea data-k="${view+s.id}" placeholder="What should change? (optional)" oninput="notes[this.dataset.k]=this.value">${esc(notes[view+s.id]??"")}</textarea>
- <button class="ghost" onclick="act('${view}','${s.id}','regen')">↻ Regenerate</button><button ${ready?"":"disabled"} onclick="act('${view}','${s.id}','approve')">✅ Approve</button></div>`}</section>`}
+ <button class="ghost" onclick="act('${view}','${s.id}','regen')">${ic('redo2')}Regenerate</button><button class="${st.status==="approved"?"ghost":""}" ${ready?"":"disabled"} onclick="act('${view}','${s.id}','approve')">${ic('check')}Approve</button></div>`}</section>`}
 function render(){document.getElementById("title").textContent=S.title;
  const cur=ORDER.indexOf(S.stage);
- document.getElementById("steps").innerHTML=ORDER.map((k,i)=>showStep(k)?`<span class="step ${k===view?"on":i<cur?"done":""}" onclick="view='${k}';sig='';render()">${NAMES[k]}</span>`:"").join("");
+ document.getElementById("steps").innerHTML=ORDER.map((k,i)=>showStep(k)?`<button class="step ${k===view?"on":i<cur?"done":""}" ${k===view?'aria-current="step"':""} onclick="view='${k}';sig='';render()">${i<cur&&k!==view?ic("check"):""}${NAMES[k]}</button>`:"").join("");
  document.getElementById("help").textContent=help();
  const btn=document.getElementById("stageBtn");
  if(ORDER.indexOf(view)>cur){document.getElementById("list").innerHTML=`<p class="hold">This stage opens after ${NAMES[S.stage]} is approved.</p>`;btn.style.display="none";return}
@@ -1125,38 +1166,38 @@ function render(){document.getElementById("title").textContent=S.title;
  btn.textContent=p?`Wait: ${p} working`:`Approve all → ${NAMES[nxt]}${cost}`; btn.disabled=p>0;
  btn.onclick=()=>post({stage:view,action:"approve-stage"});
  const ta=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
- let h="",part="";for(const s of S.shots){if(s.part!==part){part=s.part;h+=`<div class="part">${part==="hook"?"Hook · top half, you below":"Main · full screen"}</div>`}h+=card(s)}
+ let h="",part="";for(const s of S.shots){if(s.part!==part){part=s.part;h+=`<div class="part">${part==="hook"?"Hook <span>top half, you below</span>":"Main <span>full screen</span>"}</div>`}h+=card(s)}
  document.getElementById("list").innerHTML=h;
  if(ta){const t=document.querySelector(`textarea[data-k="${ta}"]`);if(t){t.focus();t.selectionStart=t.selectionEnd=t.value.length}}}
 function renderFinal(){const f=S.final||{},v=(k,l)=>S.out[k]?`<figure><video src="/out/${k}.mp4?v=${S.out[k]}" controls playsinline></video><figcaption>${l||k+".mp4"}</figcaption></figure>`:"";
  const pend=f.status==="pending";
  document.getElementById("list").innerHTML=`<div class="card final ${pend?"pending":f.status||""}">${pend?`<p><span class="spin"></span>Building…</p>`:""}
- <div class="media">${v("final.sfx.loudnorm","🔊 with sound effects")}${S.out["final.loudnorm"]?v("final.loudnorm",S.out["final.sfx.loudnorm"]?"without sound effects":"final.loudnorm.mp4"):v("final")}${v("hook")}${v("main")}</div>
+ <div class="media">${v("final.sfx.loudnorm","with sound effects")}${S.out["final.loudnorm"]?v("final.loudnorm",S.out["final.sfx.loudnorm"]?"without sound effects":"final.loudnorm.mp4"):v("final")}${v("hook")}${v("main")}</div>
  ${(S.out.final||S.out["final.loudnorm"])?"":`<p class="hold">The videos appear here once the clips are approved and built.</p>`}
- ${(()=>{const best=["final.sfx.loudnorm","final.loudnorm","final"].find(k=>S.out[k]),dl=(k,l)=>S.out[k]?`<a class="dl" href="/out/${k}.mp4?v=${S.out[k]}" download="${S.slug}_${/^final/.test(k)?"final":k}.mp4">⬇ ${l}</a>`:"";
+ ${(()=>{const best=["final.sfx.loudnorm","final.loudnorm","final"].find(k=>S.out[k]),dl=(k,l)=>S.out[k]?`<a class="dl" href="/out/${k}.mp4?v=${S.out[k]}" download="${S.slug}_${/^final/.test(k)?"final":k}.mp4">${ic('down')}${l}</a>`:"";
   return best?`<div class="dls">${dl(best,"Download the final video")}${dl("recording","Download my recording (enhanced)")}${dl("hook","Download hook (no sound)")}${dl("main","Download main (no sound)")}</div>
-  <p class="info" style="margin:4px 0 10px">Saves to this device: on a phone it goes to Downloads (Android) or Files › Downloads (iPhone). Hook and main are the picture only (the sound is in the final and in your recording). The cover and caption come with ⑤ Publish › Export.</p>`:""})()}
+  <p class="info" style="margin:4px 0 12px">Saves to this device: on a phone it goes to Downloads (Android) or Files › Downloads (iPhone). Hook and main are the picture only (the sound is in the final and in your recording). The cover and caption come with Publish › Export.</p>`:""})()}
  <div class="row"><textarea data-k="final" placeholder="Changes to the finished video?" oninput="notes.final=this.value">${esc(notes.final||"")}</textarea>
- <button class="ghost" onclick="post({stage:'final',action:'final-note',note:notes.final||''})">↻ Send note</button><button onclick="post({stage:'final',action:'final-approve',note:notes.final||''})">✅ Approve</button></div></div>`}
+ <button class="ghost" onclick="post({stage:'final',action:'final-note',note:notes.final||''})">${ic('redo2')}Send note</button><button class="${f.status==="approved"?"ghost":"go"}" onclick="post({stage:'final',action:'final-approve',note:notes.final||''})">${ic('check')}Approve</button></div></div>`}
 function renderPublish(){const P=S.publish||{},m=P.meta||{},busy=P.status==="pending"||P.status==="exporting";
- const fld=(k,label,rows)=>`<div style="margin:8px 0"><div class="info" style="display:flex;align-items:center;gap:8px">${label}<button class="ghost" style="margin-left:auto;padding:3px 10px;font-size:13px" onclick="copyField('${k}',this)">📋 Copy</button></div><textarea data-k="pub-${k}" rows="${rows}" style="width:100%" oninput="notes['pub-${k}']=this.value;autosave('publish')">${esc(notes['pub-'+k]??(Array.isArray(m[k])?m[k].join(k==="hashtags"?" ":", "):(m[k]||"")))}</textarea></div>`;
+ const fld=(k,label,rows)=>`<div style="margin:8px 0"><div class="info" style="display:flex;align-items:center;gap:8px">${label}<button class="ghost sm" style="margin-left:auto" onclick="copyField('${k}',this)">${ic('copy')}Copy</button></div><textarea data-k="pub-${k}" rows="${rows}" style="width:100%" oninput="notes['pub-${k}']=this.value;autosave('publish')">${esc(notes['pub-'+k]??(Array.isArray(m[k])?m[k].join(k==="hashtags"?" ":", "):(m[k]||"")))}</textarea></div>`;
  const tp=P.thumbPending||{};
  const th=(P.thumbs||[]).map(t=>{const k="thumb-"+t.name,busy1=t.name in tp;return `<div style="flex:1;max-width:300px">
-  <figure style="cursor:pointer;outline:${P.choice===t.name?"3px solid var(--ok)":"1px solid var(--line)"};border-radius:8px;position:relative" onclick="post({stage:'publish',id:'${t.name}',action:'pick'})">
-  <img src="/publish/${t.name}?v=${t.v}" style="${busy1?"opacity:.35":""}"><figcaption>${busy1?'<span class="spin"></span>regenerating':P.choice===t.name?"✅ chosen":"click to choose"}</figcaption></figure>
-  ${busy1?"":`<a class="dl" style="display:block;text-align:center;margin-top:6px" href="/publish/${t.name}?v=${t.v}" download="${S.slug}_${t.name.replace(/^thumb_/,"cover_")}">⬇ Download</a><textarea data-k="${k}" rows="2" style="width:100%;margin-top:6px" placeholder="Note for this thumbnail" oninput="notes['${k}']=this.value">${esc(notes[k]||"")}</textarea>
-  <button class="ghost" style="width:100%;margin-top:4px" onclick="post({stage:'publish',id:'${t.name}',action:'thumb-regen',note:notes['${k}']||''});notes['${k}']=''">↻ Regenerate</button>`}</div>`}).join("");
+  <figure class="pick ${P.choice===t.name?"on":""}" onclick="post({stage:'publish',id:'${t.name}',action:'pick'})">
+  <img src="/publish/${t.name}?v=${t.v}" style="${busy1?"opacity:.35":""}"><figcaption>${busy1?'<span class="spin"></span>regenerating':P.choice===t.name?ic("check")+" chosen":"click to choose"}</figcaption></figure>
+  ${busy1?"":`<a class="dl" style="width:100%;margin-top:8px" href="/publish/${t.name}?v=${t.v}" download="${S.slug}_${t.name.replace(/^thumb_/,"cover_")}">${ic('down')}Download</a><textarea data-k="${k}" rows="2" style="width:100%;margin-top:8px" placeholder="Note for this thumbnail" oninput="notes['${k}']=this.value">${esc(notes[k]||"")}</textarea>
+  <button class="ghost" style="width:100%;margin-top:4px" onclick="post({stage:'publish',id:'${t.name}',action:'thumb-regen',note:notes['${k}']||''});notes['${k}']=''">${ic('redo2')}Regenerate</button>`}</div>`}).join("");
  document.getElementById("list").innerHTML=`<div class="card ${busy?"pending":P.status||""}">
  ${busy?`<p><span class="spin"></span>${P.status==="exporting"?"Exporting…":"Preparing thumbnails and text…"}</p>`:""}${P.error?`<p class="err">${esc(P.error)}</p>`:""}
  <h3 style="margin:4px 0">Thumbnail</h3><div class="media">${th||'<p class="hold">Thumbnails appear here.</p>'}</div>
- <h3 style="margin:14px 0 0">Text</h3>${fld("title","Title (English)",2)}${fld("post","Caption · SEO keywords · hashtags (one blank line between them)",12)}
- <div class="row" style="margin:6px 0 14px"><button class="ghost" onclick="saveText()">💾 Save my text edits</button><span class="info" id="saved-publish"></span></div>
+ <h3 style="margin:16px 0 0">Text</h3>${fld("title","Title (English)",2)}${fld("post","Caption · SEO keywords · hashtags (one blank line between them)",12)}
+ <div class="row" style="margin:8px 0 16px"><button class="ghost" onclick="saveText()">Save my text edits</button><span class="info" id="saved-publish"></span></div>
  <div class="row"><textarea data-k="pub-note" placeholder="Note for Claude (new thumbnail idea, different title tone…)" oninput="notes['pub-note']=this.value">${esc(notes['pub-note']||"")}</textarea>
- <button class="ghost" ${busy?"disabled":""} onclick="post({stage:'publish',action:'publish-regen',note:notes['pub-note']||'',meta:pubMeta()})">↻ Regenerate</button>
- <button ${busy||!P.choice?"disabled":""} onclick="post({stage:'publish',action:'export',meta:pubMeta()})">⬇ Export</button></div>
- ${(P.exports||[]).length?`<h3 style="margin:16px 0 4px">Exported</h3><div class="dls">${P.exports.filter(f=>/\.(mp4|png|txt)$/.test(f)).map(f=>`<a class="dl" href="/${f}" download="${esc(f.split("/").pop())}">⬇ ${esc(f.split("/").pop())}</a>`).join("")}</div><p class="info">Each saves to this device (on a phone: Downloads, or Files › Downloads on iPhone).</p>`:""}</div>`}
+ <button class="ghost" ${busy?"disabled":""} onclick="post({stage:'publish',action:'publish-regen',note:notes['pub-note']||'',meta:pubMeta()})">${ic('redo2')}Regenerate</button>
+ <button class="go" ${busy||!P.choice?"disabled":""} onclick="post({stage:'publish',action:'export',meta:pubMeta()})">${ic('down')}Export</button></div>
+ ${(P.exports||[]).length?`<h3 style="margin:16px 0 4px">Exported</h3><div class="dls">${P.exports.filter(f=>/\.(mp4|png|txt)$/.test(f)).map(f=>`<a class="dl" href="/${f}" download="${esc(f.split("/").pop())}">${ic('down')}${esc(f.split("/").pop())}</a>`).join("")}</div><p class="info">Each saves to this device (on a phone: Downloads, or Files › Downloads on iPhone).</p>`:""}</div>`}
 function copyField(k,b){const t=document.querySelector(`textarea[data-k="pub-${k}"]`);const v=t?t.value:"";
- const done=()=>{b.textContent="✅ Copied";setTimeout(()=>b.textContent="📋 Copy",1500)};
+ const done=()=>{b.innerHTML=ic("check")+"Copied";setTimeout(()=>b.innerHTML=ic("copy")+"Copy",1500)};
  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(done)}else{t.select();document.execCommand("copy");done()}}
 function pubMeta(){const g=k=>notes['pub-'+k];const meta={};
  if(g("title")!==undefined)meta.title=g("title");if(g("post")!==undefined)meta.post=g("post");return meta}
@@ -1168,36 +1209,35 @@ function autosave(which){clearTimeout(saveTimers[which]);const tag=document.getE
  saveTimers[which]=setTimeout(async()=>{
   const body=which==="script"?{stage:"script",action:"script-save",text:notes['script-text']}:{stage:"publish",action:"publish-text",meta:pubMeta()};
   await fetch("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const t=document.getElementById("saved-"+which);if(t)t.textContent="✓ saved "+new Date().toLocaleTimeString()},1200)}
-function md(t){return esc(t).replace(/^### (.*)$/gm,'<h4 style="margin:12px 0 4px;color:var(--acc)">$1</h4>').replace(/^## (.*)$/gm,'<h3 style="margin:16px 0 6px">$1</h3>')
- .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- (.*)$/gm,'<div style="margin:2px 0 2px 14px">• $1</div>').replace(/\n\n/g,'<br>')}
-const EMO={curiosity:"🤔 Curiosity",fear:"😨 Fear",protective:"🛡️ Worry for family",smarter:"🧠 Now I'm smarter",surprise:"😲 Surprise",relief:"😌 Relief",
- anger:"😤 Anger",relatable:"🙋 Relatable",nostalgia:"🕰️ Nostalgia",humour:"😂 Humour",pride:"💪 Pride"},
- CAT={educational:["📘 Educational","#60A5FA"],infotainment:["🎯 Infotainment","#22D3EE"],entertainment:["🎉 Entertainment","#F472B6"]};
+  const t=document.getElementById("saved-"+which);if(t)t.textContent="Saved "+new Date().toLocaleTimeString()},1200)}
+function md(t){return esc(t).replace(/^### (.*)$/gm,'<h4 style="margin:12px 0 4px;color:var(--ink)">$1</h4>').replace(/^## (.*)$/gm,'<h3 style="margin:16px 0 8px">$1</h3>')
+ .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- (.*)$/gm,'<div style="margin:2px 0 2px 16px">• $1</div>').replace(/\n\n/g,'<br>')}
+const EMO={curiosity:"Curiosity",fear:"Fear",protective:"Worry for family",smarter:"Now I'm smarter",surprise:"Surprise",relief:"Relief",
+ anger:"Anger",relatable:"Relatable",nostalgia:"Nostalgia",humour:"Humour",pride:"Pride"},
+ CAT={educational:"Educational",infotainment:"Infotainment",entertainment:"Entertainment"};
 function badges(P){const A=P.analysis||{},busy=P.analysisStatus==="pending",has=!!A.category;
- const chip=(t,c,tip)=>`<span title="${esc(tip||"")}" style="display:inline-block;font-size:13px;border:1px solid ${c};color:${c};border-radius:999px;padding:2px 10px;margin:0 6px 6px 0">${t}</span>`;
- const btn=`<button class="ghost" style="font-size:13px;padding:4px 10px" onclick="post({stage:'script',action:'script-analyse',text:notes['script-text']??S.script.text})">🔍 ${has?"Analyse again":"Analyse"}</button>`;
- if(busy)return`<div class="card" style="margin:6px 0 10px"><span class="spin"></span>Claude is reading the category and emotions…</div>`;
- if(!has)return`<div class="card" style="margin:6px 0 10px;display:flex;align-items:center;gap:10px"><span class="info" style="flex:1">No category or emotion badges yet.</span>${btn}</div>`;
- const [cn,cc]=CAT[A.category]||[A.category,"var(--dim)"],ems=A.emotions||[];
+ const btn=`<button class="ghost sm" onclick="post({stage:'script',action:'script-analyse',text:notes['script-text']??S.script.text})">${ic('search')}${has?"Analyse again":"Analyse"}</button>`;
+ if(busy)return`<div class="card" style="margin:8px 0 12px"><span class="spin"></span>Claude is reading the category and emotions…</div>`;
+ if(!has)return`<div class="card" style="margin:8px 0 12px;display:flex;align-items:center;gap:12px"><span class="info" style="flex:1">No category or emotion badges yet.</span>${btn}</div>`;
+ const ems=A.emotions||[];
  const line=(lab,v)=>`<div style="font-size:14px;margin:2px 0">${lab} ${v?esc(v):`<span class="err">missing: add one</span>`}</div>`;
- return`<div class="card" style="margin:6px 0 10px">
-  <div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1">${chip(cn,cc,"Content bucket")}${ems.map(e=>chip(EMO[e.name]||e.name,"var(--warn)",e.line)).join("")||chip("No emotion","var(--err)")}</div>${btn}</div>
-  ${ems.filter(e=>e.line).map(e=>`<div class="info" style="font-size:13px">${EMO[e.name]||e.name}: “${esc(e.line)}”</div>`).join("")}
-  ${line("📤 Share:",A.share)}${line("🔖 Save:",A.save)}
+ return`<div class="card" style="margin:8px 0 12px">
+  <div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><span class="tag" title="Content bucket">${esc(CAT[A.category]||A.category)}</span>${ems.length?"":` <span class="err">No emotion</span>`}</div>${btn}</div>
+  ${ems.length?`<dl class="emos">${ems.map(e=>`<dt>${esc(EMO[e.name]||e.name)}</dt><dd>${e.line?`“${esc(e.line)}”`:""}</dd>`).join("")}</dl>`:""}
+  ${line("<b>Share:</b>",A.share)}${line("<b>Save:</b>",A.save)}
   ${A.verdict?`<div class="info" style="margin-top:4px">${esc(A.verdict)}</div>`:""}
   ${review(A)}
   ${A.stale?`<div style="color:var(--warn);font-size:13px;margin-top:4px">The script changed after this review. Analyse again for fresh scores.</div>`:""}</div>`}
 const SEC={hook:"Hook",main:"Main",cta:"CTA"},applied=new Set(),missing=new Set();
 function review(A){const sc=A.scores||{},sg=(A.suggestions||[]).map((x,i)=>({...x,i}));if(!Object.keys(sc).length&&!sg.length)return"";
  const col=n=>n>=8?"var(--ok)":n>=5?"var(--warn)":"var(--err)";
- return`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px">`+["hook","main","cta"].map(k=>{const s=sc[k],items=sg.filter(x=>x.section===k);if(!s&&!items.length)return"";
-  return`<div style="margin:8px 0 4px"><b>${SEC[k]}</b>${s?` <span style="color:${col(s.score)};font-weight:700">${s.score}/10</span> <span class="info">${esc(s.note||"")}</span>`:""}</div>`+
-  items.map(x=>{const done=applied.has(x.line);return`<div style="background:#0b1324;border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:4px 0;${done?"opacity:.45":""}">
-   <div style="font-size:13px;color:var(--err);text-decoration:line-through">${esc(x.line)}</div>
-   <div style="font-size:14px;color:var(--ok);margin:2px 0">${esc(x.rewrite)}</div>
+ return`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px">`+["hook","main","cta"].map(k=>{const s=sc[k],items=sg.filter(x=>x.section===k);if(!s&&!items.length)return"";
+  return`<div style="margin:8px 0 4px"><b>${SEC[k]}</b>${s?` <span style="color:${col(s.score)};font-weight:600">${s.score}/10</span> <span class="info">${esc(s.note||"")}</span>`:""}</div>`+
+  items.map(x=>{const done=applied.has(x.line);return`<div class="sug ${done?"done":""}">
+   <div class="old">${esc(x.line)}</div>
+   <div class="new">${esc(x.rewrite)}</div>
    <div class="row" style="align-items:center"><span class="info" style="flex:1;font-size:13px">${x.emotion?(EMO[x.emotion]||x.emotion)+" · ":""}${esc(x.issue)}</span>
-   ${missing.has(x.line)?`<span class="err">This line changed in the script: edit it by hand</span>`:done?`<span class="info" style="font-size:13px">Applied</span>`:`<button class="ghost" style="font-size:13px;padding:3px 10px" onclick="applySg(${x.i})">✓ Apply</button>`}</div></div>`}).join("")}).join("")+`</div>`}
+   ${missing.has(x.line)?`<span class="err">This line changed in the script: edit it by hand</span>`:done?`<span class="info" style="font-size:13px">Applied</span>`:`<button class="ghost sm" onclick="applySg(${x.i})">Apply</button>`}</div></div>`}).join("")}).join("")+`</div>`}
 function applySg(i){const x=(S.script.analysis.suggestions||[])[i],cur=notes['script-text']??S.script.text;
  if(!cur.includes(x.line)){missing.add(x.line);sig="";render();return}
  notes['script-text']=cur.replace(x.line,x.rewrite);applied.add(x.line);
@@ -1206,49 +1246,49 @@ function applySg(i){const x=(S.script.analysis.suggestions||[])[i],cur=notes['sc
  sig="";render()}
 function renderScript(){const P=S.script||{},busy=P.status==="pending",has=(P.text||"").trim().length>0;
  const bBusy=P.briefStatus==="pending",hasBrief=(P.brief||"").trim().length>0;
- const briefCard=`<div class="card ${bBusy?"pending":""}"><h3 style="margin:4px 0">1 · Understand the concept</h3>
+ const briefCard=`<div class="card ${bBusy?"pending":""}"><h3 style="margin:4px 0">1. Understand the concept</h3>
   ${hasBrief?`<div style="max-height:520px;overflow:auto;padding-right:8px">${md(P.brief)}</div>`:""}
   ${bBusy?`<p><span class="spin"></span>Claude is writing the explanation${P.topic?` of “${esc(P.topic)}”`:""}…</p>`:`
   <div class="row" style="margin-top:8px"><textarea data-k="brief-topic" rows="1" placeholder="Topic, e.g. How does a mouse work?" oninput="notes['brief-topic']=this.value">${esc(notes['brief-topic']??(P.topic||""))}</textarea>
-  <button class="ghost" onclick="post({stage:'script',action:'brief-request',topic:notes['brief-topic']??(S.script.topic||''),note:notes['brief-note']||''})">📖 ${hasBrief?"Explain again":"Explain the concept"}</button></div>
-  ${hasBrief?`<div class="row" style="margin-top:6px"><textarea data-k="brief-note" rows="1" placeholder="Question or what to go deeper on (optional)" oninput="notes['brief-note']=this.value">${esc(notes['brief-note']||"")}</textarea></div>`:""}`}</div>`;
- if(!has&&!busy){document.getElementById("list").innerHTML=briefCard+`<div class="card ${P.error?"error":""}"><h3 style="margin:4px 0">2 · Your raw inputs</h3>${P.error?`<p class="err">${esc(P.error)}</p>`:""}
+  <button class="ghost" onclick="post({stage:'script',action:'brief-request',topic:notes['brief-topic']??(S.script.topic||''),note:notes['brief-note']||''})">${hasBrief?"Explain again":"Explain the concept"}</button></div>
+  ${hasBrief?`<div class="row" style="margin-top:8px"><textarea data-k="brief-note" rows="1" placeholder="Question or what to go deeper on (optional)" oninput="notes['brief-note']=this.value">${esc(notes['brief-note']||"")}</textarea></div>`:""}`}</div>`;
+ if(!has&&!busy){document.getElementById("list").innerHTML=briefCard+`<div class="card ${P.error?"error":""}"><h3 style="margin:4px 0">2. Your raw inputs</h3>${P.error?`<p class="err">${esc(P.error)}</p>`:""}
   <p class="info">Topic, rough notes, facts, the points you want to make, an example you like, even a rough draft in any order. Claude structures it into Hook, Main and CTA.</p>
   <textarea data-k="topic" rows="14" style="width:100%" placeholder="e.g. Wi-Fi kaise kaam karta hai. Router radio waves bhejta hai, 2.4 vs 5 GHz, deewar ke peeche signal kyun weak hota hai…" oninput="notes.topic=this.value;rawSave()">${esc(notes.topic??(S.script.raw||""))}</textarea>
-  <div class="row" style="margin-top:8px"><button onclick="post({stage:'script',action:'script-draft',topic:notes.topic||''})">✍️ Structure into a script</button></div></div>`;return}
+  <div class="row" style="margin-top:8px"><button class="go" onclick="post({stage:'script',action:'script-draft',topic:notes.topic||''})">Structure into a script</button></div></div>`;return}
  document.getElementById("list").innerHTML=(hasBrief?`<details class="card"><summary class="info" style="cursor:pointer">The concept explanation</summary>${md(P.brief)}</details>`:"")+"<div id='scriptCard'></div>";
  document.getElementById("scriptCard").innerHTML=`<div class="card ${busy?"pending":P.status||""}">
   ${busy?`<p><span class="spin"></span>Claude is structuring your inputs into Hook, Main and CTA…</p>`:""}${P.error?`<p class="err">${esc(P.error)}</p>`:""}
-  ${has?badges(P)+`<div class="info">Script · [Hook] [Main] [CTA] · edit freely</div><textarea data-k="script-text" rows="24" style="width:100%" ${busy?"disabled":""} oninput="notes['script-text']=this.value;autosave('script')">${esc(notes['script-text']??P.text)}</textarea>
-  ${P.status==="approved"&&!busy?`<div class="row" style="margin:8px 0;align-items:center"><span class="badge b-approved" style="margin:0">✅ Approved</span>
+  ${has?badges(P)+`<div class="info">The script, in [Hook] [Main] [CTA]. Edit it freely</div><textarea data-k="script-text" rows="24" style="width:100%" ${busy?"disabled":""} oninput="notes['script-text']=this.value;autosave('script')">${esc(notes['script-text']??P.text)}</textarea>
+  ${P.status==="approved"&&!busy?`<div class="row" style="margin:8px 0;align-items:center"><span class="badge b-approved" style="margin:0">${ic('check')}approved</span>
    <span class="info">You can still edit or regenerate it${S.record&&S.record.file?" (you have already uploaded a take, so re-shoot if the words change)":""}.</span>
-   <button style="margin-left:auto" onclick="view='record';sig='';render()">Go to ⓵ Recording →</button></div>`:""}
-  ${busy?"":`<div class="row" style="margin:8px 0"><button class="ghost" onclick="post({stage:'script',action:'script-save',text:notes['script-text']??S.script.text})">💾 Save my edits</button><span class="info" id="saved-script"></span></div>
+   <button style="margin-left:auto" onclick="view='record';sig='';render()">Go to Recording${ic('right')}</button></div>`:""}
+  ${busy?"":`<div class="row" style="margin:8px 0"><button class="ghost" onclick="post({stage:'script',action:'script-save',text:notes['script-text']??S.script.text})">Save my edits</button><span class="info" id="saved-script"></span></div>
   <div class="row"><textarea data-k="script-note" placeholder="Note for Claude (shorter hook, simpler words, add an example…)" oninput="notes['script-note']=this.value">${esc(notes['script-note']||"")}</textarea>
-  <button class="ghost" onclick="post({stage:'script',action:'script-regen',note:notes['script-note']||'',text:notes['script-text']??S.script.text});notes['script-note']='';delete notes['script-text']">↻ Regenerate</button>
-  ${P.status==="approved"&&notes['script-text']===undefined?"":`<button onclick="post({stage:'script',action:'script-approve',text:notes['script-text']??S.script.text})">✅ ${P.status==="approved"?"Approve changes":"Approve script"}</button>`}</div>`}`:""}</div>`}
+  <button class="ghost" onclick="post({stage:'script',action:'script-regen',note:notes['script-note']||'',text:notes['script-text']??S.script.text});notes['script-note']='';delete notes['script-text']">${ic('redo2')}Regenerate</button>
+  ${P.status==="approved"&&notes['script-text']===undefined?"":`<button class="go" onclick="post({stage:'script',action:'script-approve',text:notes['script-text']??S.script.text})">${ic('check')}${P.status==="approved"?"Approve changes":"Approve script"}</button>`}</div>`}`:""}</div>`}
 // 📱 Insta Edits: Claude builds an Edits-app project from the uploaded pieces (cuts, pauses, clean-up); the presenter
 // reviews it in Edits on the Mac or phone, then "Use my Edits cut" has Claude export it once as the take.
 function instaCard(){const I=S.insta||{},busy=I.status==="pending",R=S.record||{};
- return `<div class="card ${busy?"pending":I.error?"error":I.status||""}"><h3 style="margin:4px 0">📱 Edit in Insta Edits</h3>
+ return `<div class="card ${busy?"pending":I.error?"error":I.status||""}"><h3 style="margin:4px 0">Edit in Insta Edits</h3>
   <p class="info">Instead of the editor above: Claude puts your pieces into an Edits app project, cuts the pauses and repeats and cleans the sound and picture. You review it in Edits (Mac or phone), then use it as your take.</p>
   ${busy?`<p><span class="spin"></span>${I.phase==="export"?"Exporting your Edits cut and checking the take…":"Claude is building your Edits project…"}</p>`:""}
   ${I.error?`<p class="err">${esc(I.error)}</p>`:""}
   ${I.status==="review"&&I.project&&!busy?`<p>Ready in Edits: <b>${esc(I.project)}</b>. Open it in the Edits app, check it, then press Use my Edits cut, or leave a note for changes.</p>`:""}
   <textarea id="instaNote" placeholder="Anything Claude should know for the edit (optional)" ${busy?"disabled":""} style="width:100%;min-height:44px">${esc(notes['insta']??"")}</textarea>
-  <div class="row" style="margin-top:6px">
-  <button ${busy||R.status==="pending"?"disabled":""} onclick="notes['insta']=document.getElementById('instaNote').value;post({stage:'record',action:'insta-request',note:notes['insta']})">📱 ${I.project?"Redo in Insta Edits":"Edit in Insta Edits"}</button>
+  <div class="row" style="margin-top:8px">
+  <button ${busy||R.status==="pending"?"disabled":""} onclick="notes['insta']=document.getElementById('instaNote').value;post({stage:'record',action:'insta-request',note:notes['insta']})">${I.project?"Redo in Insta Edits":"Edit in Insta Edits"}</button>
   ${I.status==="review"&&I.project&&!busy?`<button onclick="post({stage:'record',action:'insta-use',note:document.getElementById('instaNote').value})">Use my Edits cut ›</button>`:""}</div></div>`}
 function renderRecord(){const R=S.record||{},busy=R.status==="pending",A=S.avatar||{},audio=R.kind==="audio";
  const img=A.image||{},imgBusy=img.status==="pending";
  document.getElementById("list").innerHTML=`<div class="card ${busy?"pending":R.status||""}">
   ${busy?`<p><span class="spin"></span>${audio?"Checking the audio, transcribing it and splitting it into hook, main and CTA…":"Checking the take, transcribing it and writing the scenes…"}</p>`:""}${R.error?`<p class="err">${esc(R.error)}</p>`:""}
-  ${R.file?`<p>Uploaded: <b>${esc(R.file)}</b> (${R.mb} MB) · ${audio?"🎙 audio only: your hook and CTA will use your avatar":"🎥 video"}</p>`:""}
-  <h3 style="margin:6px 0">Upload your take</h3><p class="info">One or more 9:16 videos (pick several at once, or add more later), face in the upper middle of the frame. Or only the audio of the script: then add a photo of yourself below. Every upload opens in the editor below, where you join, split and cut it before Claude uses it.</p>
+  ${R.file?`<p>Uploaded: <b>${esc(R.file)}</b> (${R.mb} MB) · ${audio?"audio only: your hook and CTA will use your avatar":"video"}</p>`:""}
+  <h3 style="margin:8px 0">Upload your take</h3><p class="info">One or more 9:16 videos (pick several at once, or add more later), face in the upper middle of the frame. Or only the audio of the script: then add a photo of yourself below. Every upload opens in the editor below, where you join, split and cut it before Claude uses it.</p>
   <div class="row"><input type="file" id="take" multiple accept="video/*,audio/*" style="display:none" onchange="uploadParts(this.files)">
-  <button ${busy||edBusy()||upBusy?"disabled":""} onclick="document.getElementById('take').click()">＋ ${(S.edit.parts||[]).length?"Add more videos":"Choose videos to upload"}</button></div>
-  <div id="prog" class="info" style="margin-top:6px">${esc(upMsg)}</div>
-  ${R.file&&!(S.edit.parts||[]).length&&!busy?`<div class="row" style="margin-top:8px"><button class="ghost" onclick="post({stage:'record',action:'edit-import'})">✂ Edit this take</button></div>`:""}</div>
+  <button class="${(S.edit.parts||[]).length?"ghost":"go"}" ${busy||edBusy()||upBusy?"disabled":""} onclick="document.getElementById('take').click()">${ic('plus')}${(S.edit.parts||[]).length?"Add more videos":"Choose videos to upload"}</button></div>
+  <div id="prog" class="info" style="margin-top:8px">${esc(upMsg)}</div>
+  ${R.file&&!(S.edit.parts||[]).length&&!busy?`<div class="row" style="margin-top:8px"><button class="ghost" onclick="post({stage:'record',action:'edit-import'})">${ic('cut')}Edit this take</button></div>`:""}</div>
   <div id="edHost"></div>
   ${(S.edit.parts||[]).length&&!audio?instaCard():""}
   ${audio?`<div class="card ${imgBusy?"pending":img.error?"error":img.status||""}"><h3 style="margin:4px 0">Your avatar photo</h3>
@@ -1256,12 +1296,12 @@ function renderRecord(){const R=S.record||{},busy=R.status==="pending",A=S.avata
   ${A.photo?`<div class="media"><figure><img src="/recording/${A.photo}"><figcaption>current photo</figcaption></figure></div>`:""}
   ${imgBusy?`<p><span class="spin"></span>Checking the photo and making the avatar pictures…</p>`:""}${img.error?`<p class="err">${esc(img.error)}</p>`:""}
   <div class="row"><input type="file" id="avatarFile" accept="image/*" ${imgBusy?"disabled":""} style="flex:1;color:var(--ink)">
-  <button ${imgBusy?"disabled":""} onclick="upload('avatarFile','/api/upload-avatar','prog2')">⬆ Upload photo</button>
-  ${A.last?`<button class="ghost" ${imgBusy?"disabled":""} onclick="post({stage:'avatar',action:'avatar-use-last'})">↺ Use last avatar image</button>`:""}</div>
-  <div id="prog2" class="info" style="margin-top:6px"></div>
-  ${A.phase&&A.phase!=="image"&&A.phase!=="rejected"?`<div class="row" style="margin-top:8px"><button onclick="view='avatar';sig='';render()">Go to ⓵½ Avatar →</button></div>`:""}</div>`:""}
+  <button ${imgBusy?"disabled":""} onclick="upload('avatarFile','/api/upload-avatar','prog2')">${ic('up')}Upload photo</button>
+  ${A.last?`<button class="ghost" ${imgBusy?"disabled":""} onclick="post({stage:'avatar',action:'avatar-use-last'})">${ic('undo')}Use last avatar image</button>`:""}</div>
+  <div id="prog2" class="info" style="margin-top:8px"></div>
+  ${A.phase&&A.phase!=="image"&&A.phase!=="rejected"?`<div class="row" style="margin-top:8px"><button onclick="view='avatar';sig='';render()">Go to Avatar${ic('right')}</button></div>`:""}</div>`:""}
   <div class="card">
-  <details style="margin-top:14px"><summary class="info" style="cursor:pointer">Read the approved script</summary>
+  <details style="margin-top:16px"><summary class="info" style="cursor:pointer">Read the approved script</summary>
   <pre style="white-space:pre-wrap;font:inherit;color:var(--ink)">${esc(S.script.text||"")}</pre></details></div>`;edMount()}
 // ── Take editor, laid out like Instagram's Edits: preview, play bar, a timeline that scrolls under a fixed
 // playhead (ruler, filmstrip, white trim handles on the selected piece, ＋ at the end) and a tool bar below ──
@@ -1310,7 +1350,7 @@ async function edTick(){if(!edPlaying)return;if(!edSwitch&&edCur>=0&&ED[edCur]){
     if(Math.abs(edNext.playbackRate-want)>0.02)edNext.playbackRate=want}}
   if(edVid.currentTime>=s.out-0.03||edVid.ended){if(edCur+1<ED.length){if(!edSwap()){edSwitch=true;await edShow(edStart(edCur+1)+0.001);edSwitch=false;if(edPlaying)edVid.play()}}
    else{edT=edTotal();edPause()}}edHead()}requestAnimationFrame(edTick)}
-function edBtn(){const b=document.getElementById("edPlayBtn");if(b)b.textContent=edPlaying?"❚❚":"▶"}
+function edBtn(){const b=document.getElementById("edPlayBtn");if(b)b.innerHTML=ic(edPlaying?"pause":"play")}
 function edTimeTxt(){const tm=document.getElementById("edTime");if(tm)tm.innerHTML=`${fmt(edT)} <span>/ ${fmt(edTotal())}</span>`}
 function edHead(){edTimeTxt();const sc=document.getElementById("edSc");
  if(sc&&!edDrag){const x=Math.round(edT*edPPS);if(Math.abs(sc.scrollLeft-x)>=1){edProgAt=x;sc.scrollLeft=x}}}
@@ -1430,17 +1470,17 @@ function edCompare(which){if(which===edCmp)return;const from=edCmp==="enh"?edEnh
 function edMergePanel(E){if(!edPrevOpen)return "";const P=E.preview||{},J=E.enhanceJob||{},EN=E.enhance||{},fresh=P.status==="done"&&P.sig===E.sig;
  const busy=J.status==="rendering"?`${esc(J.step||"Enhancing")}… ${J.progress||0}%`:P.status==="rendering"?`Merging the whole take… ${P.progress||0}%`:"";
  const enh=edEnhFresh(E);if(!busy&&!enh&&edCmp==="enh")edCmp="orig";  // only once nothing is being made
- return `<div class="edx-merge">${busy?`<p style="margin:6px 0"><span class="spin"></span>${busy}</p>`
+ return `<div class="edx-merge">${busy?`<p style="margin:8px 0"><span class="spin"></span>${busy}</p>`
   :J.status==="error"?`<p class="err">${esc(J.error)}</p>`:P.status==="error"?`<p class="err">${esc(P.error)}</p>`:""}
-  ${!busy&&P.v?`${enh?`<div class="edx-ab"><button data-k="orig" class="${edCmp==="orig"?"on":""}" onclick="edCompare('orig')">Original</button><button data-k="enh" class="${edCmp==="enh"?"on":""}" onclick="edCompare('enh')">✨ Enhanced</button></div>`:""}
+  ${!busy&&P.v?`${enh?`<div class="edx-ab"><button data-k="orig" class="${edCmp==="orig"?"on":""}" onclick="edCompare('orig')">Original</button><button data-k="enh" class="${edCmp==="enh"?"on":""}" onclick="edCompare('enh')">Enhanced</button></div>`:""}
    <div class="edx-cmp" id="edPrevBox"></div>`:""}
   ${!busy&&enh&&(EN.report||[]).length?`<ul class="edx-rep">${EN.report.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
    <label class="row" style="gap:8px;font-size:14px;cursor:pointer"><input type="checkbox" ${EN.on?"checked":""} onchange="post({stage:'record',action:'edit-enhance-use',on:this.checked})">
    Use the enhancement in my take (Use as my take applies it at full quality)</label>`:""}
   <div class="row"><span class="info" style="flex:1">${busy?"":P.v?(fresh?(enh?"Switch Original ↔ Enhanced while it plays: it carries on from the same moment."
-   :"The whole take in one go, as it will sound: the sound is blended at every join. Press ✨ Auto to enhance it and compare.")
-   :"⚠ The timeline changed since this merge: press Merge or ✨ Auto again to hear the changes."):""}</span>
-   <button class="ghost" style="padding:4px 10px" onclick="edPrevOpen=false;edPrevVid.pause();edEnhVid.pause();edDraw()">✕ Close</button></div></div>`}
+   :"The whole take in one go, as it will sound: the sound is blended at every join. Press Auto to enhance it and compare.")
+   :"The timeline changed since this merge: press Merge or Auto again to hear the changes."):""}</span>
+   <button class="ghost" onclick="edPrevOpen=false;edPrevVid.pause();edEnhVid.pause();edDraw()">Close</button></div></div>`}
 function edMountPrev(E){const box=document.getElementById("edPrevBox"),P=E.preview||{},J=E.enhanceJob||{};if(!box)return;
  const enh=edEnhFresh(E);box.appendChild(edPrevVid);if(enh)box.appendChild(edEnhVid);
  const a=`/recording/preview.mp4?v=${P.v}`;if(edPrevVid.dataset.src!==a){edPrevVid.dataset.src=a;edPrevVid.src=a}
@@ -1450,7 +1490,7 @@ function edMountPrev(E){const box=document.getElementById("edPrevBox"),P=E.previ
  const ready=edCmp==="enh"?enh:P.status==="done";
  if(edPrevWant&&ready&&!((E.enhanceJob||{}).status==="rendering")){edPrevWant=false;cur.currentTime=0;cur.play().catch(()=>{})}}
 // ⏸ Pauses: the server finds the silences in each upload (once a file); every one inside a piece is split out as
-// its own piece, marked in orange, with 0.1 s of quiet left on the speech side so no word is clipped. Nothing is
+// its own piece, marked in yellow, with 0.1 s of quiet left on the speech side so no word is clipped. Nothing is
 // deleted: tap one to watch it and delete it, keep it, or delete them all at once.
 let edPzBusy=false;
 async function edPauses(){if(edPzBusy||edLocked()||!ED.length)return;edPzBusy=true;edPause();edDraw();let msg="";
@@ -1474,27 +1514,27 @@ async function edPauses(){if(edPzBusy||edLocked()||!ED.length)return;edPzBusy=tr
     if(s.g!==lastG||!runG){runG=edNewId();lastG=s.g}x.g=runG;out.push(x)}}
   if(!n)msg="No pauses found: the speech runs on without gaps of more than half a second.";
   else{edChange(()=>{ED=out;edSel=-1;edSheet=""});
-   msg=`Found ${n} pause${n>1?"s":""} (${secs.toFixed(1)} s), marked in orange. Tap one to watch it, then delete or keep it.`}
+   msg=`Found ${n} pause${n>1?"s":""} (${secs.toFixed(1)} s), marked in yellow. Tap one to watch it, then delete or keep it.`}
  }catch(e){msg="Could not look for pauses: "+e}
  edPzBusy=false;edDraw();edMsg(msg,9000)}
 function edUse(){edSaveNow().then(()=>{edPause();edSel=-1;edSheet="";post({stage:'record',action:'edit-render'})})}
 function edDraw(){const host=document.getElementById("edHost");if(!host)return;const E=S.edit||{},Rn=E.render||{},R=S.record||{};
  const busy=Rn.status==="rendering",lk=edLocked(),later=ORDER.indexOf(S.stage)>ORDER.indexOf("record");
  host.innerHTML=`<div class="edx">
- <div class="edx-top"><h3>✂ Editor</h3>
-  <button class="edx-ic" title="Zoom out (or pinch the timeline)" onclick="edZoom(1/1.6)">－</button><button class="edx-ic" title="Zoom in" onclick="edZoom(1.6)">＋</button>
-  <button class="edx-mbtn" title="Join every piece into one video, sound blended at the joins, and play it in one go" ${!ED.length||lk||(E.preview||{}).status==="rendering"||(E.enhanceJob||{}).status==="rendering"?"disabled":""} onclick="edMerge()">⧉ Merge &amp; play</button>
-  <button class="edx-mbtn" title="Measure loudness, brightness and colour, fix them, and compare Original with Enhanced" ${!ED.length||lk||(E.preview||{}).status==="rendering"||(E.enhanceJob||{}).status==="rendering"?"disabled":""} onclick="edAuto()">✨ Auto</button>
-  <button class="edx-mbtn" title="Find the pauses in your speech and split each one out, marked in orange, to review and delete" ${!ED.length||lk||edPzBusy?"disabled":""} onclick="edPauses()">${edPzBusy?'<span class="spin"></span>Finding pauses…':"⏸ Pauses"}</button>
+ <div class="edx-top"><h3>Editor</h3>
+  <button class="edx-ic" title="Zoom out (or pinch the timeline)" onclick="edZoom(1/1.6)">${ic('minus')}</button><button class="edx-ic" title="Zoom in" onclick="edZoom(1.6)">${ic('plus')}</button>
+  <button class="ghost" title="Join every piece into one video, sound blended at the joins, and play it in one go" ${!ED.length||lk||(E.preview||{}).status==="rendering"||(E.enhanceJob||{}).status==="rendering"?"disabled":""} onclick="edMerge()">${ic('layers')}Merge &amp; play</button>
+  <button class="ghost" title="Measure loudness, brightness and colour, fix them, and compare Original with Enhanced" ${!ED.length||lk||(E.preview||{}).status==="rendering"||(E.enhanceJob||{}).status==="rendering"?"disabled":""} onclick="edAuto()">${ic('sliders')}Auto</button>
+  <button class="ghost" title="Find the pauses in your speech and split each one out, marked in yellow, to review and delete" ${!ED.length||lk||edPzBusy?"disabled":""} onclick="edPauses()">${edPzBusy?'<span class="spin"></span>Finding pauses…':ic("pause")+"Pauses"}</button>
   ${busy?`<span class="info"><span class="spin"></span>Putting your take together… ${Rn.progress||0}%</span>`
    :R.status==="pending"?`<span class="info"><span class="spin"></span>Claude is checking the take</span>`
-   :`<button class="edx-next" ${ED.length?"":"disabled"} onclick="edUse()">Use as my take ›</button>`}</div>
+   :`<button class="go" ${ED.length?"":"disabled"} onclick="edUse()">Use as my take ›</button>`}</div>
  ${edMergePanel(E)}
  <div class="edx-pv" id="edVidBox"></div>
  <div class="edx-ctl"><div class="edx-time" id="edTime"></div>
-  <button class="edx-ic edx-play" id="edPlayBtn" onclick="edPlaying?edPause():edPlay()" ${ED.length?"":"disabled"}>▶</button>
-  <div style="text-align:right"><button class="edx-ic" title="Undo (⌘Z)" onclick="ED_OPS.undo()" ${lk?"disabled":""}>↶</button><button class="edx-ic" title="Redo (⇧⌘Z)" onclick="ED_OPS.redo()" ${lk?"disabled":""}>↷</button></div></div>
- <div class="edx-tl"><div class="edx-sc" id="edSc" onscroll="edOnScroll()" onpointerdown="edPanStart(event)"><div class="edx-in" id="edIn"></div></div><div class="edx-ph"></div><button class="edx-join" id="edJoinDot" title="Join these two pieces" onclick="ED_OPS.join()">⊕</button></div>
+  <button class="edx-ic edx-play" id="edPlayBtn" onclick="edPlaying?edPause():edPlay()" ${ED.length?"":"disabled"}>${ic('play')}</button>
+  <div style="text-align:right"><button class="edx-ic" title="Undo (⌘Z)" onclick="ED_OPS.undo()" ${lk?"disabled":""}>${ic('undo')}</button><button class="edx-ic" title="Redo (⇧⌘Z)" onclick="ED_OPS.redo()" ${lk?"disabled":""}>${ic('redo')}</button></div></div>
+ <div class="edx-tl"><div class="edx-sc" id="edSc" onscroll="edOnScroll()" onpointerdown="edPanStart(event)"><div class="edx-in" id="edIn"></div></div><div class="edx-ph"></div><button class="edx-join" id="edJoinDot" title="Join these two pieces" onclick="ED_OPS.join()">${ic('join')}</button></div>
  <div class="edx-sheet" id="edSheet"></div>
  <div class="edx-bar" id="edBar"></div>
  <div class="edx-foot"><div id="edMsg" style="min-height:18px;color:var(--warn)">${Date.now()<edMsgUntil?esc(edMsgTxt):""}</div>
@@ -1511,43 +1551,43 @@ function edTrack(){const inn=document.getElementById("edIn"),sc=document.getElem
   ticks+=`<i class="${maj?"l":""}" style="left:${(t*pps).toFixed(1)}px"></i>`+(maj?`<b style="left:${(t*pps).toFixed(1)}px">${fmtR(t)}</b>`:"")}
  const [sa,sb]=edSel>=0?edRange(edSel):[-1,-2];
  const segs=ED.map((x,i)=>{const w=Math.max(4,edDur(x)*pps),p=EDP[x.file]||{},st=p.strip,cover=x.file.replace(/\.[^.]+$/,".jpg");let film="";
-  if(p.kind==="audio")film=`<div class="aud">🎙</div>`;
+  if(p.kind==="audio")film=`<div class="aud">${ic('mic')}</div>`;
   else if(st){const n=Math.ceil(w/TW);for(let k=0;k<n;k++){const ts=x.in+((k*TW+TW/2)/pps)*x.speed,idx=Math.max(0,Math.min(st.n-1,Math.round(ts/st.every)));
    film+=`<div class="tile" style="background-image:url('/recording/parts/${st.file}');background-size:${st.n*TW}px 60px;background-position:-${idx*TW}px 0${x.flip?";transform:scaleX(-1)":""}"></div>`}}
-  const fx=[x.speed!==1?(+x.speed.toFixed(2))+"×":"",x.vol===0?"🔇":x.vol!==1?Math.round(x.vol*100)+"%":"",x.flip?"⇋":""].filter(Boolean).join(" ");
+  const fx=[x.speed!==1?(+x.speed.toFixed(2))+"×":"",x.vol===0?ic("mute"):x.vol!==1?Math.round(x.vol*100)+"%":"",x.flip?ic("flip"):""].filter(Boolean).join(" ");
   const gl=edSameG(i,i+1),gr=edSameG(i-1,i),insel=i>=sa&&i<=sb,[ga,gb]=edRange(i);
   return `<div class="edx-seg ${x.pause?"pz":""} ${insel?"sel":""} ${i===sa?"first":""} ${i===sb?"last":""} ${gl?"gl":""} ${gr?"gr":""}" style="width:${w.toFixed(1)}px" onclick="edPick(${i},event)">
    <div class="film" style="${!st&&p.kind!=="audio"?`background-image:url('/recording/parts/${cover}')`:""}">${film}</div>
-   <span class="lab">${x.pause?(w>26?"⏸"+(w>60?" "+edDur(x).toFixed(1)+"s":""):""):gr?"":(()=>{const d=ED.slice(ga,gb+1).reduce((t,y)=>t+edDur(y),0),ww=d*pps;return (ww>70?fmt(d):"")+(gb>ga&&ww>110?" · joined":"")})()}${fx&&w>40&&!gr?" "+fx:""}</span>
+   <span class="lab">${x.pause?(w>26?ic("pause")+(w>60?" "+edDur(x).toFixed(1)+"s":""):""):gr?"":(()=>{const d=ED.slice(ga,gb+1).reduce((t,y)=>t+edDur(y),0),ww=d*pps;return (ww>70?fmt(d):"")+(gb>ga&&ww>110?" · joined":"")})()}${fx&&w>40&&!gr?" "+fx:""}</span>
    ${insel&&!lk&&i===sa?`<div class="edx-h l" onpointerdown="edGrab(event,${i},'l')">‹</div>`:""}${insel&&!lk&&i===sb?`<div class="edx-h r" onpointerdown="edGrab(event,${i},'r')">›</div>`:""}</div>`}).join("");
  inn.innerHTML=`<div class="edx-ruler" style="width:${(tot*pps).toFixed(1)}px">${ticks}</div>
-  <div class="edx-track" onclick="if(event.target===this&&edSel>=0&&Date.now()-edDragEndAt>300){edSel=-1;edSheet='';edTrack()}">${segs||'<span class="info" style="white-space:nowrap">Empty: add a video with ＋, or undo.</span>'}
-  <button class="edx-add" title="Add videos" ${lk||upBusy?"disabled":""} onclick="event.stopPropagation();document.getElementById('take').click()">＋</button></div>`;
+  <div class="edx-track" onclick="if(event.target===this&&edSel>=0&&Date.now()-edDragEndAt>300){edSel=-1;edSheet='';edTrack()}">${segs||'<span class="info" style="white-space:nowrap">Empty: add a video with +, or undo.</span>'}
+  <button class="edx-add" title="Add videos" ${lk||upBusy?"disabled":""} onclick="event.stopPropagation();document.getElementById('take').click()">${ic('plus')}</button></div>`;
  edBarDraw()}
 function edBarDraw(){const bar=document.getElementById("edBar");if(!bar||!ED)return;const lk=edLocked();
- const B=(ic,l,fn,dis)=>`<button ${lk||dis?"disabled":""} onclick="${fn}"><span>${ic}</span>${l}</button>`,s=edSel>=0?ED[edSel]:null;
+ const B=(icn,l,fn,dis)=>`<button ${lk||dis?"disabled":""} onclick="${fn}">${ic(icn)}${l}</button>`,s=edSel>=0?ED[edSel]:null;
  const j=edPlaying?-1:edJoinAt(),sm=edPlaying?-1:edSeamAt(),dot=document.getElementById("edJoinDot");
  if(dot)dot.classList.toggle("on",j>=0&&!lk);
  const [ra,rb]=s?edRange(edSel):[0,0];
  bar.innerHTML=s
-  ?B("✂","Split","ED_OPS.split()")+B("⏱","Speed","edOpen('speed')")+B(s.vol===0?"🔇":"🔊","Volume","edOpen('volume')")+B("⇋","Mirror","ED_OPS.flip()")
-   +B("⧉","Duplicate","ED_OPS.dup()")+B("◀","Move left","ED_OPS.left()",ra<1)+B("▶","Move right","ED_OPS.right()",rb>=ED.length-1)
-   +B("🗑",s.pause?"Delete pause":"Delete","ED_OPS.del()")+(s.pause?B("✋","Keep pause","ED_OPS.keep()"):"")+B("✓","Done","edSel=-1;edSheet='';edTrack()")
-  :B("＋","Add video","document.getElementById('take').click()",upBusy)
-   +(j>=0?B("⊕","Join","ED_OPS.join()"):sm>=0?B("✂","Unjoin","ED_OPS.split()"):B("✂","Split","ED_OPS.split()",!ED.length))
-   +B("⟦","Cut before","ED_OPS.trimStart()",!ED.length)+B("⟧","Cut after","ED_OPS.trimEnd()",!ED.length)+B("🗂","Uploads","edOpen('library')")
-   +(ED.some(x=>x.pause)?B("🗑",`Delete ${ED.filter(x=>x.pause).length} pauses`,"ED_OPS.delPauses()"):"");
+  ?B("cut","Split","ED_OPS.split()")+B("clock","Speed","edOpen('speed')")+B(s.vol===0?"mute":"vol","Volume","edOpen('volume')")+B("flip","Mirror","ED_OPS.flip()")
+   +B("copy","Duplicate","ED_OPS.dup()")+B("left","Move left","ED_OPS.left()",ra<1)+B("right","Move right","ED_OPS.right()",rb>=ED.length-1)
+   +B("trash",s.pause?"Delete pause":"Delete","ED_OPS.del()")+(s.pause?B("pause","Keep pause","ED_OPS.keep()"):"")+B("check","Done","edSel=-1;edSheet='';edTrack()")
+  :B("plus","Add video","document.getElementById('take').click()",upBusy)
+   +(j>=0?B("join","Join","ED_OPS.join()"):sm>=0?B("cut","Unjoin","ED_OPS.split()"):B("cut","Split","ED_OPS.split()",!ED.length))
+   +B("before","Cut before","ED_OPS.trimStart()",!ED.length)+B("after","Cut after","ED_OPS.trimEnd()",!ED.length)+B("folder","Uploads","edOpen('library')")
+   +(ED.some(x=>x.pause)?B("trash",`Delete ${ED.filter(x=>x.pause).length} pauses`,"ED_OPS.delPauses()"):"");
  const E=S.edit||{},thumbs=new Set(E.thumbs||[]);let sh="";
  if(edSheet==="speed"&&s)sh=`Speed <span style="font-size:12px">0.5×</span><input type="range" min="0.5" max="3" step="0.05" value="${s.speed}" ${lk?"disabled":""} style="flex:1;min-width:160px;max-width:420px"
-  oninput="edSpeedLive(this.value)" onchange="edSet('speed',this.value)"><span style="font-size:12px">3×</span><b id="edSpd" style="min-width:52px;color:#fff">${(+s.speed.toFixed(2))}×</b>
+  oninput="edSpeedLive(this.value)" onchange="edSet('speed',this.value)"><span style="font-size:12px">3×</span><b id="edSpd" style="min-width:52px;color:var(--ink)">${(+s.speed.toFixed(2))}×</b>
   <button class="edx-chip ${s.speed===1?"on":""}" ${lk?"disabled":""} onclick="edSet('speed',1)">1×</button>`;
  else if(edSheet==="volume"&&s)sh=`Volume <input type="range" min="0" max="200" step="5" value="${Math.round(s.vol*100)}" ${lk?"disabled":""}
   oninput="this.nextElementSibling.textContent=this.value+'%'" onchange="edSet('vol',this.value)"><span>${Math.round(s.vol*100)}%</span>
   <button class="edx-chip ${s.vol===0?"on":""}" ${lk?"disabled":""} onclick="ED_OPS.mute()">Mute</button>`;
  else if(edSheet==="library")sh=`<span>Your uploads · tap one to add it to the end:</span>`+(E.parts||[]).map(p=>{const th=p.file.replace(/\.[^.]+$/,".jpg"),used=ED.some(x=>x.file===p.file);
-  return `<button class="edx-chip" style="display:flex;align-items:center;gap:8px;padding:3px 12px 3px 3px;border-radius:10px" ${lk?"disabled":""} onclick="edAddPart('${p.file}')">
-  ${thumbs.has(th)?`<img src="/recording/parts/${th}" style="width:24px;height:42px;object-fit:cover;border-radius:6px">`:`<span style="width:24px;text-align:center">🎙</span>`}
-  <span style="text-align:left">＋ ${esc(p.file.replace(/^\d+_/,""))}<br><span style="font-size:11px;color:#8b93a1">${fmt(p.dur)}${used?" · in the timeline":""}</span></span></button>`}).join("");
+  return `<button class="edx-chip" style="display:flex;align-items:center;gap:8px;padding:3px 12px 3px 3px" ${lk?"disabled":""} onclick="edAddPart('${p.file}')">
+  ${thumbs.has(th)?`<img src="/recording/parts/${th}" style="width:24px;height:42px;object-fit:cover;border-radius:4px">`:`<span style="width:24px;text-align:center">${ic('mic')}</span>`}
+  <span style="text-align:left">${esc(p.file.replace(/^\d+_/,""))}<br><span style="font-size:12px;color:var(--dim)">${fmt(p.dur)}${used?" · in the timeline":""}</span></span></button>`}).join("");
  document.getElementById("edSheet").innerHTML=sh}
 document.addEventListener("keydown",e=>{if(view!=="record"||!ED||!document.getElementById("edSc"))return;
  const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return;const k=e.key;
@@ -1569,7 +1609,7 @@ async function uploadParts(files){const fs=[...(files||[])];const inp=document.g
  try{for(let k=0;k<fs.length;k++){const f=fs[k];const res=await new Promise(done=>{const x=new XMLHttpRequest();x.open("POST","/api/upload-part");x.setRequestHeader("X-Filename",f.name);
    x.upload.onprogress=e=>{if(e.lengthComputable)setUp(`Uploading ${fs.length>1?`${k+1} of ${fs.length} · `:""}${esc(f.name)} · ${Math.round(e.loaded/e.total*100)}%`)};
    x.onload=()=>{try{done(JSON.parse(x.responseText))}catch(e){done({ok:false,error:"upload failed"})}};x.onerror=()=>done({ok:false,error:"upload failed"});x.send(f)});
-   if(!res.ok){setUp("⚠ "+res.error);return}}
+   if(!res.ok){setUp(res.error);return}}
   setUp(fs.length>1?`Uploaded ${fs.length} files: they're at the end of the timeline, in the order you picked them.`:"Uploaded: it's at the end of the timeline.")}
  finally{upBusy=false;sig="";await poll(true)}}
 function edAddPart(file){const p=EDP[file];if(!p)return;edChange(()=>{ED.push({id:edNewId(),file,in:0,out:p.dur,speed:1,vol:1,flip:false});edSel=ED.length-1})}
@@ -1578,25 +1618,25 @@ function upload(input="take",url="/api/upload",prog="prog"){const f=document.get
  x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById(prog).textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%`};
  x.onload=()=>{document.getElementById(prog).textContent="Uploaded";poll(true)};x.send(f)}
 function renderAvatar(){const A=S.avatar||{},ph=A.phase||"image",kind=ph==="frames"?"frame":"clip";
- if(ph==="image"||ph==="rejected"){document.getElementById("list").innerHTML=`<p class="hold">${ph==="rejected"?"You chose to record yourself: upload your video in ⓵ Recording.":"Upload your avatar photo in ⓵ Recording first."}</p>`;return}
- const label={hook:"Hook · you on the bottom half",cta:"CTA · you full screen"};
+ if(ph==="image"||ph==="rejected"){document.getElementById("list").innerHTML=`<p class="hold">${ph==="rejected"?"You chose to record yourself: upload your video in Recording.":"Upload your avatar photo in Recording first."}</p>`;return}
+ const label={hook:"Hook, you on the bottom half",cta:"CTA, you full screen"};
  const cards=["hook","cta"].map(k=>{const it=A.items[k]||{},c=it[kind]||{},pend=c.status==="pending",err=c.error;
   const v=`?v=${it.frameV}${it.clipV}`;
   const media=kind==="frame"?(it.frameV?`<figure><img src="/avatar/${k}_start.png${v}"><figcaption>start picture</figcaption></figure>`:"")
    :(it.clipV?`<figure><video src="/avatar/${k}.mp4${v}" controls playsinline preload="metadata"></video><figcaption>avatar clip</figcaption></figure>`:"")
     +(it.frameV?`<figure><img src="/avatar/${k}_start.png${v}"><figcaption>start picture</figcaption></figure>`:"");
   const ready=kind==="frame"?it.frameV:it.clipV;
-  const badge=pend?`<span class="badge b-pending"><span class="spin"></span>${c.note?"regenerating":"generating"}</span>`:err?`<span class="badge b-error">error</span>`:c.status==="approved"?`<span class="badge b-approved">approved</span>`:"";
+  const badge=pend?`<span class="badge b-pending"><span class="spin"></span>${c.note?"regenerating":"generating"}</span>`:err?`<span class="badge b-error">error</span>`:c.status==="approved"?`<span class="badge b-approved">${ic('check')}approved</span>`:"";
   return `<section class="card ${pend?"pending":err?"error":c.status||""}"><div class="meta"><span class="id">${label[k]}</span>${badge}</div>
    <p class="say">“${esc(it.line)}”</p><div class="media">${media}</div>${err?`<p class="err">${esc(err)}</p>`:""}
    ${pend?"":`<div class="row"><textarea data-k="av-${k}" placeholder="What should change? (optional)" oninput="notes['av-${k}']=this.value">${esc(notes['av-'+k]??"")}</textarea>
-   <button class="ghost" onclick="post({stage:'avatar',id:'${k}',action:'avatar-regen',note:notes['av-${k}']||''});notes['av-${k}']=''">↻ Regenerate</button>
-   <button ${ready?"":"disabled"} onclick="post({stage:'avatar',id:'${k}',action:'avatar-approve',note:notes['av-${k}']||''})">✅ Approve</button></div>`}</section>`}).join("");
+   <button class="ghost" onclick="post({stage:'avatar',id:'${k}',action:'avatar-regen',note:notes['av-${k}']||''});notes['av-${k}']=''">${ic('redo2')}Regenerate</button>
+   <button class="${c.status==="approved"?"ghost":""}" ${ready?"":"disabled"} onclick="post({stage:'avatar',id:'${k}',action:'avatar-approve',note:notes['av-${k}']||''})">${ic('check')}Approve</button></div>`}</section>`}).join("");
  const head=ph==="frames"?`<p class="info">Step 1 of 2 · the start pictures (free). When both are approved, Claude starts a GPU pod and animates them on your audio (about 25 min, ≈ $0.45).</p>`
   :ph==="clips"?`<p class="info">Step 2 of 2 · your avatar speaking your hook and CTA. Approve both to go on to the scenes.</p>`
-  :`<p class="info">✅ Avatar approved. It goes into the hook and CTA of the final video.</p>`;
+  :`<p class="info">Avatar approved. It goes into the hook and CTA of the final video.</p>`;
  document.getElementById("list").innerHTML=head+cards+(ph==="done"?"":`<div class="card"><div class="row" style="align-items:center"><span class="info" style="flex:1">Not happy with the avatar? Record the script on camera instead: the avatar is dropped and the video path takes over.</span>
-  <button class="ghost" onclick="post({stage:'avatar',action:'avatar-reject'})">🎥 I'll record myself</button></div></div>`)}
+  <button class="ghost" onclick="post({stage:'avatar',action:'avatar-reject'})">I'll record myself</button></div></div>`)}
 poll(true);setInterval(()=>{const a=document.activeElement;if(!a||(a.tagName!=="TEXTAREA"&&a.tagName!=="INPUT"))poll()},2000);
 </script></body></html>"""
 
