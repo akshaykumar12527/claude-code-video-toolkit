@@ -1,0 +1,4 @@
+{
+  "note": "Silent mouth diagnostic. At 24 fps from frame 450, inspect 456, 462, 468 and 474.",
+  "cues": [[0, "R"], [0.25, "M"], [0.5, "A"], [0.75, "W"], [1, "R"]]
+}

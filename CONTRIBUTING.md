@@ -15,7 +15,8 @@ Thank you for your interest in contributing! This toolkit is designed to help pe
 - New skills or commands
 - Documentation updates
 - Blender work: a set, an acting verb, a fix to the rig or the fit, with the method written into
-  `docs/blender.md` in the same change. That page is how the next agent knows what yours found out, so
+  `docs/blender.md` or the page under `docs/blender/` for that kind of work, in the same change. That page is
+  how the next agent knows what yours found out, so
   what you learned is as welcome as the code
 
 ## Development Setup
@@ -70,30 +71,33 @@ When adding or modifying commands, skills, or templates, update these files:
 
 | What Changed | Update These Files |
 |--------------|-------------------|
-| New command | `README.md` (Commands table), `CLAUDE.md` (Commands section) |
-| New skill | `README.md` (Skills table), `CLAUDE.md` (Skills Reference) |
-| New template | `README.md` (Templates section), `CLAUDE.md` (Templates section) |
-| New component | `CLAUDE.md` (Shared Components table) |
-| New transition | `README.md` (Scene Transitions), `lib/transitions/README.md` |
+| Any of these | `_internal/toolkit-registry.json`, the catalog agents read |
+| New command | `docs/features.md` (Commands table) |
+| New skill | `docs/features.md` (Skills table) |
+| New template | `docs/features.md` (Templates section), `CLAUDE.md` (Templates section) |
+| New tool | `docs/features.md` (Tool Categories), the `docs/` page for its job, and `skills/video-toolkit/SKILL.md` if an agent outside Claude Code could use it |
+| New component | `.claude/skills/remotion/components.md` |
+| New transition | `docs/features.md` (Scene Transitions), `lib/transitions/README.md` |
 
 If your change affects Codex compatibility, also update:
 
 | What Changed | Update These Files |
 |--------------|-------------------|
-| Codex migration flow | `README.md` ("Using with Codex"), `docs/getting-started.md`, `scripts/migrate_to_codex.py` |
+| Codex migration flow | `docs/codex.md`, `docs/getting-started.md`, `scripts/setup_agent.py`, `scripts/migrate_to_codex.py` |
 | Claude guidance source | `CLAUDE.md` and then re-run `uv run scripts/migrate_to_codex.py --force` to regenerate the Codex block in `AGENTS.md` |
-| Generated resource list or warnings | `README.md` and `docs/getting-started.md` |
+| Generated resource list or warnings | `docs/codex.md` |
 
 If your change affects Kiro CLI compatibility, also update:
 
 | What Changed | Update These Files |
 |--------------|-------------------|
-| Kiro migration flow | `README.md` ("Using with Kiro CLI"), `docs/kiro.md`, `docs/getting-started.md`, `scripts/migrate_to_kiro.py` |
+| Kiro migration flow | `docs/kiro.md`, `docs/getting-started.md`, `scripts/setup_agent.py`, `scripts/migrate_to_kiro.py` |
 | Claude guidance source | `CLAUDE.md` and then re-run `uv run scripts/migrate_to_kiro.py --force` to regenerate the steering file in `.kiro/steering/` |
 
 **Quick verification:** After adding a command, grep for it across docs:
 ```bash
-grep -r "/your-command" README.md CLAUDE.md
+grep -n "/your-command" docs/features.md
+grep -n "your-command" _internal/toolkit-registry.json
 ```
 
 ## Code Style

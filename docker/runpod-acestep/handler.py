@@ -234,7 +234,7 @@ def handler(event: dict) -> dict:
             if not ref_audio:
                 return {"error": "reference_audio_base64 required for cover task"}
             ref_path = save_temp_audio(ref_audio)
-            params.reference_audio = ref_path
+            params.src_audio = ref_path  # (the song to cover: as reference_audio alone the cover task failed)
             params.audio_cover_strength = float(
                 input_data.get("audio_cover_strength", 0.7)
             )

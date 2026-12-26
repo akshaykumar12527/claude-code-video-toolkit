@@ -5,8 +5,9 @@ How long scenes run, how to budget words, and how to keep picture and narration 
 ## Timing Sync (after voiceover)
 
 ```bash
-uv run tools/sync_timing.py                          # Dry run comparison
-uv run tools/sync_timing.py --apply                  # Update config (1s default padding)
+uv run tools/sync_timing.py --project projects/my-video           # Dry run comparison, from the toolkit root
+uv run tools/sync_timing.py --project projects/my-video --apply   # Update config (1s default padding)
+uv run tools/sync_timing.py --apply                  # The same from inside the project folder
 uv run tools/sync_timing.py --apply --padding 1.5    # Custom padding
 uv run tools/sync_timing.py --voiceover-json vo.json # Use voiceover.py output
 uv run tools/sync_timing.py --json                   # Machine-readable output
@@ -50,6 +51,11 @@ Timing is critical. Keep these guidelines in mind:
 ## Word Count Budgeting
 
 Before writing scripts, budget words per scene:
+
+Count the words as they are spoken, not as they are written. A figure is several words to the voice: "2,920" is
+four, a ticket key read as a pair ("99 33") is two or three, and spelled letters (A P I) are one each. A script full
+of numbers, keys and abbreviations runs about a fifth longer than its written word count says (a sprint review
+budgeted at 8:18 voiced at 10:15, at the same pace). Write the voice's text first and count that.
 
 ```
 Target duration × 2.5 = word budget (at standard pace)

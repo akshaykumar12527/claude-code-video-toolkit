@@ -648,7 +648,8 @@ def main():
             "  echo \"ELEVENLABS_API_KEY=your_key\" >> .env\n"
             "\n"
             "Alternative: Use Qwen3-TTS for free, self-hosted voice generation.\n"
-            "  uv run tools/qwen3_tts.py --setup",
+            "  uv run tools/qwen3_tts.py --setup                  (Modal)\n"
+            "  uv run tools/qwen3_tts.py --setup --cloud runpod   (RunPod)",
             file=sys.stderr,
         )
         sys.exit(1)

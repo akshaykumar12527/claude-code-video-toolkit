@@ -64,6 +64,7 @@ only one thing holds it. Nothing exits (the scene cuts). The entrance depends on
 | A row's leader, a bar | draws out from its start, long-tailed, 18 to 20 frames |
 | Detail lines, sources, lines under a figure | a 14 px rise, 10 frames: the quiet ones |
 | The playhead | eases both ways to its stop; the stop lands large and settles |
+| A watch scene's window | opens from 96% over 12 frames on the title edge, a hairline round it, no shadow; its lines come word by word and the newest holds the accent |
 | A split's row | word by word, like a row's label; its column's count lands large and settles each time it goes up |
 | A chapter's question | typed, a character a frame; the caret goes and the box takes the accent when it is sent, and it holds about a second more before the answer opens |
 
@@ -96,9 +97,10 @@ and a soft click sound.
 
 When the brand has a mark, it heads the track in place of the chevron: its own colours on `explain`, its
 on-dark colours on `work`, one colour on `identity`. When the brand has an ident, its open clip plays before the
-opening and its close clip after the close, each a hard cut on its own dark stage; the 2D opening then starts at
+opening and its close clip after the close, each a hard cut on the clip's own ground (a dark stage, or a light
+ground when the manifest says `"ground": "light"`); the 2D opening then starts at
 the track, and the 2D close stops at the link. A Short ends on the close clip with the episode's name and the
-link at title and note size, on the title edge. The bed is silent under both clips.
+link at title and note size, on the title edge, in the ink of the field that matches the clip's ground. The bed is silent under both clips.
 
 ## Rules turned off
 

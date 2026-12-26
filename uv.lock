@@ -10,7 +10,7 @@ resolution-markers = [
 
 [[package]]
 name = "agent-video-toolkit"
-version = "0.31.0"
+version = "0.33.0"
 source = { virtual = "." }
 dependencies = [
     { name = "boto3" },

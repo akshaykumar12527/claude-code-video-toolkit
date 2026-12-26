@@ -1,0 +1,97 @@
+{
+  "base": "3676b50",
+  "provider": "SaladCloud",
+  "gpu_class": "RTX 4090 (24 GB)",
+  "tier": "community",
+  "priority": "medium",
+  "replicas": 1,
+  "vcpu": 2,
+  "memory_mib": 16384,
+  "disk": "default",
+  "restart_policy": "never",
+  "usd_per_running_hour": 0.347,
+  "rate_model": "Entire request through verified absence, rounded up per group. Includes nonbillable preparation and cleanup.",
+  "estimated_usd": 0.031904722222222216,
+  "posted_usd": null,
+  "hardware_vulkan_verified": false,
+  "unreal_started": false,
+  "private_inputs": false,
+  "scheduled_zero_utc": "2026-12-18T23:14:00Z",
+  "confirmed_zero_utc": "2026-12-18T23:14:05.874Z",
+  "active_groups_after": 0,
+  "replicas_used_after": 0,
+  "groups": [
+    {
+      "start_request_window_utc": "2026-12-18T23:07:39.588+00:00",
+      "confirmed_absent_utc": "2026-12-18T23:08:06.404+00:00",
+      "image": "docker.io/library/python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d",
+      "command_sha256": "666e1c13fa2449efeffc111fb41f2b9fa8ef7048b51de27d52e8804be5a5dadc",
+      "schedule_readback": true,
+      "started": false,
+      "running_events": 0,
+      "machines": 0,
+      "reported_gpu": [],
+      "vulkan_devices": [],
+      "vulkaninfo_exit_counts": {},
+      "cpu_png_count": 0,
+      "png_digests": [],
+      "diagnostic_errors": {},
+      "elapsed_s": 26.816,
+      "rounded_seconds": 27,
+      "hold_usd": 0.35
+    },
+    {
+      "start_request_window_utc": "2026-12-18T23:08:20.321+00:00",
+      "confirmed_absent_utc": "2026-12-18T23:09:59.331+00:00",
+      "image": "docker.io/library/python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d",
+      "command_sha256": "666e1c13fa2449efeffc111fb41f2b9fa8ef7048b51de27d52e8804be5a5dadc",
+      "schedule_readback": true,
+      "started": true,
+      "running_events": 2,
+      "machines": 1,
+      "reported_gpu": [
+        "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB"
+      ],
+      "vulkan_devices": [
+        "llvmpipe (LLVM 15.0.6, 256 bits)"
+      ],
+      "vulkaninfo_exit_counts": {
+        "0": 2
+      },
+      "cpu_png_count": 4,
+      "png_digests": [
+        "453527703a4f7f1efc7c13e3e2382a1dacd100d88550db3cffd5350aad0a5a8b"
+      ],
+      "diagnostic_errors": {},
+      "elapsed_s": 99.01,
+      "rounded_seconds": 100,
+      "hold_usd": 0.35
+    },
+    {
+      "start_request_window_utc": "2026-12-18T23:11:02.103+00:00",
+      "confirmed_absent_utc": "2026-12-18T23:14:25.298+00:00",
+      "image": "docker.io/library/archlinux@sha256:02487d5634a88ef78f93874fa4008dfd60c20cd785cb7dccb0757b130cf49662",
+      "command_sha256": "a9d905865a8e22009f7b6d85b3b36e19a3fc46958ace2beb2cfe11c9aa09ced5",
+      "schedule_readback": true,
+      "started": true,
+      "running_events": 9,
+      "machines": 2,
+      "reported_gpu": [
+        "NVIDIA GeForce RTX 4090, 610.88, 24564 MiB",
+        "NVIDIA GeForce RTX 4090, 621.47, 24564 MiB"
+      ],
+      "vulkan_devices": [],
+      "vulkaninfo_exit_counts": {
+        "1": 9
+      },
+      "cpu_png_count": 0,
+      "png_digests": [],
+      "diagnostic_errors": {
+        "ModuleNotFoundError": 9
+      },
+      "elapsed_s": 203.195,
+      "rounded_seconds": 204,
+      "hold_usd": 0.35
+    }
+  ]
+}

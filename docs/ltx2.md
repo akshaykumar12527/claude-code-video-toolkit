@@ -52,6 +52,9 @@ LTX-2 runs on Modal cloud GPU (A100-80GB). Setup takes about 15 minutes — most
    MODAL_LTX2_ENDPOINT_URL=https://yourname--video-toolkit-ltx2-ltx2-generate.modal.run
    ```
 
+   The endpoint refuses a call without a Modal proxy token. If `MODAL_PROXY_TOKEN_ID` and
+   `MODAL_PROXY_TOKEN_SECRET` are not in `.env` yet, see "Proxy token" in `docs/modal-setup.md`.
+
 4. **Test it:**
 
    ```bash

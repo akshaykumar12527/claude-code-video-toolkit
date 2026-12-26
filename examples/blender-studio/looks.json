@@ -1,0 +1,13 @@
+{
+  "objective": "Mara hears something just before drinking. Find a readable glance without losing the mug.",
+  "frame": 450,
+  "seed": 17,
+  "variants": [
+    {"name": "Control", "edits": {}},
+    {"name": "Turn left", "edits": {"mara_neck.turn": 24}},
+    {"name": "Turn right", "edits": {"mara_neck.turn": -24}},
+    {"name": "Look up", "edits": {"mara_neck.pitch": -15}},
+    {"name": "Closer", "edits": {"mara_neck.turn": 24, "T6_sip.lens": 62}},
+    {"name": "Light from screen", "edits": {"mara_neck.turn": 24, "screen_light.energy": 70, "pendant.energy": 100}}
+  ]
+}

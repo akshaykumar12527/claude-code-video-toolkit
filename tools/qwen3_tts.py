@@ -3,14 +3,14 @@
 Generate speech using Qwen3-TTS (via cloud GPU).
 
 Supports built-in speakers with emotion control and voice cloning from reference audio.
-Cloud providers: RunPod (default), Modal.
+Cloud providers: Modal (default), RunPod.
 
 Usage:
-    # Built-in speaker (RunPod, default)
+    # Built-in speaker (Modal, the default)
     uv run tools/qwen3_tts.py --text "Hello world" --speaker Ryan --output hello.mp3
 
-    # Using Modal instead of RunPod
-    uv run tools/qwen3_tts.py --text "Hello world" --cloud modal --output hello.mp3
+    # Using RunPod instead
+    uv run tools/qwen3_tts.py --text "Hello world" --cloud runpod --output hello.mp3
 
     # With tone preset
     uv run tools/qwen3_tts.py --text "Hello world" --tone warm --output hello.mp3
@@ -27,16 +27,16 @@ Usage:
     # List built-in voices
     uv run tools/qwen3_tts.py --list-voices
 
-    # Setup endpoint (RunPod)
+    # Setup endpoint (Modal, the default)
     uv run tools/qwen3_tts.py --setup
 
-    # Setup endpoint (Modal)
-    uv run tools/qwen3_tts.py --setup --cloud modal
+    # Setup endpoint (RunPod)
+    uv run tools/qwen3_tts.py --setup --cloud runpod
 
 Setup:
     RunPod:
         1. Create account at runpod.io
-        2. Run: uv run tools/qwen3_tts.py --setup
+        2. Run: uv run tools/qwen3_tts.py --setup --cloud runpod
         3. Or manually deploy docker/runpod-qwen3-tts/ and add endpoint ID to .env
 
     Modal:
@@ -210,10 +210,22 @@ def generate_audio(
                 return {"success": False, "error": "ref_text is required for voice cloning"}
 
             ref_audio_url, ref_r2_key = upload_to_storage(ref_audio, "qwen3-tts/input")
+            ref_audio_b64 = None
             if not ref_audio_url:
-                return {"success": False, "error": "Failed to upload reference audio"}
+                # Free upload hosts are down or R2 is not set up: send the (small) sample inline
+                if Path(ref_audio).stat().st_size > 3_000_000:
+                    return {"success": False, "error": "Failed to upload reference audio"}
+                ref_audio_b64 = base64.b64encode(Path(ref_audio).read_bytes()).decode()
             if ref_r2_key:
                 r2_keys_to_cleanup.append(ref_r2_key)
+            elif ref_audio_url:
+                # no bucket of your own: the recording went to a public temporary file host
+                print(
+                    "Warning: the voice recording was uploaded to a public temporary file host, because no R2\n"
+                    "  bucket is set up. Anyone with the link can fetch it until it expires (a day or more).\n"
+                    "  For a voice you would not post in public, set up R2 first (/setup).",
+                    file=sys.stderr,
+                )
 
         if verbose:
             print(f"Cloud provider: {cloud}", file=sys.stderr)
@@ -235,7 +247,10 @@ def generate_audio(
         }
 
         if mode == "clone":
-            payload["input"]["ref_audio_url"] = ref_audio_url
+            if ref_audio_url:
+                payload["input"]["ref_audio_url"] = ref_audio_url
+            else:
+                payload["input"]["ref_audio_base64"] = ref_audio_b64
             payload["input"]["ref_text"] = ref_text
         elif mode == "voice_design":
             payload["input"]["instruct"] = design_instruct
@@ -743,11 +758,11 @@ def parse_args():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Built-in speaker (RunPod, default)
+  # Built-in speaker (Modal, the default)
   uv run tools/qwen3_tts.py --text "Hello world" --speaker Ryan --output hello.mp3
 
-  # Using Modal instead
-  uv run tools/qwen3_tts.py --text "Hello world" --cloud modal --output hello.mp3
+  # Using RunPod instead
+  uv run tools/qwen3_tts.py --text "Hello world" --cloud runpod --output hello.mp3
 
   # With emotion control
   uv run tools/qwen3_tts.py --text "Great news!" --instruct "Speak enthusiastically" --output excited.mp3
@@ -758,11 +773,11 @@ Examples:
   # List voices
   uv run tools/qwen3_tts.py --list-voices
 
-  # Setup endpoint (RunPod)
+  # Setup endpoint (Modal, the default)
   uv run tools/qwen3_tts.py --setup
 
-  # Setup endpoint (Modal)
-  uv run tools/qwen3_tts.py --setup --cloud modal
+  # Setup endpoint (RunPod)
+  uv run tools/qwen3_tts.py --setup --cloud runpod
         """,
     )
 

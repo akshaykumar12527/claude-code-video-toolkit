@@ -1,0 +1,10 @@
+{
+  "frame": 456,
+  "seed": 17,
+  "variants": [
+    {"name": "Seal", "frame": 456, "edits": {}},
+    {"name": "Open", "frame": 462, "edits": {}},
+    {"name": "Round", "frame": 468, "edits": {}},
+    {"name": "Rest", "frame": 474, "edits": {}}
+  ]
+}

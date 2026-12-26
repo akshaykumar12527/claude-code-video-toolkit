@@ -12,8 +12,11 @@ Some toolkit features require additional software that isn't included by default
 |-----------|------|---------|------|
 | ProPainter | `dewatermark.py` | AI video inpainting for watermark removal | ~2GB |
 | Blender | `blender_render.py` | 3D scenes, character acting, product shots and logo idents from a shot spec, as a film or as clips for Remotion and other builds | ~1GB |
+| Manim (experimental) | `manim_render.py` | Diagrams, code listings, 2D idents and looping backgrounds: [manim.md](manim.md) | ~60MB |
+| Local voice cloning | `voiceover.py --provider mlx` | A clone of a recorded voice, offline, on Apple silicon: [voiceover.md](voiceover.md#local-voice-cloning-on-apple-silicon) | ~1.6GB and its environment |
+| Unreal Editor 5.9 (experimental) | `unreal_controller.py` | Product and character shots in an editor you have licensed: [unreal-cloud-studio.md](unreal-cloud-studio.md) | See the guide |
 
-Blender is installed the usual way for your system, not into `~/.video-toolkit/`. Setup, timings and
+Blender, Manim and Unreal are installed the usual way for your system, not into `~/.video-toolkit/`. Blender's setup, timings and
 troubleshooting are in [blender.md](blender.md); `uv run tools/blender_render.py doctor` says whether it is ready.
 
 ## ProPainter (Watermark Removal)
@@ -107,7 +110,6 @@ rm -rf ~/.video-toolkit/propainter
 
 The optional components system is designed to support additional ML-based tools:
 
-- **Video upscaling** (Real-ESRGAN, etc.)
 - **Audio enhancement** (noise removal, etc.)
 - **Scene detection** (automatic scene splitting)
 

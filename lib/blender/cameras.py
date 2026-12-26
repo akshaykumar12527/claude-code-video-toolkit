@@ -448,7 +448,8 @@ def _solve_fixed(shot, spec, f0, f1):
     the lens would give at `frame` (16:9 unless said): the same lens from the same place, shifted and narrowed,
     so what it renders lies exactly where it would in the whole frame."""
     if not all(isinstance(shot.get(k), (list, tuple)) and len(shot[k]) == 3 for k in ("cam", "aim")):
-        raise ValueError(f'shot {shot["id"]}: a fixed shot needs "cam" and "aim", each a point as [x, y, z] in metres')
+        raise ValueError(f'shot {shot["id"]}: a fixed shot needs "cam" and "aim", each a point as [x, y, z] in metres '
+                         f'(or, in a set with a board, {{"hall": [x, out, z]}} in its own measure)')
     sc = bpy.context.scene
     cd = D.cameras.new(shot["id"])
     cd.clip_start, cd.clip_end, cd.sensor_fit = 0.05, 200.0, "HORIZONTAL"
@@ -502,7 +503,7 @@ LENS_LAG = 1.0    # >1 changes the lens later than the camera moves (1: in step,
 SCENERY_NEAR = 0.12  # a moving lens stays this far (m) from the set, or it is in a bench or a ceiling light
 
 
-def between_path(a: dict, b: dict, f0: int, f1: int):
+def between_path(a: dict, b: dict, f0: int, f1: int, line: bool = False):
     """Where a camera moving from framing `a` to framing `b` (each {"cam", "aim", "lens"}) is on frame f, between
     f0 (it sets off) and f1 (it lands): (cam, aim, lens). The camera eases out and in; on the way it comes down
     before it comes in (a crane, then a push), and it arrives along the end framing's own axis, so the last part of
@@ -512,6 +513,8 @@ def between_path(a: dict, b: dict, f0: int, f1: int):
     reach = (P3 - P0).length
     P1 = P0 + Vector((P3.x - P0.x, P3.y - P0.y, 0)) * 0.3 + Vector((0, 0, (P3.z - P0.z) * 0.75))
     P2 = P3 - axis * (reach * 0.35)
+    if line:  # ("path": "line": straight from one to the other, for a pass across a room or a pull back)
+        P1, P2 = P0 + (P3 - P0) / 3, P0 + (P3 - P0) * (2 / 3)
     l0, l1 = math.log(a["lens"]), math.log(b["lens"])
 
     def at(f):
@@ -545,18 +548,25 @@ def _inside_or_near(dg, point, objects):
 
 def _seen(sc, dg, origin, way, reach):
     """What a ray from the lens meets first among the things a render draws (a set piece that is there to be
-    reached for and not drawn, such as a lecture hall's hidden table, is passed through)."""
+    reached for and not drawn, such as a lecture hall's hidden table, is passed through, and so is a thing a
+    set marks `see_through`: a projector's beam is drawn, and hides nothing)."""
     d = way.normalized()
     start, left = origin.copy(), reach
     for _ in range(8):
         hit, at, _n, _i, ob, _m = sc.ray_cast(dg, start, d, distance=left)
         if not hit:
             return None
-        if not ob.original.hide_render and ob.original.visible_camera:
+        if not ob.original.hide_render and ob.original.visible_camera and not ob.original.get("see_through"):
             return ob.original
         step = (at - start).length + 1e-4
         start, left = at + d * 1e-4, left - step
     return None
+
+
+def _in_room(room, head) -> bool:
+    """Whether someone is in the room yet (they come in through a door): the set with a board says, by its door's
+    wall. A move in a set with no board asks it of a desk room's back wall, whose face is at y = 2.95."""
+    return room.stage.in_room(head) if room is not None else head.y < 2.95 - 0.3
 
 
 def _solve_between(shot, spec, sub, f0, f1, fps, avoid=(), scenery=(), board=None):
@@ -575,7 +585,7 @@ def _solve_between(shot, spec, sub, f0, f1, fps, avoid=(), scenery=(), board=Non
     cam = link(D.objects.new(shot["id"], cd))
     tgt = empty(shot["id"] + "_tgt", None, a["aim"])
     cam.constraints.new("TRACK_TO").target = tgt
-    path = between_path(a, b, s0, s1)
+    path = between_path(a, b, s0, s1, line=shot.get("path") == "line")
     for f in range(f0, f1 + 1):
         c, aim, lens = path(min(max(f, s0), s1))
         key(cam, "location", f, c)
@@ -591,7 +601,7 @@ def _solve_between(shot, spec, sub, f0, f1, fps, avoid=(), scenery=(), board=Non
     issues = []
     near_set, near_cast, worst_px, hidden = 9.9, 9.9, 0.0, 0.0
     person = getattr(sub, "person", None)
-    from hall import WALL_Y
+    stage = board.stage.board if board is not None else None  # (the board as its set declares it: boards.py)
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         bpy.context.view_layer.update()
@@ -619,7 +629,7 @@ def _solve_between(shot, spec, sub, f0, f1, fps, avoid=(), scenery=(), board=Non
                     blocked, culprit = blocked + 1, ob.name
             if blocked >= BLOCKED_LIMIT:
                 issues.append(f"f{f}: the board is behind {culprit}")
-        if person is not None and person.head.matrix_world.translation.y < WALL_Y - 0.3:  # (in the room)
+        if person is not None and _in_room(board, person.head.matrix_world.translation):
             for p in sub.points_fn():
                 v = world_to_camera_view(sc, cam, p)
                 if v.z <= 0 or not (MARGIN <= v.x <= 1 - MARGIN and MARGIN <= v.y <= 1 - MARGIN):
@@ -634,16 +644,15 @@ def _solve_between(shot, spec, sub, f0, f1, fps, avoid=(), scenery=(), board=Non
             if blocked >= BLOCKED_LIMIT:
                 issues.append(f"f{f}: {person.id} is behind {culprit}")
         if board is not None and b.get("board") and f >= s1:  # landed: the frame is the board, and whoever is at it
-            bb = board.board
-            corners = [Vector((x, WALL_Y - 0.03, z)) for x, z in ((bb["x0"], bb["z0"]), (bb["x1"], bb["z1"]))]
+            corners = [Vector(stage.at(x, z)) for x, z in ((stage.s0, stage.z0), (stage.s1, stage.z1))]
             vs = [world_to_camera_view(sc, cam, p) for p in corners]
             res = sc.render.resolution_x
             worst_px = max(worst_px, abs(vs[0].x) * res, abs(vs[0].y) * res, abs(1 - vs[1].x) * res, abs(1 - vs[1].y) * res)
             grid, other, culprit = 0, 0, ""
             for i in range(24):
                 for j in range(14):
-                    p = Vector((bb["x0"] + (i + 0.5) / 24 * (bb["x1"] - bb["x0"]), WALL_Y - 0.03,
-                                bb["z0"] + (j + 0.5) / 14 * (bb["z1"] - bb["z0"])))
+                    p = Vector(stage.at(stage.s0 + (i + 0.5) / 24 * (stage.s1 - stage.s0),
+                                        stage.z0 + (j + 0.5) / 14 * (stage.z1 - stage.z0)))
                     way = p - here
                     ob = _seen(sc, dg, here, way, way.length + 0.05)
                     grid += 1
@@ -870,7 +879,7 @@ LIMB_NEAR = 0.3  # a moving part of a character this near a still point puts its
 
 
 def still_points(cams, step: float = 0.12, most: int = 8, flat: float = 0.02, pixels: float = 0.002,
-                 far: float = 0.12) -> dict:
+                 far: float = 0.12, skip=None) -> dict:
     """Points on flat surfaces, and where each is in the picture on every frame it is seen and standing still
     (the frame before and after too). A render's pixels at such a point change smoothly or not at all: a jump
     for one frame is flicker. `blender_render.py` reads this beside the clips it has rendered.
@@ -883,7 +892,12 @@ def still_points(cams, step: float = 0.12, most: int = 8, flat: float = 0.02, pi
 
     A second set of points stands on surfaces at least half a metre across, each flat for `far` metres round it:
     from the back of a lecture hall (16 m, a 26 mm lens) a 2 cm patch is a fraction of a pixel, and the fine
-    points alone left the whole wide part of a shot unread."""
+    points alone left the whole wide part of a shot unread.
+
+    `skip` is boxes of the room ({"lo": [x, y, z], "hi": [x, y, z]}, in the scene's metres) where the picture
+    changes on every frame on purpose (flames and the light they throw close by, fairy lights that twinkle, snow
+    past a window): no point is taken inside one, and every point outside is read as ever. A set says which
+    (`not_read`); a light that only comes on is frames not read (`Lamps.changes`), not a region."""
     sc = bpy.context.scene
     pts = []
     for o in sc.objects:
@@ -915,6 +929,11 @@ def still_points(cams, step: float = 0.12, most: int = 8, flat: float = 0.02, pi
                                 round_it.append(q)
                             if all((o.closest_point_on_mesh(q)[1] - q).length < 5e-4 for q in [p] + round_it):
                                 pts.append((o, p, round_it))
+    if skip:
+        def kept(o, p):
+            w = o.matrix_world @ p
+            return not any(all(b["lo"][i] <= w[i] <= b["hi"][i] for i in range(3)) for b in skip)
+        pts = [t for t in pts if kept(t[0], t[1])]
     out = {"objects": [o.name for o, _p, _r in pts], "shots": {}}
     rigs = [o for o in sc.objects if o.type == "ARMATURE"]
 

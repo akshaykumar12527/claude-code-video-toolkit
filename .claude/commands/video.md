@@ -168,6 +168,10 @@ Which template would you like to use?
 | DS Release Notes | Digital Samba release videos, nothing screen-recorded | title (item list), one scene per release item, outro |
 ```
 
+Two more templates are made from their own READMEs, not by this flow: `templates/howto` (tutorial episodes in
+chapters, with Shorts) and `templates/lecture` (a presenter at a chalkboard; needs Blender). Name them if the
+user describes one of those.
+
 > **DS Release Notes carries its own Digital Samba look** (room and account-center kits), so skip the brand
 > question and the brand.ts and brand-asset steps below. Name the project `release-<number>` and set
 > `RELEASE_NUMBER` and `RELEASE_MONTH` in `src/config.ts`. Scenes come from the release notes, not the scene
@@ -192,8 +196,8 @@ List available brands from `brands/` directory:
 ```
 Which brand?
 
-  1. default - #3B82F6 (blue)
-  2. digital-samba - #FF6B00 (orange)
+  1. default - #ea580c (orange)
+  2. video-toolkit - #3771e0 (blue)
   3. Create new brand → /brand
 ```
 
@@ -315,8 +319,9 @@ The answers are written in Phase 5: `design.md` (format in `.claude/skills/video
 
 1. **Copy template:**
    ```bash
-   cp -r templates/{template}/ projects/{name}/
+   mkdir -p projects && cp -r templates/{template}/ projects/{name}/
    ```
+   A fresh clone has no `projects/` folder, and `cp` fails without it.
 
 2. **Generate project.json:**
    Use schema from `lib/project/types.ts`:
@@ -343,6 +348,11 @@ The answers are written in Phase 5: `design.md` (format in `.claude/skills/video
 
 4. **Write VOICEOVER-SCRIPT.md:**
    Full script with narration and asset markers
+
+   **Write the narration a scene at a time** as well: `public/audio/scenes/01-title.txt`, `02-problem.txt` and so
+   on, one per narrated scene, and name each scene's file in the config (`audioFile: 'scenes/01-title.mp3'`).
+   `/generate-voiceover` voices that folder, `sync_timing.py --apply` sets each scene's length from its file, and
+   `qc.py` checks the pairs. One long voiceover file drifts from the scenes as soon as a duration changes.
 
    **Write design.md** from Phase 4, and build the slide scenes from it: its fields, ink, accent and type steps
    replace the template's theme values where they differ (put them in the theme or brand config, not per scene).
@@ -515,7 +525,8 @@ After generation:
 
 ### Music (after the voiceover, when the video wants a bed)
 
-Offer it as a next action once the narration is timed. Generate takes, let the tool rule out the bad ones, then
+Offer it as a next action once the narration is timed (it runs on the Modal `music_gen` app; the free hosted
+API was retired on 2026-11-25). Generate takes, let the tool rule out the bad ones, then
 let the user choose by ear against the picture:
 
 ```bash

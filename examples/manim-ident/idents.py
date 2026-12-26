@@ -10,10 +10,11 @@ B = Brand()
 ACCENT, INK, MUTED = B.c("primary"), B.c("textDark"), B.c("textLight")
 config.background_color = B.c("bgLight")
 MONO = "Menlo"
+FIT = min(1.0, config.frame_width / 11.0)   # a portrait frame is 9 units wide: everything a little smaller
 
 
 def the_mark():
-    mark = SVGMobject(str(B.mark())).set(height=4.2)
+    mark = SVGMobject(str(B.mark())).set(height=4.2 * FIT)
     return mark, mark[0], mark[1]
 
 
@@ -22,19 +23,22 @@ def solid(w, h, color=INK):
 
 
 class Ident(ToolkitScene):
-    def land(self, parts, mark, hold=0.7):
+    hold = 0.7   # seconds on the flat mark after the hit
+
+    def land(self, parts, mark):
         """The hit: a small swell, then the untouched SVG takes over, so the last frame is the flat mark."""
         self.ev("land")
         self.play(VGroup(*parts).animate(rate_func=there_and_back, run_time=0.22).scale(1.06))
         self.remove(*parts)
         self.add(mark)
-        self.wait(hold)
+        self.wait(self.hold)
 
 
 class Flat(Scene):
-    """A still of the mark as the idents must end: `sound.py --check` compares each last frame against it."""
+    """The mark as the idents must end: build.py compares each clip's last frame against it."""
     def construct(self):
         self.add(the_mark()[0])
+        self.wait(0.1)   # a scene with no play or wait writes a PNG, and the tool wants a clip
 
 
 class Typed(Ident):
@@ -42,7 +46,7 @@ class Typed(Ident):
     word folds into the play triangle."""
     def construct(self):
         mark, slash, play = the_mark()
-        text = Text("/video", font=MONO, color=INK, weight=BOLD).set(width=8.2)
+        text = Text("/video", font=MONO, color=INK, weight=BOLD).set(width=8.2 * FIT)
         text[0].set_color(ACCENT)
         caret = solid(0.16, text.height, ACCENT).next_to(text, LEFT, buff=0.2).align_to(text, DOWN)
         self.play(FadeIn(caret), run_time=0.15)
@@ -64,6 +68,8 @@ class Typed(Ident):
 class Chain(Ident):
     """Script, voice, picture, video: five lines of script become a waveform, the waveform a frame, the frame
     play, with one word under each. Five parts all the way through, so every morph is one to one."""
+    hold = 0.6
+
     def construct(self):
         mark, slash, play = the_mark()
         centre = play.get_center() + RIGHT * 0.1
@@ -72,7 +78,7 @@ class Chain(Ident):
         wave = VGroup(*[solid(0.2, h) for h in (0.9, 2.1, 1.3, 2.5, 1.1)]).arrange(RIGHT, buff=0.26)
         frame = VGroup(*[solid(0.57, 1.6) for _ in range(5)]).arrange(RIGHT, buff=-0.01)   # overlapped: no seams
         for group in (lines, wave, frame):
-            group.scale(1.25).move_to(centre)
+            group.scale(1.25 * FIT).move_to(centre)
         copies = [play.copy() for _ in range(5)]
         word = lambda s: Text(s, font=MONO, color=MUTED).set(height=0.42).move_to(DOWN * 3.0)
         label = word("script")
@@ -93,4 +99,9 @@ class Chain(Ident):
         self.play(*[Transform(a, b) for a, b in zip(lines, copies)], Transform(bar, slash),
                   FadeOut(label, run_time=0.12), FadeIn(nxt, run_time=0.2), run_time=0.35, rate_func=rush_into)
         self.play(FadeOut(nxt), run_time=0.2)
-        self.land([bar, *lines], mark, hold=0.6)
+        self.land([bar, *lines], mark)
+
+
+class ChainClose(Chain):
+    """Chain as the end of a video: the same build, then a longer rest on the flat mark so a link can be read."""
+    hold = 1.5

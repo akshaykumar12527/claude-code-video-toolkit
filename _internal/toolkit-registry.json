@@ -1,6 +1,6 @@
 {
   "name": "agent-video-toolkit",
-  "version": "0.31.0",
+  "version": "0.33.0",
   "description": "AI-native video production workspace for Claude Code, Codex, OpenCode and unattended agents",
   "repository": "https://github.com/digitalsamba/agent-video-toolkit",
   "skills": {
@@ -10,9 +10,9 @@
       "status": "stable",
       "upstream": "https://github.com/remotion-dev/skills",
       "created": "2026-02-19",
-      "updated": "2026-11-23",
+      "updated": "2026-12-21",
       "upstreamPath": "skills/remotion-best-practices",
-      "upstreamVersion": "4.0.546"
+      "upstreamVersion": "4.0.551"
     },
     "remotion": {
       "path": ".claude/skills/remotion/",
@@ -131,7 +131,7 @@
     },
     "blender": {
       "path": ".claude/skills/blender/",
-      "description": "3D scenes, character acting and product shots from a shot spec, as a film, as clips for any build, or as elements of a Remotion video: spec format, the cast schema (build, face, hair, clothes, accessories, seed, a character file per kit), sets (desk_room, desk, lecture_hall with an optional dressed hall of rows, windows and lights, kitchen with a mug carried by its handle, picked up and drunk from, a lid opened by hand and Claude the CRT, living_room with a sofa, pub with a pint held, let go of and drunk from, a phone held up for a video call with a camera that looks back from it, a finger wag, studio with phone, card and model props), shot types and camera moves (a move from one framing to another, keyed to a walk), acting verbs, narration cues, the check/contact-sheet loop, BlenderClip compositing, brief-to-beats shot grammar, Blender Python vs MCP, Blender 5 gotchas",
+      "description": "3D scenes, character acting and product shots from a shot spec, as a film, as clips for any build, or as elements of a Remotion video: spec format, the cast schema (build, face, hair, clothes, accessories including a santa_hat sized from the head, seed, a character file per kit), sets (desk_room, desk, lecture_hall with an optional dressed hall of rows, windows and lights, fireside (experimental: a small room with a board on a stand, a hearth, a door in the side wall and an armchair, a warm or brand palette, a christmas dressing with a tree whose lights come on string by string, a dark start that kindles from black, a real fire from a looping clip, the presenter coming in at the door or seated from the start), kitchen with a mug carried by its handle, picked up and drunk from, a lid opened by hand and Claude the CRT, living_room with a sofa, pub with a pint held, let go of and drunk from, a phone held up for a video call with a camera that looks back from it, a finger wag, studio with phone, card and model props), shot types and camera moves (a move from one framing to another, keyed to a walk), acting verbs, narration cues, the check/contact-sheet loop, BlenderClip compositing, brief-to-beats shot grammar, Blender Python vs MCP, Blender 5 gotchas",
       "status": "beta",
       "created": "2026-11-11"
     }
@@ -254,10 +254,10 @@
     },
     "thumbnail": {
       "path": ".claude/commands/thumbnail.md",
-      "description": "Generate a 1280x720 YouTube thumbnail for a project - hook phrase + brand colours as an Ideogram 4 JSON caption, text checked, written to out/thumbnail.png for /publish",
+      "description": "Compare local YouTube thumbnail candidates with titles and neighbours at 160 and 320 px. Save the selected image for /publish.",
       "status": "beta",
       "created": "2026-10-12",
-      "updated": "2026-10-12"
+      "updated": "2026-12-14"
     },
     "publish": {
       "path": ".claude/commands/publish.md",
@@ -270,10 +270,12 @@
   "tools": {
     "voiceover": {
       "path": "tools/voiceover.py",
-      "description": "Generate TTS voiceovers using ElevenLabs, Qwen3-TTS, or 60db",
+      "description": "Generate voiceovers with ElevenLabs, cloud Qwen3-TTS, local MLX cloning on Apple silicon or 60db",
       "usage": "uv run tools/voiceover.py --script SCRIPT.md --output out.mp3",
       "options": {
-        "provider": "TTS provider: elevenlabs (default), qwen3, 60db",
+        "provider": "Choose elevenlabs (default), qwen3, 60db or mlx",
+        "mlx-model": "Downloaded Qwen3-TTS Base directory for offline Apple silicon cloning",
+        "mlx-seed": "Initial sampling seed for local generation",
         "transport": "60db API transport: synthesize (default), stream, websocket",
         "no-enhance": "Disable 60db audio enhancement (on by default)",
         "stability": "Voice stability 0-1 (unified scale; auto-converted to 0-100 for 60db)",
@@ -283,8 +285,17 @@
       },
       "status": "stable",
       "created": "2025-12-08",
-      "updated": "2026-10-21",
-      "category": "audio-generation"
+      "updated": "2026-12-14",
+      "category": "audio-generation",
+      "envVars": [
+        "ELEVENLABS_API_KEY",
+        "ELEVENLABS_VOICE_ID",
+        "MODAL_QWEN3_TTS_ENDPOINT_URL",
+        "RUNPOD_API_KEY",
+        "RUNPOD_QWEN3_TTS_ENDPOINT_ID",
+        "SIXTYDB_API_KEY",
+        "SIXTYDB_VOICE_ID"
+      ]
     },
     "music": {
       "path": "tools/music.py",
@@ -440,6 +451,27 @@
       "updated": "2026-10-12",
       "category": "setup"
     },
+    "setup_agent": {
+      "path": "scripts/setup_agent.py",
+      "description": "Set up Codex, Kiro CLI, OpenCode or a stdio MCP client to use this checkout, detect which are installed and report prerequisites. --dry-run previews the changes; --force overwrites files that exist",
+      "usage": "uv run scripts/setup_agent.py --detect",
+      "options": {
+        "agent": "codex, kiro, opencode or mcp",
+        "detect": "Report installed agents and prerequisites, change nothing",
+        "target": "opencode or mcp: the folder or JSON file to write",
+        "dry-run": "Show the planned changes",
+        "force": "Apply changes to files that exist",
+        "reset": "Remove matching skills, the generated instruction block, or the named MCP server entry and its OpenCode permissions (with --force)",
+        "allow-submit": "opencode: also allow the submit, cancel and resume tools, which are denied by default",
+        "workspace-skills": "kiro: install inside the repo instead of ~/.kiro/skills",
+        "print": "opencode or mcp: print the JSON config only",
+        "json": "Machine-readable summary"
+      },
+      "status": "beta",
+      "documentation": "docs/getting-started.md",
+      "created": "2026-12-06",
+      "category": "setup"
+    },
     "notebooklm_brand": {
       "path": "tools/notebooklm_brand.py",
       "description": "Post-process NotebookLM videos with custom branding (trim outro, add logo/URL)",
@@ -451,7 +483,7 @@
     },
     "cutdown": {
       "path": "tools/cutdown.py",
-      "description": "Social cut-downs to 9:16 / 1:1 / 4:5, optional highlight segments and subject tracking; FFmpeg for all modes, optional vision extra for --mode track",
+      "description": "Social cut-downs to 9:16 / 1:1 / 4:5, optional highlight segments, subject tracking, a corner logo and burned-in subtitles; FFmpeg for all modes, optional vision extra for --mode track",
       "usage": "uv run tools/cutdown.py --input input.mp4 --platform shorts [--mode blur|crop|pad|track] [--segment START-END[@FOCUS[,FOCUS...]] ...]",
       "status": "beta",
       "category": "utility",
@@ -474,10 +506,12 @@
         ],
         "box": "track mode: x,y,width,height in source pixels at each segment start; automatic single-face detection by default",
         "track-smoothing": "Smoothing factor .001-1, default .2",
-        "max-pan-speed": "Maximum source pixels per second, default 600"
+        "max-pan-speed": "Maximum source pixels per second, default 600",
+        "logo": "PNG with transparency set in one corner of every output, laid on last, over --overlay as well: --logo-corner (top-right by default), --logo-height and --logo-inset in output pixels, --logo-fade; --logo-window START-END, repeatable, limits it to part of the finished cut-down rather than the source",
+        "subtitles": "SRT or VTT of the source video burned in, each line on a rounded plate (Pillow, no subtitles or ass filter needed); cue times are the source's and follow the cuts; --subtitle-size (48 output pixels), --subtitle-bottom, --subtitle-font; --brand sets the plate in the brand's bgDark with text that reads on it, --subtitle-color and --subtitle-plate set either by hand"
       },
       "created": "2026-10-12",
-      "updated": "2026-11-07"
+      "updated": "2026-12-15"
     },
     "highlights": {
       "path": "tools/highlights.py",
@@ -531,7 +565,8 @@
       },
       "envVars": [
         "RUNPOD_API_KEY",
-        "RUNPOD_QWEN_EDIT_ENDPOINT_ID"
+        "RUNPOD_QWEN_EDIT_ENDPOINT_ID",
+        "MODAL_IMAGE_EDIT_ENDPOINT_URL"
       ],
       "estimatedCost": "$0.01-0.02 per image",
       "created": "2026-01-01",
@@ -564,7 +599,8 @@
       },
       "envVars": [
         "RUNPOD_API_KEY",
-        "RUNPOD_UPSCALE_ENDPOINT_ID"
+        "RUNPOD_UPSCALE_ENDPOINT_ID",
+        "MODAL_UPSCALE_ENDPOINT_URL"
       ],
       "estimatedCost": "$0.01-0.05 per image",
       "created": "2026-01-04",
@@ -600,7 +636,8 @@
       },
       "envVars": [
         "RUNPOD_API_KEY",
-        "RUNPOD_SADTALKER_ENDPOINT_ID"
+        "RUNPOD_SADTALKER_ENDPOINT_ID",
+        "MODAL_SADTALKER_ENDPOINT_URL"
       ],
       "estimatedCost": "$0.02-0.15 per video (depends on audio length)",
       "documentation": "docs/sadtalker.md",
@@ -677,7 +714,8 @@
       },
       "envVars": [
         "RUNPOD_API_KEY",
-        "RUNPOD_QWEN3_TTS_ENDPOINT_ID"
+        "RUNPOD_QWEN3_TTS_ENDPOINT_ID",
+        "MODAL_QWEN3_TTS_ENDPOINT_URL"
       ],
       "estimatedCost": "$0.005-0.10 per generation",
       "created": "2026-02-19",
@@ -741,6 +779,14 @@
       "created": "2026-10-12",
       "updated": "2026-10-28"
     },
+    "thumbnail_review": {
+      "path": "tools/thumbnail_review.py",
+      "description": "Compare local thumbnails with titles, duration badges and neighbouring videos at 320 and 160 pixels",
+      "usage": "uv run tools/thumbnail_review.py brief.json sheet.png [--font FONT]",
+      "status": "beta",
+      "created": "2026-12-14",
+      "category": "qc"
+    },
     "contact_sheet": {
       "path": "tools/contact_sheet.py",
       "description": "Contact sheet of a rendered video: one settled frame before each scene cut (colour-aware detection, so same-lightness cuts are found), tiled into one PNG for the video-design critique; --at for chosen times, --count for even spacing",
@@ -766,7 +812,7 @@
     },
     "captions": {
       "path": "tools/captions.py",
-      "description": "Word-level <name>.captions.json beside each narration file for the <Captions> component. Transcribes with ElevenLabs Scribe or local whisper and aligns the scene's .txt script onto the timing, so captions spell names as written; --srt/--vtt export sibling subtitles at sentence/pause boundaries, including offline from existing caption JSON",
+      "description": "Word-level <name>.captions.json beside each narration file for the <Captions> component. Transcribes with ElevenLabs Scribe or local whisper and aligns the scene's .txt script onto the timing, so captions spell names as written; --srt/--vtt export sibling subtitles, by word count or, with --cue-style reading, wrapped into a line budget with a minimum time on screen, including offline from existing caption JSON",
       "usage": "uv run tools/captions.py projects/my-video/public/audio/scenes [--engine scribe|whisper] [--script FILE] [--json]",
       "status": "beta",
       "category": "project",
@@ -778,13 +824,18 @@
         "vtt": "Also write <name>.vtt with WebVTT escaping",
         "max-words": "Upper bound per cue, 1-30, default 7; split at sentence ends and gaps over 0.6s",
         "joined": "Output FILE.captions.json for the joined timeline, transcribing each source clip individually",
-        "gap-ms": "Silence in milliseconds between clips with --joined, default 0"
+        "gap-ms": "Silence in milliseconds between clips with --joined, default 0",
+        "cue-style": "words (default: one line per cue, ended by a sentence, a 0.6s pause or --max-words) or reading (wrapped lines within --max-line and --max-lines, every cue held for --min-duration plus the silence after it, capped at 7s)",
+        "max-line": "reading style: characters per line, 10-120, default 42",
+        "max-lines": "reading style: lines per cue, 1-4, default 2",
+        "min-duration": "reading style: seconds a cue stays on screen, default 1.0",
+        "language": "Language code for the transcriber, and the bind words the reading style breaks around (en, de); default auto-detect, which uses none"
       },
       "envVars": [
         "ELEVENLABS_API_KEY"
       ],
       "created": "2026-10-12",
-      "updated": "2026-11-25"
+      "updated": "2026-12-04"
     },
     "flux2": {
       "path": "tools/flux2.py",
@@ -831,7 +882,8 @@
       },
       "envVars": [
         "RUNPOD_API_KEY",
-        "RUNPOD_FLUX2_ENDPOINT_ID"
+        "RUNPOD_FLUX2_ENDPOINT_ID",
+        "MODAL_FLUX2_ENDPOINT_URL"
       ],
       "estimatedCost": "$0.01-0.03 per image warm; ~$0.06 including a Modal cold start",
       "created": "2026-03-14",
@@ -843,7 +895,7 @@
       "usage": "uv run tools/ideogram4.py --json caption.json --output title.png",
       "status": "beta",
       "category": "image-generation",
-      "backend": "ideogram-4 hosted v4 API (default); ideogram-4-5 hosted v2 API (--model 4.5 opt-in)",
+      "backend": "ideogram-4 hosted v4 API (default); ideogram-4-5 and ideogram-4-6 hosted v2 API (--model 4.5 or 4.6, opt-in)",
       "requires": "IDEOGRAM_API_KEY (developer.ideogram.ai)",
       "options": {
         "modes": [
@@ -852,7 +904,9 @@
         ],
         "model": [
           "4 (default)",
-          "4.5 (opt-in, v2 API; use with --json)"
+          "4.5 (opt-in, v2 API; use with --json)",
+          "4.6 (opt-in, v2 API; any size in multiples of 32 up to 4K, FLASH is a draft tier at $0.008)",
+          "--edit IMAGE --prompt \"instruction\" [--reference IMAGE ...] [--mask IMAGE] (4.6 Precise Edit: one thing changed, the rest kept, $0.03 to $0.22 an edit at 2K)"
         ],
         "rendering_speed": [
           "FLASH",
@@ -1011,6 +1065,7 @@
           "--no-chapters"
         ],
         "fresh": "--fresh (transcribe again; otherwise a saved transcript newer than the render is reused)",
+        "cue-style": "reading (default: two lines of 42 characters at most, held long enough to read) or words (one line of --max-words)",
         "jsonOut": true
       },
       "envVars": [
@@ -1022,7 +1077,7 @@
     },
     "youtube_stats": {
       "path": "tools/youtube_stats.py",
-      "description": "How the channel's videos are doing: views, likes, comments per video and subscribers (Data API v3), plus watch time, retention, traffic sources and (if the API allows) impressions/CTR when the token has the YouTube Analytics scope; snapshots per run give deltas over time; --github adds the repo's traffic referrers",
+      "description": "How the channel's videos are doing: views, likes, comments per video and subscribers (Data API v3), plus watch time, retention, engaged views, traffic sources, the search terms that found each video and (if the API allows) impressions/CTR when the token has the YouTube Analytics scope; snapshots per run give deltas over time; --github adds the repo's traffic referrers",
       "usage": "uv run tools/youtube_stats.py --account personal [--video ID ...] [--since 7d] [--github] [--json]",
       "status": "beta",
       "category": "publishing",
@@ -1035,7 +1090,7 @@
       "note": "Read-only. Snapshots go to _internal/.youtube/stats/<account>/ (gitignored). Analytics lags 1-2 days.",
       "documentation": ".claude/skills/youtube-stats/SKILL.md",
       "created": "2026-11-08",
-      "updated": "2026-11-08"
+      "updated": "2026-12-11"
     },
     "copy_lint": {
       "path": "tools/copy_lint.py",
@@ -1065,7 +1120,7 @@
     },
     "pick_takes": {
       "path": "tools/pick_takes.py",
-      "description": "Choose the best take per phrase from several voiceover runs: score = pitch spread minus a pace penalty outside 140-170 wpm; copies winners (+ .txt) to the output, slows only a winner over --max-wpm, never below --min-tempo; --json writes takes.json with every candidate",
+      "description": "Choose the best take per phrase from several voiceover runs: score = pitch spread minus a pace penalty outside 140-170 wpm (pace over the spoken span, not the file's length); copies winners (+ .txt) to the output, slows only a winner over --max-wpm, never below --min-tempo; --json writes takes.json with every candidate",
       "usage": "uv run tools/pick_takes.py --takes-dir public/audio/takes --output public/audio/scenes [--json]",
       "status": "beta",
       "category": "project",
@@ -1073,10 +1128,11 @@
       "options": {
         "pace-min/pace-max": "comfortable band, default 140-170 wpm",
         "max-wpm": "stretch a winner above this (default 170)",
-        "min-tempo": "stretch floor (default 0.9)"
+        "min-tempo": "stretch floor (default 0.9)",
+        "floor/ceiling": "pitch range in Hz, default 60-350 for a low voice; 100 and 500 for a voice whose median is over about 160 Hz"
       },
       "created": "2026-10-28",
-      "updated": "2026-10-28"
+      "updated": "2026-11-30"
     },
     "pick_music": {
       "path": "tools/pick_music.py",
@@ -1205,12 +1261,165 @@
         "dry-run": "Validate and print report without writing outputs"
       }
     },
+    "studio_storage": {
+      "path": "tools/studio_storage.py",
+      "description": "Audit local storage, measure projects across worktrees, verify private archives, compare test restores and review duplicate Unreal frames",
+      "usage": "uv run tools/studio_storage.py audit",
+      "status": "experimental",
+      "env": [
+        "STUDIO_STORAGE_AUDIT",
+        "STUDIO_SCRATCH_GIB",
+        "STUDIO_FREE_GIB"
+      ],
+      "category": "utility"
+    },
+    "unreal": {
+      "path": "tools/unreal_controller.py",
+      "description": "Keep a private Unreal 5.9 product stage open, direct cameras and lights and render the fixed 150-frame Sequencer arc at 30 fps locally",
+      "usage": "uv run tools/unreal_controller.py doctor",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "unreal_experiment": {
+      "path": "tools/unreal_experiment.py",
+      "description": "Compare camera or lighting changes, collect timings and save a chosen stage",
+      "usage": "uv run tools/unreal_experiment.py cameras",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "unreal_remote": {
+      "path": "tools/unreal_remote.py",
+      "description": "Relay stage edits and retrieve checked PNGs from an existing private editor over SSH",
+      "usage": "uv run tools/unreal_remote.py status --host studio",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "unreal_smoke": {
+      "path": "tools/unreal_smoke.py",
+      "description": "Bundle the private worker tools or check an editor with two lighting captures and verified shutdown",
+      "usage": "uv run tools/unreal_smoke.py --check",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "unreal_snapshot": {
+      "path": "tools/unreal_snapshot.py",
+      "description": "Save a stopped speaker stage, replicate it to private storage and verify a fresh restore",
+      "usage": "uv run tools/unreal_snapshot.py --store scratch/stage-store save",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "unreal_cloud": {
+      "path": "tools/unreal_cloud.py",
+      "description": "Quote a Runpod editor lease, direct a blank stage, compare Beacon performances or replay a private take, retrieve media and terminate the worker",
+      "usage": "uv run tools/unreal_cloud.py quote",
+      "status": "experimental",
+      "env": [
+        "RUNPOD_API_KEY"
+      ],
+      "category": "3d"
+    },
+    "unreal_benchmark": {
+      "path": "tools/unreal_benchmark.py",
+      "description": "Check host graphics, bound projected spend and compare project manifests or 150-frame stage movies at 30 fps",
+      "usage": "uv run tools/unreal_benchmark.py probe",
+      "status": "experimental",
+      "category": "3d"
+    },
+    "blender_session": {
+      "path": "tools/blender_session.py",
+      "description": "Keep a checked Blender scene open for incremental edits, diagnostic frames and ranges, and named checkpoints. Local CPU or an explicitly approved Runpod lease",
+      "usage": "uv run tools/blender_session.py start path/to/out/scene.blend",
+      "status": "experimental",
+      "options": {
+        "start": "Run a foreground controller with idle and duration limits",
+        "render": "Render a frame or range and retain successful edits",
+        "quote": "Read Runpod catalog stock and rates without provisioning",
+        "pods": "Look for orphaned studio Pods"
+      },
+      "category": "3d"
+    },
+    "blender_experiment": {
+      "path": "tools/blender_experiment.py",
+      "description": "Render independent variants in a running Blender session, time requests, make a contact sheet and record a choice",
+      "usage": "uv run tools/blender_experiment.py examples/blender-studio/looks.json --repeat 3",
+      "status": "experimental",
+      "options": {
+        "--review": "Local review folder for automatic take reservation",
+        "--change": "Proposed change to compare with the current winner",
+        "--select": "Save a named successful candidate for replay",
+        "--critique": "Reason for the selection"
+      },
+      "category": "3d"
+    },
+    "blender_review": {
+      "path": "tools/blender_review.py",
+      "description": "Set a creative objective and limits, reserve each take and keep the best inspected artifact in a private folder",
+      "usage": "uv run tools/blender_review.py scratch/review init --minutes 15 --iterations 5 --baseline examples/blender-studio/looks.jpg --objective 'Keep both eyes and the cup visible'",
+      "status": "experimental",
+      "options": {
+        "init": "Set a baseline, minutes, iterations, patience and optional USD cents",
+        "begin": "Check the agreement and reserve one take",
+        "review": "Save a critique, decision and evidence",
+        "status": "Report the pending take, best result and stop reason"
+      },
+      "category": "3d"
+    },
+    "blender_loupe": {
+      "path": "tools/blender_loupe.py",
+      "description": "Locate the largest change between matched sRGB stills and inspect both crops offline",
+      "usage": "uv run tools/blender_loupe.py scratch/a.png scratch/b.png --out scratch/detail.html",
+      "status": "experimental",
+      "options": {
+        "--out": "New HTML file containing both pictures",
+        "--size": "Side of the inspection square in source pixels",
+        "--labels": "Two short names to display with the pictures"
+      },
+      "category": "3d"
+    },
+    "blender_compare": {
+      "path": "tools/blender_compare.py",
+      "description": "Compare two numbered PNG sequences offline with a draggable divider and one playback clock",
+      "usage": "uv run tools/blender_compare.py scratch/first scratch/second --fps 30 --out scratch/review-turn",
+      "status": "experimental",
+      "options": {
+        "--fps": "Integer playback rate from 1 to 120",
+        "--out": "New folder for index.html and pair.mp4",
+        "--first": "First source frame of an optional range",
+        "--last": "Last source frame of that range, inclusive",
+        "--labels": "Two display names in left then right order"
+      },
+      "category": "3d"
+    },
+    "blender_blind": {
+      "path": "tools/blender_blind.py",
+      "description": "Make unlabelled A/B pairs from matched views for a reviewer, then count the recorded choices. No Blender needed",
+      "usage": "uv run tools/blender_blind.py make pairs.json scratch/round",
+      "status": "experimental",
+      "options": {
+        "make": "A new review from a JSON list of pairs",
+        "score": "Count the choices of a finished review; --votes takes a saved answers file"
+      },
+      "documentation": "docs/blender/discoveries/blind-comparison.md",
+      "category": "3d"
+    },
+    "blender_speech": {
+      "path": "tools/blender_speech.py",
+      "description": "Align a short English recording locally with optional PocketSphinx and emit editable speech poses for Blender",
+      "usage": "uv run --with pocketsphinx==5.0.4 tools/blender_speech.py line.wav --text 'We move now.'",
+      "status": "experimental",
+      "options": {
+        "--text": "Spoken transcript",
+        "--trim": "Leading seconds removed in the edit"
+      },
+      "category": "3d"
+    },
     "blender_render": {
       "path": "tools/blender_render.py",
       "description": "Shot spec in, Blender film or clips out: builds a 3D scene from a JSON spec (a rigged cartoon cast described as build, face, hair, clothes and a seed; a desk set, or a studio stage with a phone, a card, an imported model or a logo built from an SVG whose parts beats can move (turn, shear, grow, press, glow, flash, hit) for an ident; shots by type; acting beats in seconds or on narration words), checks every camera by geometry (subject in frame, nothing blocking, a moving lens clear of the cast) with a solver that moves failing cameras, writes a labelled contact sheet, then renders the film with sound placed on the keyed motion, or one clip per shot (MP4, or transparent WebM if asked) with a clips.json manifest, for Remotion's BlenderClip, a moviepy build, a video job's file scene or an editor. For a logo it also tests the frame an ident ends on against the flat SVG (parts in place, colours within 10 Delta E) and each hit against the rendered clip (the sound's frame is the picture's biggest change)",
       "usage": "uv run tools/blender_render.py check spec.json && uv run tools/blender_render.py render spec.json [--clips --alpha --to projects/NAME/public/blender]",
       "status": "beta",
       "options": {
+        "batch": "Experimental resumable Cycles jobs: prepare, CPU reference frames, offline cost plans and assembly need no account. submit previews one supervised marketplace worker, and with --approve-start rents it and uploads the scene (approved public scenes only, do not start Vast.ai: untested live, and not refused by the command)",
         "doctor": "Find Blender, ffmpeg and Pillow, and time a test render on this machine (s/frame and minutes for the spec)",
         "check": "Build, verify shots, measure exposure, write stills + contact_sheet.png (exit 1 on a failed check, 2 on a spec error)",
         "render": "Check, then render the film with sound",
@@ -1307,6 +1516,19 @@
       },
       "documentation": "docs/manim.md",
       "created": "2026-11-23"
+    },
+    "release_short": {
+      "path": "tools/release_short.py",
+      "description": "Drafts a release Short from a range of commits in any git repository: headline candidates in order, a narration draft with its word count, the commands the subjects name (to run and capture), and the contributors with what each made, their pull requests and avatars, and a draft of the release notes that leads with the Short's link, as release.json, SCRIPT.md, credits.md and highlights.md",
+      "usage": "uv run tools/release_short.py --from v1.4.0 [--to HEAD] [--version 1.5] [--team NAME ...] [--headline PR] --out projects/release-1-5",
+      "status": "beta",
+      "category": "publishing",
+      "note": "Stdlib only. Reads pull requests and GitHub names through the gh CLI when it is signed in, git alone otherwise (--no-github). The method for the video is docs/releasing.md.",
+      "options": {
+        "jsonOut": true
+      },
+      "created": "2026-12-11",
+      "updated": "2026-12-11"
     }
   },
   "optionalComponents": {
@@ -1380,7 +1602,7 @@
           "estimatedCost": "$0.01-0.02 per image"
         },
         "realesrgan": {
-          "image": "ghcr.io/conalmullan/video-toolkit-realesrgan:latest",
+          "image": "ghcr.io/conalmullan/video-toolkit-realesrgan:v2",
           "dockerfile": "docker/runpod-realesrgan/",
           "envVar": "RUNPOD_UPSCALE_ENDPOINT_ID",
           "operations": [
@@ -1434,8 +1656,8 @@
       "documentation": "docs/modal-setup.md",
       "setupTool": "tools/modal_setup.py",
       "envVars": [
-        "MODAL_TOKEN_ID",
-        "MODAL_TOKEN_SECRET"
+        "MODAL_PROXY_TOKEN_ID",
+        "MODAL_PROXY_TOKEN_SECRET"
       ],
       "endpoints": {
         "qwen3-tts": {
@@ -1567,11 +1789,11 @@
     },
     "concept-explainer-short": {
       "path": "templates/concept-explainer-short/",
-      "description": "Concept-explainer shorts, 9:16 by default or 16:9 via config.json format — Python/moviepy build driven by scenes.json: cloned TTS with pacing QC, Ideogram cards, LTX b-roll, burned karaoke captions",
+      "description": "Concept-explainer shorts, 9:16 by default or 16:9 via config.json format — Python/moviepy build driven by scenes.json: cloned TTS with pacing QC, Ideogram cards, LTX b-roll, burned karaoke captions; config.json font sets a font file for scripts the default fonts lack (Chinese, Japanese, Thai)",
       "stack": "python-moviepy",
       "status": "beta",
       "created": "2026-06-09",
-      "updated": "2026-10-31",
+      "updated": "2026-12-21",
       "note": "The compositor tools/video_job.py drives; jobs copy it into jobs/<id>/project/",
       "agentSupport": "job"
     },
@@ -1586,7 +1808,7 @@
     },
     "howto": {
       "path": "templates/howto/",
-      "description": "How-to and tutorial episodes about a tool: one mark (a terminal prompt whose chevron fills into play and whose caret becomes the playhead) carries the opening, the chapter cards and the close; scenes are ledgers, figures, bars, statements, agent CLI sessions, commands, a who-does-what split with counts and product screens (a project's own rebuilt screen kit in a Stage, cursor and camera on cues, cropped to follow the cursor in a Short), each landing on its narration word via cue(); a series can keep several episodes in one project; colour by act, every figure from a facts file; a 9:16 Short per chapter with captions; YouTube chapters from the timeline (scripts/chapters.py). Plays a brand's own mark and ident when it has them (brands/<name>/assets/mark.svg and brands/<name>/ident/, read by scripts/ident.py) and its own 2D mark when not. Ships as Getting started 1, What it costs",
+      "description": "How-to and tutorial episodes about a tool: one mark (a terminal prompt whose chevron fills into play and whose caret becomes the playhead) carries the opening, the chapter cards and the close; scenes are ledgers, figures, bars, statements, agent CLI sessions, commands, a who-does-what split with counts, a watch scene (a clip or screenshot playing large, in step with its own sound), credits (people with a round picture, a name and what each made) and product screens (a project's own rebuilt screen kit in a Stage, cursor and camera on cues, cropped to follow the cursor in a Short), each landing on its narration word via cue(); a series can keep several episodes in one project; colour by act, every figure from a facts file; a 9:16 Short per chapter with captions; YouTube chapters from the timeline (scripts/chapters.py). Plays a brand's own mark and ident when it has them (brands/<name>/assets/mark.svg and brands/<name>/ident/, read by scripts/ident.py) and its own 2D mark when not. Ships as Getting started 1, What it costs",
       "status": "beta",
       "created": "2026-11-15",
       "skill": "video-design",
@@ -1981,6 +2203,19 @@
       "complexity": "advanced",
       "created": "2026-11-11"
     },
+    "unreal-studio": {
+      "path": "examples/unreal-studio/",
+      "description": "Build an original speaker in Blender, import it into Unreal Editor 5.9, compare six cameras and render a five second Sequencer arc",
+      "stack": "unreal",
+      "complexity": "intermediate",
+      "created": "2026-12-15"
+    },
+    "blender-studio": {
+      "path": "examples/blender-studio/",
+      "description": "A fitted character hearing something as she reaches for tea. Compare neck motion, lens, light and timing in a persistent Blender session. Also a ten second carry between two stands, checked for slip, clipping and grip",
+      "complexity": "intermediate",
+      "created": "2026-12-14"
+    },
     "blender-kitchen": {
       "path": "examples/blender-kitchen/",
       "description": "27.6s film with a fitted character (experimental): Mara, a generated 3D model seated on the rig, comes through a door with a mug, walks a bend, sits, puts the mug down by its handle, opens a laptop and drinks, with the body checked before the render; a second spec plays the toolkit's author in the same kitchen",
@@ -1989,7 +2224,7 @@
     },
     "manim-ident": {
       "path": "examples/manim-ident/",
-      "description": "Two idents drawn by Manim from a brand's mark.svg (optional: needs Manim), each saying what the toolkit does and ending on the flat mark: /video typed at a caret and folded into the mark, and script to voice to picture to video as one chain of morphs. Sound (key clicks, whooshes, all CC0) is placed from the events the scene writes, each click within a millisecond of its letter",
+      "description": "Two idents drawn by Manim from a brand's mark.svg (optional: needs Manim), each saying what the toolkit does and ending on the flat mark: /video typed at a caret and folded into the mark, and script to voice to picture to video as one chain of morphs. Sound (key clicks, whooshes, all CC0) is placed from the events the scene writes, each click within a millisecond of its letter. build.py renders an open and a close in 16:9 and 9:16 and adds them to a brand's ident slot",
       "stack": "manim",
       "complexity": "intermediate",
       "created": "2026-11-23"
@@ -2000,6 +2235,20 @@
       "stack": "manim",
       "complexity": "beginner",
       "created": "2026-11-23"
+    },
+    "agent-video-comparison": {
+      "path": "examples/agent-video-comparison/",
+      "description": "One cycling brief planned by Claude Code, Codex and OpenCode, each plan rendered through the same video job settings. Ships the brief, the three specs and the measurements; the videos play from its README",
+      "stack": "python-moviepy",
+      "complexity": "beginner",
+      "created": "2026-11-24"
+    },
+    "agent-comparison-manim": {
+      "path": "examples/agent-comparison-manim/",
+      "description": "One brief for a Manim explainer given to Codex, Claude Code and OpenCode, each making the whole video in a working session. Ships the brief, the results and what each agent found wrong in the toolkit; the videos play from its README",
+      "stack": "manim",
+      "complexity": "intermediate",
+      "created": "2026-11-25"
     }
   },
   "config": {

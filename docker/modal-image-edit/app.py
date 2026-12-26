@@ -138,7 +138,7 @@ class ImageEditor:
         self.pipeline.to("cuda")
         print("Pipeline ready")
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def edit(self, request: dict) -> dict:
         import base64
         import io

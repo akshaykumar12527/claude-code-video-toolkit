@@ -1,0 +1,11 @@
+{
+  "objective": "Keep the cup visible. Reduce the laptop wash and catch the glance before contact.",
+  "frame": 480,
+  "seed": 17,
+  "variants": [
+    {"name": "Control", "edits": {}},
+    {"name": "Pause", "edits": {"mara_neck.turn": -18, "mara_neck.pitch": -9, "screen_light.energy": 3}},
+    {"name": "Later", "frame": 495, "edits": {"mara_neck.turn": -18, "mara_neck.pitch": -9, "screen_light.energy": 3}},
+    {"name": "Earlier", "frame": 470, "edits": {"mara_neck.turn": -18, "mara_neck.pitch": -9, "screen_light.energy": 3}}
+  ]
+}

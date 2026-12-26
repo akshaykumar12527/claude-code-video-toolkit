@@ -36,6 +36,9 @@ uv run tools/music_gen.py \
 
 # Cover / style transfer
 uv run tools/music_gen.py --cover --reference theme.mp3 --prompt "Jazz piano version" --output cover.mp3
+# A tune sung to its own melody: render the melody (a guide track) and cover it with lyrics, tempo, key, metre
+uv run tools/music_gen.py --cover --input guide.wav --lyrics "$(cat lyrics.txt)" --prompt "Warm male vocal, piano" \
+  --bpm 108 --key "G Major" --time-sig 3 --cover-strength 0.6 --variations 4 --output song.mp3
 
 # Stem extraction
 uv run tools/music_gen.py --extract vocals --input mixed.mp3 --output vocals.mp3
@@ -47,10 +50,75 @@ uv run tools/music_gen.py --cloud modal --prompt "Background music" --duration 6
 uv run tools/music_gen.py --list-presets
 ```
 
+**A cover re-performs its recording.** ACE-Step 1.5 takes the recording as the song to cover (`src_audio`); sent as
+a style reference only, every cover failed with "Task 'cover' requires source audio" (fixed in both endpoints:
+redeploy with `uv run tools/modal_setup.py music_gen`, and stop the app's warm containers with `modal container
+stop -y <id>`, or the old code answers until they go idle). A prompt alone does not sing a known tune: it sings
+the lyrics to a melody of its own. To keep a tune (a public domain carol), render its melody as a guide track and
+cover that with `--lyrics`, `--bpm`, `--key` and `--time-sig`.
+
+**A song in a cloned voice** (tested December 2026, not a toolkit tool yet). Singing voice conversion (Seed-VC,
+GPL-3.0, run in its own Modal container) re-voices a sung vocal with the timbre of a speaking clip. Two ways were
+tried. Text mode is quick and sings a melody of its own, which suits a song nobody knows. A tune everyone knows
+needs the second way, a cover of a guide.
+
+A song with its own melody:
+
+1. Generate the vocal **a cappella** in text mode (prompt: one solo voice, unaccompanied, dry, slow and clear
+   diction), several variations, and keep the take Whisper understands best.
+2. Convert that take with `--f0-condition`, and choose `--semi-tone-shift` to land the voice in the speaker's range.
+3. Generate the backing as an instrumental cover of the chosen vocal, so they share its phrasing, and check the key
+   with chroma before mixing.
+
+A tune everyone knows (three carols, measured against their written melodies): text-mode takes were on the tune's
+note 30% of the time, which is chance. What held the tune:
+
+1. **Make a guide that carries the tune.** Render the melody as piano, or as a sung guide (each word from a system
+   speech voice, stretched to its notes and set on their pitch with Praat).
+2. **Cover the guide** with an a cappella prompt and the lyrics. A piano guide at strength 0.7 kept one tune well
+   (94% of sung frames on the note, 55 of 56 words). For the other two the piano guide lost words as it gained the
+   tune, so they were covers of the sung guide at 0.8: the words and the timing come out right and the notes wander.
+3. **Convert the best takes to the clone**, several passes each. The words kept vary from pass to pass (the same
+   input gave 15, 53 and 59 of 60), so transcribe every pass and keep the best.
+4. **Set the pitch after the conversion, if the notes wander.** Praat overlap-add on the converted voice, each sung
+   frame moved to the guide's note with half the singer's vibrato kept. Setting the pitch before the conversion gave
+   octave slips and lost endings, because Praat mistracks ACE-Step vocals; on the clean converted voice it gave
+   none. A second conversion after the pitch setting made the tune cleaner and cost words every time (38 down to 29
+   of 40). Notes moved a long way can sound tuned, so a person listens before it is used.
+5. **Backing and mix** as above: an instrumental cover of the finished vocal at 0.5, the key checked.
+
+A long last note comes from a guide whose last note is long and has piano in it; a sung-only guide ends short, and
+a short ending stretched afterwards can sound static.
+
+**Seed-VC's `--semi-tone-shift` is literal.** An earlier version of this page said the output came out an octave
+above the source. That was the pitch tracker: a plain autocorrelation or Praat tracker reads many frames of an
+ACE-Step vocal an octave or a twelfth low, so the source looked lower than it was. Checked again by comparing
+source and output at the same moments: the commonest interval was the shift asked for (0 at shift 0, -12 at shift
+-12), and the same take converted at two shifts differed by exactly their difference. So measure the source's
+range with care (look at where its harmonics sit, not at one tracker's number), then choose the shift that lands it
+in the speaker's range: -5 to -12 for the takes here, whose singers sat high.
+
+What didn't: a vocal separated from a full mix (ACE-Step's `--extract vocals`) lost its consonants in conversion,
+at any shift ("We went to a merry little village"). Transcribe every converted take before anyone listens.
+
 **Choosing between takes:** `pick_music.py` measures, it can't listen. It rules out a take shorter than the video,
 clipping, or with a gap mid-track, then prefers a calm bed under narration or text, some movement, a clean ending
 (or one the video's own `--fade-out` covers) and a note or level change on the act cuts, and says why against the
 runner-up. An agent with nobody to ask takes its pick and records the reasons.
+
+**Set a bed's volume by its loudness, not by the number another bed used.** Four takes made on the Modal endpoint
+in December 2026 measured -11.9 to -13.1 LUFS; an older bed measured -18.4. At the same `volume` the new take would
+sit 6 dB louder under the voice. Measure the take (`ffmpeg -i take.mp3 -af ebur128 -f null -`) and scale the volume
+so it lands about 11 dB under narration levelled to -16.5 LUFS (0.18 for those takes, 0.35 for the older bed).
+
+**Times and cost of a take, measured (December 2026, Modal, XL Turbo):** 200 seconds of music took 49 s on a cold
+container, then 14 to 15 s a take. Four takes and one more call cost $0.068 for the hour on the bill, idle time
+included.
+
+**Checking a bed for a voice.** `--extract vocals` regenerates a stem rather than separating one: on a take made
+with "no vocals" it came back about as loud as the whole mix, so it is no evidence either way. A transcript is a
+better quick screen (Whisper heard three stray words at a no-speech probability of 0.45 on an instrumental take,
+which is noise), and listening is the real check.
 
 **With a person, choose against the picture.** A take that sounds best alone may not be the one that sits best
 under the video, and clean takes often tie on the measures. The picture doesn't depend on the music, so one render

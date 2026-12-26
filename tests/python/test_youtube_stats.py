@@ -70,6 +70,70 @@ class YoutubeStatsTest(unittest.TestCase):
         self.assertIn("YouTube sent 2 unique visitors", out)
         self.assertIn("Note: impressions/CTR unavailable", out)
 
+    def test_text_report_shows_engaged_views_and_search_terms(self):
+        r = {"taken": "x", "channel": {"title": "Chan", "subscribers": 1, "views": 1, "videos": 1},
+             "videos": [video("a", 92, 229)],
+             "analytics": {"window": ["2026-11-01", "2026-12-11"], "notes": [],
+                           "videos": {"a": {"views": 100, "averageViewDuration": 60, "averageViewPercentage": 30, "engagedViews": 40,
+                                            "traffic": {"YT_SEARCH": 42, "EXT_URL": 20},
+                                            "searchTerms": [["modal", 3], ["soulx-flashhead", 2]]}}}}
+        out = self.ys.text_report(r)
+        self.assertIn("40 of 100 views engaged", out)
+        self.assertIn('searched for: "modal" 3, "soulx-flashhead" 2 (5 of 42 search views; YouTube hides rare terms)',
+                      out)
+
+    def test_search_terms_are_asked_for_only_where_search_sent_views_and_a_refusal_is_noted(self):
+        from googleapiclient.errors import HttpError
+
+        def refused():
+            return HttpError(type("Resp", (), {"status": 400, "reason": "bad"})(), b'{"error": {"message": "no"}}')
+
+        class Query:
+            def __init__(self, kw, calls):
+                self.kw, self.calls = kw, calls
+
+            def execute(self):
+                kw = self.kw
+                self.calls.append(kw)
+                dims, f = kw.get("dimensions"), kw.get("filters", "")
+                if dims == "video":
+                    if kw["metrics"] == "engagedViews":
+                        return {"columnHeaders": [{"name": "video"}, {"name": "engagedViews"}],
+                                "rows": [["s", 40], ["n", 3]]}
+                    if "videoThumbnailImpressions" in kw["metrics"]:
+                        raise refused()
+                    return {"columnHeaders": [{"name": "video"}, {"name": "views"}], "rows": [["s", 92], ["n", 9]]}
+                if dims == "insightTrafficSourceType":
+                    rows = [["YT_SEARCH", 42], ["EXT_URL", 20]] if f == "video==s" else [["SHORTS", 9]]
+                    return {"columnHeaders": [{"name": "insightTrafficSourceType"}, {"name": "views"}], "rows": rows}
+                if dims == "insightTrafficSourceDetail":
+                    self.test.assertEqual(f, "video==s;insightTrafficSourceType==YT_SEARCH")
+                    return {"columnHeaders": [{"name": "insightTrafficSourceDetail"}, {"name": "views"}],
+                            "rows": [["modal", 3]]}
+                raise AssertionError(kw)
+
+        calls: list = []
+        test = self
+
+        class Reports:
+            def query(self, **kw):
+                q = Query(kw, calls)
+                q.test = test
+                return q
+
+        class Analytics:
+            def reports(self):
+                return Reports()
+
+        import datetime as dt
+        result = self.ys.analytics(None, ["s", "n"], dt.date(2026, 11, 1), dt.date(2026, 12, 11), ya=Analytics())
+        self.assertEqual(result["videos"]["s"]["engagedViews"], 40)
+        self.assertEqual(result["videos"]["s"]["searchTerms"], [["modal", 3]])
+        self.assertNotIn("searchTerms", result["videos"]["n"], "no search views, so no query for terms")
+        self.assertEqual(sum(1 for c in calls if c.get("dimensions") == "insightTrafficSourceDetail"), 1)
+        self.assertEqual(len(result["notes"]), 1)
+        self.assertIn("impressions/CTR unavailable", result["notes"][0])
+
     def test_since_parsing(self):
         import datetime as dt
         self.assertEqual(self.ys.parse_since("7d"), dt.date.today() - dt.timedelta(days=7))

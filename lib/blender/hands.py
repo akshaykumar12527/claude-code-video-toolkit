@@ -34,6 +34,10 @@ D = bpy.data
 NAMES = ("index", "middle", "ring", "little")
 
 
+WRIST_BAND = 0.03  # m past the cuff over which a grafted hand's skin goes from the forearm to the hand
+THUMB_SEAM = 3  # edges each side of the line where a thumb's skin meets the palm's, over which that step is spread
+
+
 def _colours(ob):
     """Each vertex's colour from the model's texture (sRGB as stored), and the image."""
     me = ob.data
@@ -63,6 +67,9 @@ def _arrays(ob):
 
 
 BARE_REACH = 0.30  # skin running further than this from the fingertips (m) is a bare arm, not a hand in a cuff
+BARE_WRIST_AT = None  # the fit's "hands": {"wrist": 0.21}: a bare arm's wrist this far up from the fingertips (m),
+#                       for an arm whose narrowest slice is not its wrist (a leather ring on the wrist, a forearm
+#                       that thins toward the elbow): the cut was 10 cm up the forearm and the hand a mitten
 
 
 def _bare_wrist(co, far, flood, skin, col):
@@ -96,6 +103,8 @@ def _bare_wrist(co, far, flood, skin, col):
     # measures narrowest changes with the mesh: the wrist is the end of the stretch nearest the hand)
     narrow = min(sl[0] for sl in slices)
     *best, d_best = next(sl for sl in slices if sl[0] <= 1.05 * narrow)
+    if BARE_WRIST_AT:
+        *best, d_best = min(slices, key=lambda sl: abs(sl[3] - BARE_WRIST_AT))
     radius, centre, slab = best
     # (the skin's colour is read at the wrist, where the two models meet with nothing over the join: fingertips
     # are paler or pinker than a forearm, and matched by them the hand ends in a line of another colour)
@@ -335,10 +344,13 @@ def _geodesic(co, ed, start):
     return g, nb
 
 
-def find_fingers(hand, wrist: Vector, leaves: Vector) -> dict:
+def find_fingers(hand, wrist: Vector, leaves: Vector, side_is: int | None = None) -> dict:
     """The fingers of a cut hand, where it is: {"palm": the normal out of the palm, "axis": the way the fingers
     point from the wrist, "knuckles": the far end of the palm, "side": 1 for a left hand and -1 for a right,
-    "fingers": [{"name", "joints": [root, mid, tip]}] with the thumb first, "weights": {bone: per-vertex}}."""
+    "fingers": [{"name", "joints": [root, mid, tip]}] with the thumb first, "weights": {bone: per-vertex}}.
+    `side_is` says which hand it is (1 left, -1 right) where that is known from the arm it is on: the palm then
+    faces the way that makes it that hand. Without it the palm is the side the thumb stands on, which a thumb
+    held out level with the palm (a hand drawn nearer to life) gives either way."""
     co, ed = _arrays(hand)
     along = (co - np.array(wrist)) @ np.array(leaves.normalized())
     g, nb = _geodesic(co, ed, np.nonzero(along < 0.012)[0])  # from the wrist: the ring and the cap that closes it
@@ -381,6 +393,18 @@ def find_fingers(hand, wrist: Vector, leaves: Vector) -> dict:
     for f in fingers:
         v = np.array(f["verts"])
         f["tip_at"] = Vector(co[v[g[v] >= f["tip"] - 0.08 * (f["tip"] - f["root"])]].mean(axis=0).tolist())
+    # The thumb's web is the deepest, so it is the first of them. On a hand drawn nearer to life the little
+    # finger's web can be as deep (one came in at 6.3 cm from the wrist against the thumb's 7.1, of 17): where
+    # the two deepest are within a tenth of the hand of each other, the thumb is the one that points away from
+    # the rest (taken wrongly, the palm is read from the little finger and the hand is seated back to front).
+    if len(fingers) >= 4 and fingers[1]["root"] - fingers[0]["root"] < 0.10 * top:
+        def apart(i):
+            others = [(f["tip_at"] - wrist).normalized() for f in fingers[2:]]  # (the fingers neither of them is)
+            return (fingers[i]["tip_at"] - wrist).normalized().angle(sum(others, Vector()).normalized())
+        if apart(1) > 1.5 * apart(0):
+            fingers[0], fingers[1] = fingers[1], fingers[0]
+            print("fit: hands, the little finger's web is as deep as the thumb's: the thumb is the finger that "
+                  "points away from the others")
     thumb, rest = fingers[0], fingers[1:]
     # the way the fingers point, the palm's own facing (the thumb stands on the palm's side), and across the palm
     axis = (sum((f["tip_at"] for f in rest), Vector()) / len(rest) - wrist).normalized()
@@ -395,6 +419,9 @@ def find_fingers(hand, wrist: Vector, leaves: Vector) -> dict:
         normal = -normal
     across = axis.cross(normal).normalized()
     side = 1 if (thumb["tip_at"] - centre).dot(across) < 0 else -1  # which hand it is
+    thumb_off = (thumb["tip_at"] - centre).dot(normal)
+    if side_is and side != side_is:  # (the arm says which hand it is, so the palm is the other face)
+        normal, across, side = -normal, -across, side_is
     # A generated hand is a mitten: its fingers are free only near the tips, and bending just the free part
     # closes nothing. So every finger bends from one knuckle line across the middle of the hand, and what lies
     # past that line belongs to the finger it is in line with (blended into its neighbours across the webs).
@@ -492,15 +519,45 @@ def find_fingers(hand, wrist: Vector, leaves: Vector) -> dict:
     a[tv], b_[tv] = lift * (1 - far), lift * far
     weights["thumb.a"], weights["thumb.b"] = a, b_
     weights["hand"][tv] = 1 - lift
-    # the wrist bends over a band past the cuff, and the stub of arm that sits inside the sleeve stays with the
-    # forearm: turned with the hand, it comes out through the cloth when the wrist bends
-    arm = (1 - smooth(along / 0.02)).astype(np.float32)
+    if THUMB_SEAM:
+        # The thumb's side lies on the palm, and there its skin met the palm's in one edge: all thumb on one
+        # end, all palm on the other, and that edge stretched 6 to 9 times when the thumb moved. The step is
+        # spread over a few edges each side of that line.
+        rounds = THUMB_SEAM
+        near = np.zeros(len(co), dtype=bool)
+        cross = is_thumb[ed[:, 0]] != is_thumb[ed[:, 1]]
+        near[ed[cross].ravel()] = True
+        for _ in range(rounds):
+            grow = near.copy()
+            grow[ed[near[ed[:, 0]], 1]] = True
+            grow[ed[near[ed[:, 1]], 0]] = True
+            near = grow
+        names_ = list(weights)
+        stack_ = np.stack([weights[k] for k in names_])
+        for _ in range(rounds * 2):
+            total = np.zeros_like(stack_)
+            count = np.zeros(len(co), dtype=np.float32)
+            for a_, b2 in ((0, 1), (1, 0)):
+                np.add.at(total, (slice(None), ed[:, a_]), stack_[:, ed[:, b2]])
+                np.add.at(count, ed[:, a_], 1.0)
+            stack_ = np.where(near[None, :], (stack_ + total) / (1.0 + count), stack_)
+        for k, w_ in zip(names_, stack_):
+            weights[k] = w_.astype(np.float32)
+        a, b_ = weights["thumb.a"], weights["thumb.b"]
+    # the wrist bends over a band past the cuff (3 cm: over 2, a hand's roll in a gesture stretched it 5 times),
+    # and the stub of arm that sits inside the sleeve stays with the forearm: turned with the hand, it comes
+    # out through the cloth when the wrist bends
+    arm = (1 - smooth(along / WRIST_BAND)).astype(np.float32)
     for name in weights:
         weights[name] = weights[name] * (1 - arm)
     weights["fore"] = arm
     laid = lay_thumb(hand, co, ed, wrist, axis, normal, thumb, rest, knuckle, length, a + b_)
     return {"palm": normal, "axis": axis, "knuckles": wrist + axis * knuckle + normal * (centre - wrist).dot(normal),
-            "side": side, "weights": weights, "thumb": laid,
+            "side": side, "weights": weights, "thumb": laid, "thumb_off": thumb_off / max(length, 1e-4),
+            # (how far the fingers' middle joints stand behind the line from root to tip, as a share of the
+            # hand's length: fingers curl toward the palm, so this is over 0 when the palm is read right)
+            "curl": -sum((f["joints"][1] - (f["joints"][0] + f["joints"][2]) / 2).dot(normal) for f in rest)
+            / max(1, len(rest)) / max(length, 1e-4),
             # (thumb first, then index to little whichever hand it is: across the palm a right hand runs the other way)
             "fingers": [{"name": f["name"], "joints": f["joints"]}
                         for f in [thumb] + sorted(rest, key=lambda f: NAMES.index(f["name"]))]}
@@ -710,9 +767,18 @@ def flatten(piece, centre: Vector, radius: float) -> int:
     return int(loose.sum())
 
 
+def _hand_weights(weights):
+    """Keep the original cutoff and split a whole vertex among the surviving bones."""
+    kept = {name: np.where(values > 1e-3, values, 0.0) for name, values in weights.items()}
+    totals = np.sum(list(kept.values()), axis=0, dtype=np.float64)
+    if not np.all(np.isfinite(totals) & (totals > 0)):
+        raise ValueError("A hand vertex has no usable bone weights")
+    return {name: values / totals for name, values in kept.items()}
+
+
 def graft(body, donor, src: dict, faces: int = 9000, scale: float | None = None, tuck: float = 0.012,
           lumps=(), hue_tol: float = 0.1, donor_hue_tol: float | None = None, light: float = 0.0,
-          donor_light: float | None = None):
+          donor_light: float | None = None, side_from_arm: bool = False):
     """Replace the body's hands with the donor's. `src` is the body's joints (source_joints). Returns the fingers
     of each side ({"L": {...}, "R": {...}}, in the body's space) and the hand objects, to join to the body once
     it is weighted. Each `tip` joint moves to the knuckles: the hand bone is the palm, and the fingers go on
@@ -731,7 +797,7 @@ def graft(body, donor, src: dict, faces: int = 9000, scale: float | None = None,
         theirs = find_hand(donor, side, donor_col, hue_tol if donor_hue_tol is None else donor_hue_tol,
                            light if donor_light is None else donor_light)
         piece = cut_hand(donor, theirs, "hand_piece", faces)
-        found = find_fingers(piece, theirs["centre"], theirs["normal"])
+        found = find_fingers(piece, theirs["centre"], theirs["normal"], side if side_from_arm else None)
         # how well formed it is: fingers that point the same way as each other (a splayed hand can't close on a bar)
         ways = [(f["joints"][2] - f["joints"][0]).normalized() for f in found["fingers"][1:]]
         found["form"] = len(ways) + sum(a.dot(b) for i, a in enumerate(ways) for b in ways[i + 1:]) / max(1, len(ways) * (len(ways) - 1) / 2)
@@ -757,7 +823,15 @@ def graft(body, donor, src: dict, faces: int = 9000, scale: float | None = None,
             D.objects.remove(piece)
     cut = [best if best[2]["side"] == side else _mirrored(*best) for side in (1, -1)]
     print(f"fit: hands, both from the model's {'left' if best[1]['centre'].x > 0 else 'right'}-arm hand, which is a "
-          f"{'left' if best[2]['side'] > 0 else 'right'} hand (form {best[2]['form']:.2f})")
+          f"{'left' if best[2]['side'] > 0 else 'right'} hand (form {best[2]['form']:.2f})"
+          + (", as the arm says" if side_from_arm else "")
+          + f"; thumb {100 * best[2]['thumb_off']:.0f}% off the palm, fingers curled {100 * best[2]['curl']:.1f}%")
+    if not side_from_arm and (best[2]["side"] > 0) != (best[1]["centre"].x > 0) and abs(best[2]["thumb_off"]) < 0.10:
+        # (read off the thumb, the hand is the other arm's: right for a generator's slip, wrong for a thumb held
+        # out level with the palm, which reads as on either side of it)
+        print(f"fit: WARN hands, the hand on the {'left' if best[1]['centre'].x > 0 else 'right'} arm reads as the "
+              f"other hand (its thumb stands {100 * abs(best[2]['thumb_off']):.0f}% of the hand's length off the "
+              'palm): if the model\'s hands are on the right arms, put "side_from_arm": true in the fit\'s hands')
     out, pieces, skins, old, cuts = {}, [], [], np.zeros(len(body.data.vertices), dtype=bool), []
     own = {side: find_hand(body, side, body_col, hue_tol, light) for side in (1, -1)}
     measured = 0.5 * (own[1]["length"] + own[-1]["length"]) / best[1]["length"]
@@ -789,9 +863,9 @@ def graft(body, donor, src: dict, faces: int = 9000, scale: float | None = None,
         piece.data.transform(m)
         piece.data.update()
         piece.name = "hand_" + sd
-        for name, w in found["weights"].items():
+        for name, w in _hand_weights(found["weights"]).items():
             group = piece.vertex_groups.new(name=f"{name}.{sd}")
-            for i in np.nonzero(w > 1e-3)[0]:
+            for i in np.nonzero(w > 0)[0]:
                 group.add([int(i)], float(w[i]), "REPLACE")
         spin = turn.to_3x3()
         if lumps:
@@ -933,6 +1007,34 @@ def seal(body, pieces) -> list:
         out.append((before, after))
     body.data.update()
     return out
+
+
+def blend_bare_wrist(body, joints, sd):
+    """Spread wrist rotation over the exposed forearm and palm after joining the two meshes.
+    Keep the sum of the two weights at every vertex so the fingers retain their own share.
+    """
+    wrist = Vector(joints["wr" + sd])
+    axis = wrist - Vector(joints["el" + sd])
+    width = 0.20 * axis.length
+    if width < 1e-6:
+        raise ValueError(f"Cannot blend wrist {sd} with a zero length forearm")
+    axis.normalize()
+    fore, hand = (body.vertex_groups[name + "." + sd] for name in ("fore", "hand"))
+    indices = (fore.index, hand.index)
+    count = 0
+    for v in body.data.vertices:
+        d = (v.co - wrist).dot(axis)
+        if abs(d) > width:
+            continue
+        total = sum(g.weight for g in v.groups if g.group in indices)
+        if total < 0.001:
+            continue
+        t = 0.5 + 0.5 * d / width
+        t = t * t * (3 - 2 * t)
+        fore.add([v.index], total * (1 - t), "REPLACE")
+        hand.add([v.index], total * t, "REPLACE")
+        count += 1
+    return count
 
 
 def join(body, pieces) -> int:

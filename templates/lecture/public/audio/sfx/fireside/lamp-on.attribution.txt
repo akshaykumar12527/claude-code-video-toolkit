@@ -1,0 +1,3 @@
+"StandardLamp-Switch.flac" by Mindloop is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.
+Source: https://freesound.org/people/Mindloop/sounds/253659
+Changed: level and a short fade out

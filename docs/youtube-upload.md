@@ -117,7 +117,7 @@ uv run tools/youtube_upload.py --check --account personal
 
 # Subtitles and chapters from the render (one transcription, ~$0.01 for 90 s)
 uv run tools/publish_kit.py --project projects/my-video --video out/video.mp4
-#   -> out/publish/video.srt for --captions, out/publish/chapters.txt for the description
+#   -> out/publish/video.srt for --captions (cut for reading), out/publish/chapters.txt for the description
 
 # Captions for a video that's already up
 uv run tools/youtube_upload.py --video-id VIDEO_ID --captions out/video.srt --json-out
@@ -143,7 +143,7 @@ Prefer **`/publish`** for finished projects — it derives the title/description
 | `--thumbnail` | Custom thumbnail (≤2MB, 1280×720). Requires a phone-verified channel. |
 | `--captions` + `--captions-language` | Caption file (.srt/.vtt) + language code. Needs the `youtube.force-ssl` scope: a token from before it was added is refused before the upload starts, so re-run `--auth` once |
 | `--playlist` | Playlist ID to add the video to |
-| `--video-id` | Add `--captions`, `--thumbnail` or `--playlist` to a video already uploaded, with no new upload (no `--video` or `--title`) |
+| `--video-id` | Add `--captions`, `--thumbnail`, `--playlist` or `--publish-at` to a video already uploaded, with no new upload (no `--video` or `--title`). `--publish-at` here schedules a private video and keeps every other status field |
 | `--synthetic-media` | YouTube's "altered or synthetic content" disclosure (`status.containsSyntheticMedia`). Required for realistic AI-generated or animated people, or a cloned voice; it adds a label, not a reach penalty |
 | `--account` | Namespaces the cached token — use for multiple channels (e.g. `--account work`) |
 | `--auth` | Interactive login only; caches a token and exits |
@@ -226,18 +226,18 @@ Compare `requestedPrivacy` vs `privacyStatus` to detect the unverified-app force
 ### Scheduling a video that is already uploaded
 
 `--publish-at` schedules at upload time. For a private video that is already up (uploaded for someone to watch
-first), set the time with `videos.update` on `part=status`, keeping `privacyStatus: private`:
+first), give its id instead of a file:
 
-```python
-yt.videos().update(part="status", body={"id": VIDEO_ID, "status": {
-    "privacyStatus": "private", "publishAt": "2026-11-24T15:00:00Z",
-    "embeddable": True, "publicStatsViewable": True, "license": "youtube", "selfDeclaredMadeForKids": False,
-}}).execute()
+```bash
+uv run tools/youtube_upload.py --video-id VIDEO_ID --publish-at 2026-12-22T15:00:00Z --account personal --json-out
+uv run tools/youtube_upload.py --video-id VIDEO_ID --publish-at 2026-12-22T15:00:00Z --dry-run   # says what it would do
 ```
 
-Two things to know. Send every status field you want kept: an update that leaves out `embeddable` or
-`publicStatsViewable` sets them to false. And a `videos.list` straight after the update can still return the old
-status, so read the update's own response, or wait about 20 seconds before reading back.
+It reads the video's status first and sends every field back with the new time: `videos.update` replaces the
+whole status part, so an update that leaves out `embeddable` or `publicStatsViewable` sets them to false, and one
+that leaves out `containsSyntheticMedia` drops the AI disclosure. Only a private video can be scheduled; a public
+one is refused. The result is the update's own response (a `videos.list` straight after can still return the old
+status for about 20 seconds).
 
 ## Troubleshooting
 
@@ -300,6 +300,7 @@ YouTube's rules (first at 0:00, three or more, 10 s each). Re-runs reuse the sav
 - Cached tokens live in `_internal/.youtube/` (gitignored, they grant channel-upload access).
 
 **How it did:** `uv run --extra youtube tools/youtube_stats.py --account personal [--github]` reads views, likes and
-comments with the same token, adds watch time, retention and traffic sources once the token has the Analytics scope
+comments with the same token, adds watch time, retention, engaged views, traffic sources and the search terms
+that found each video once the token has the Analytics scope
 (`--auth`), and snapshots each run to `_internal/.youtube/stats/` so the next one shows the change. Reading the
 numbers, and what has worked on Shorts, is in `.claude/skills/youtube-stats/`.

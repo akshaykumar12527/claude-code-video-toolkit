@@ -65,6 +65,18 @@ def name_of(seg: dict) -> str:
     return seg["kind"]
 
 
+def named(segments: list[dict]) -> dict[str, dict]:
+    """Every segment by name, in order. A scene id appears once; the ident can twice (the open and the close), and
+    the second is 'ident-close', so its still is taken from its own start and not from the opening's."""
+    out: dict[str, dict] = {}
+    for seg in segments:
+        name = name_of(seg)
+        if name in out:
+            name = f"{name}-close" if name == "ident" else f"{name}-{sum(k.startswith(name) for k in out) + 1}"
+        out[name] = seg
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--episode", help="In a project that keeps several episodes, the id of one")
@@ -75,9 +87,7 @@ def main() -> int:
     a = ap.parse_args()
 
     tl = read_timeline(a.episode, a.short)
-    starts: dict[str, dict] = {}
-    for seg in tl["segments"]:
-        starts.setdefault(name_of(seg), seg)  # a scene id appears once; 'ident' can twice: the first is kept
+    starts = named(tl["segments"])
 
     want: list[tuple[str, int]] = []
     if a.at:
@@ -89,7 +99,7 @@ def main() -> int:
                 scene, frame = item.split(":")
                 want.append((scene, int(frame)))
     else:
-        want = [(name_of(s), max(0, s["frames"] - LATE)) for s in tl["segments"]]
+        want = [(name, max(0, seg["frames"] - LATE)) for name, seg in starts.items()]
     for scene, _ in want:
         if scene not in starts:
             raise SystemExit(f"{scene}: not in this timeline; it has {', '.join(starts)}")

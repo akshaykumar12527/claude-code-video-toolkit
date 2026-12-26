@@ -1,0 +1,292 @@
+{
+  "render_id": "46945aabe0679dc4c44e6ceba48f76d1dbd743c82d266e624d3868db9cec8c28",
+  "frames": 300,
+  "assets": 20,
+  "chart_patches": 90,
+  "provider": "runpod",
+  "tier": "Secure",
+  "region": "EUR-IS-1",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "count": 1,
+  "power_limit_w": 450,
+  "driver": "595.112.13",
+  "engine": "5.9.0",
+  "build": 61469031,
+  "image_digest": "24aec43b98e8adce5608901e80f7ae69c1374ff897cc9be93110b8117f49211d",
+  "worker_zip_sha256": "0fe2d27ae94943cb052151365617cfdef7bf06786f49701d37dd3b2aa993d1ce",
+  "worker_sources": {
+    "examples/unreal-studio/reference.py": "addae1ba945aca2eb2043c7e119863ad6ad3c70fc2be95aac29fb9e0273babe7",
+    "examples/unreal-studio/Stage.uproject": "098b1bab1a8aa444ca5e6b794a371e0334ae1d994169c6f4b1f4c64578d37ff1",
+    "examples/unreal-studio/stage.json": "b86f7a65f86fe33c21ab72e0f4c2473cb8fa92e5321d49cd5c63a2df049d1b0d",
+    "examples/unreal-studio/check_linear.py": "1be301ccd24dfaf6da5ad9e92397d3e2d519e56b3400dc5f2458d5f30f43ede7",
+    "lib/unreal_studio/editor.py": "9b5fcf8766c9239b4df708b52f5db94b145647e32b6034c4f60098707831cdd1",
+    "lib/unreal_studio/stage.py": "31dad59cdb9d45927276bada25be508a12864ce66166787d92d636a5f1ba4721",
+    "tools/unreal_controller.py": "21ea542365f977f2b476f38959d69d4608188bdc081eb550448b4341588bfb79"
+  },
+  "revision_base": "c664ba7",
+  "platform": "Ubuntu amd64, offscreen Vulkan",
+  "profile": "1920x1080 HD PNG, manual EV 0, 4 spatial, 1 temporal, AA off, 30 fps",
+  "plugin_source": "Pinned editor plugins enabled by Stage.uproject, see worker_sources",
+  "quote_source": "tools/unreal_cloud.py quote via RunPod, refreshed at allocation",
+  "quote_utc": "2026-12-18T19:56:26+00:00",
+  "currency": "USD",
+  "gpu_usd_h": 0.89,
+  "disk_usd_h": 0.023809523809523808,
+  "reserved_usd": 0.9138095238095238,
+  "elapsed_through_deletion_s": 2045.9704928398132,
+  "estimated_gpu_and_disk_usd": 0.519340922719524,
+  "provider_billed_usd": 0.5164926659781486,
+  "estimated_usd_per_unique_frame": 0.00173113640906508,
+  "deleted": true,
+  "render_retries": 0,
+  "render_failures": 0,
+  "transfer_throttled": true,
+  "engine_restore_s": 461.3034385109786,
+  "first_editor_s": 38.79750754201086,
+  "ready_s": 546.9859969615936,
+  "shader_s": null,
+  "warmup": "Engine defaults. Shader work included in measured intervals.",
+  "peak_vram_mib_sampled": 1991,
+  "memory_peak_bytes_including_file_cache": null,
+  "archive_bytes": 534149120,
+  "unallocated_costs": [
+    "Existing private cache and global volume requests"
+  ],
+  "trials": [
+    {
+      "tag": "cold1",
+      "restore_s": 0.011118335009086877,
+      "startup_s": 32.167821480950806,
+      "queue_s": {
+        "wide": 15.97461445099907,
+        "detail": 2.6706606579828076,
+        "next": 14.33588652103208
+      },
+      "render_and_preview_s": 60.811611902026925,
+      "validation_s": 29.60348716500448,
+      "encode_qc_s": 20.040427797997836,
+      "cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "decoded_cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "picture": {
+        "cuts": [
+          92,
+          100,
+          150
+        ],
+        "cut_min": 15.018130787037038,
+        "other_max": 0.8474016203703704
+      },
+      "editor_cache": "new process and restored project, shared engine and host caches",
+      "queue_total_s": 32.98116163001396,
+      "local_delivery_s": 142.63446668098914
+    },
+    {
+      "tag": "warm1",
+      "restore_s": 0,
+      "startup_s": 0,
+      "queue_s": {
+        "wide": 15.431465836998541,
+        "detail": 2.6703412720235065,
+        "next": 15.329343676974531
+      },
+      "render_and_preview_s": 54.70689912798116,
+      "validation_s": 29.936477792041842,
+      "encode_qc_s": 7.941885418957099,
+      "cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "seams": [
+        6.9e-05,
+        8.9e-05,
+        7.3e-05
+      ],
+      "worst_mae": 0.000165,
+      "peak_error": 111,
+      "decoded_cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "picture": {
+        "cuts": [
+          92,
+          100,
+          150
+        ],
+        "cut_min": 15.019571759259259,
+        "other_max": 0.8577662037037037
+      },
+      "editor_cache": "same editor",
+      "queue_total_s": 33.43115078599658,
+      "local_delivery_s": 92.5852623389801
+    },
+    {
+      "tag": "full1",
+      "restore_s": 0,
+      "startup_s": 0,
+      "queue_s": {
+        "wide": 14.176361236022785,
+        "detail": 14.927781044971198,
+        "next": 15.16120765695814
+      },
+      "render_and_preview_s": 54.21707176003838,
+      "validation_s": 30.04341081099119,
+      "encode_qc_s": 7.658404288988095,
+      "cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "seams": [
+        5.5e-05,
+        5.1e-05,
+        7.7e-05
+      ],
+      "worst_mae": 0.000157,
+      "peak_error": 70,
+      "decoded_cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "picture": {
+        "cuts": [
+          92,
+          100,
+          150
+        ],
+        "cut_min": 15.013547453703703,
+        "other_max": 0.850931712962963
+      },
+      "editor_cache": "same editor",
+      "queue_total_s": 44.265349937952124,
+      "local_delivery_s": 91.91888686001766
+    },
+    {
+      "tag": "cold2",
+      "restore_s": 0.022892781998962164,
+      "startup_s": 33.14607968600467,
+      "queue_s": {
+        "wide": 18.746276174031664,
+        "detail": 2.878957230015658,
+        "next": 16.15427307097707
+      },
+      "render_and_preview_s": 45.437708081968594,
+      "validation_s": 29.907765739015304,
+      "encode_qc_s": 7.823639076028485,
+      "cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "seams": [
+        7.5e-05,
+        7.2e-05,
+        8.4e-05
+      ],
+      "worst_mae": 0.000142,
+      "peak_error": 120,
+      "decoded_cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "picture": {
+        "cuts": [
+          92,
+          100,
+          150
+        ],
+        "cut_min": 15.017418981481482,
+        "other_max": 0.8541319444444444
+      },
+      "editor_cache": "new process and restored project, shared engine and host caches",
+      "queue_total_s": 37.77950647502439,
+      "local_delivery_s": 116.33808536501601
+    },
+    {
+      "tag": "warm2",
+      "restore_s": 0,
+      "startup_s": 0,
+      "queue_s": {
+        "wide": 16.995752836985048,
+        "detail": 2.7722194499801844,
+        "next": 16.596204668981954
+      },
+      "render_and_preview_s": 43.810127622040454,
+      "validation_s": 30.36660693900194,
+      "encode_qc_s": 7.907664224971086,
+      "cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "seams": [
+        6e-05,
+        9.1e-05,
+        7.8e-05
+      ],
+      "worst_mae": 0.000146,
+      "peak_error": 91,
+      "decoded_cues": [
+        92.00125,
+        100.00125,
+        150.00125
+      ],
+      "picture": {
+        "cuts": [
+          92,
+          100,
+          150
+        ],
+        "cut_min": 15.012349537037037,
+        "other_max": 0.8501273148148148
+      },
+      "editor_cache": "same editor",
+      "queue_total_s": 36.36417695594719,
+      "local_delivery_s": 82.08439878601348
+    }
+  ],
+  "transfer": {
+    "path": "Private Pod exec, serial chunked archive verified by SHA256",
+    "approx_archive_elapsed_s": 955,
+    "overlaps_repeat": true,
+    "archive_resumed": false,
+    "throttled_operation": "Snapshot re-download. Reused matching verified local store objects."
+  },
+  "recovery": {
+    "request_client_lost": true,
+    "recovered_frames": 150,
+    "interrupted_save_refused": true,
+    "idle_limit_s": 60,
+    "idle_exit_s": 64.316616,
+    "cancelled_inflight": true
+  },
+  "package": {
+    "package_sha256": "71b109bc0beb83a7df91f33a74252653026efa79d7cc6456014678d62087b054",
+    "bytes": 137121
+  },
+  "comparison": {
+    "render_id": "46945aabe0679dc4c44e6ceba48f76d1dbd743c82d266e624d3868db9cec8c28",
+    "seams": [
+      5.2e-05,
+      7.3e-05,
+      6.8e-05
+    ],
+    "worst_mae": 0.00014,
+    "peak": 120,
+    "frames": 300
+  },
+  "termination_verified": "List empty and direct GET 404",
+  "limits": "One synthetic edit. Cold means fresh editor and restore. Cost includes rehearsals, idle, retries and cleanup. No separate shader or idle metering. No cgroup memory peak available."
+}

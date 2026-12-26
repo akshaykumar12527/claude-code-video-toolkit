@@ -55,3 +55,39 @@ class FixRenderTest(unittest.TestCase):
             self.assertLessEqual(qc.measure_loudness(final)["true_peak"], qc.YOUTUBE_TRUE_PEAK)
             self.assertEqual(report["render"]["true_peak"], qc.measure_loudness(final)["true_peak"])
             self.assertEqual(source.read_bytes(), original)
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+class ShortLineTest(unittest.TestCase):
+    """A line under three seconds (a title, a sign-off) is measured and levelled with the rest."""
+
+    def tone(self, path: Path, seconds: float, volume: float):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        f"sine=frequency=220:duration={seconds}", "-af", f"volume={volume}", str(path)], check=True)
+
+    def test_a_short_line_is_brought_to_the_level_of_the_long_ones(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            short, long = Path(tmp) / "01-title.mp3", Path(tmp) / "02-problem.mp3"
+            self.tone(short, 1.6, 0.05)
+            self.tone(long, 6.0, 0.05)
+            names = {short: short.name, long: long.name}
+            report = qc.Report()
+            levels = qc.check_scene_loudness([short, long], report, names)
+            self.assertIn(short, levels, "the short line is measured")
+            self.assertTrue(levels[short].get("short"))
+            self.assertAlmostEqual(levels[short]["lufs"], levels[long]["lufs"], delta=1.0)
+
+            fixed = qc.fix_scenes(levels, qc.SCENE_LUFS, report, names)
+            self.assertEqual(sorted(fixed), [short.name, long.name])
+            after = qc.check_scene_loudness([short, long], qc.Report(), names)
+            self.assertAlmostEqual(after[short]["lufs"], qc.SCENE_LUFS, delta=1.5)
+            self.assertAlmostEqual(after[short]["lufs"], after[long]["lufs"], delta=1.5)
+            self.assertTrue((Path(tmp) / ".qc-backup" / short.name).exists())
+
+    def test_a_silent_short_file_is_left_out_as_before(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            quiet = Path(tmp) / "01-silence.mp3"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+                            "-t", "1.2", str(quiet)], check=True)
+            levels = qc.check_scene_loudness([quiet], qc.Report(), {quiet: quiet.name})
+            self.assertEqual(levels, {})

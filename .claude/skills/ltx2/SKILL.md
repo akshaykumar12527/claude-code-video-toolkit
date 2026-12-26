@@ -228,6 +228,9 @@ uv run modal deploy docker/modal-ltx2/app.py
 # 3. Save endpoint URL to .env
 echo "MODAL_LTX2_ENDPOINT_URL=https://yourname--video-toolkit-ltx2-ltx2-generate.modal.run" >> .env
 
+# The endpoint refuses a call without a proxy token: MODAL_PROXY_TOKEN_ID and
+# MODAL_PROXY_TOKEN_SECRET in .env ("Proxy token" in docs/modal-setup.md).
+
 # 4. Test
 uv run tools/ltx2.py --prompt "A candle flickering on a dark table, cinematic" --output test.mp4
 ```

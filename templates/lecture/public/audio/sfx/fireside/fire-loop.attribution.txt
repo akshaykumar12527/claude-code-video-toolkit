@@ -1,0 +1,3 @@
+"fire crackles" by florianreichelt is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.
+Source: https://freesound.org/people/florianreichelt/sounds/563766
+Changed: 46 s cut out, crackles more than about 5 dB over the mean turned down, the ends crossfaded over 2.5 s so it loops, level

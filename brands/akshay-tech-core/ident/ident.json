@@ -1,0 +1,15 @@
+{
+  "default": "roll-lock",
+  "idents": {
+    "roll-lock": {
+      "open": { "seconds": 3.3, "frames": 99, "fps": 30,
+                "files": { "16x9": "roll-lock-open-16x9.mp4", "9x16": "roll-lock-open-9x16.mp4" },
+                "sound": "roll-lock-open.wav", "hit_frame": 69, "title_frame": 87 }
+    },
+    "roll-lock-short": {
+      "open": { "seconds": 1.4, "frames": 41, "fps": 30,
+                "files": { "16x9": "roll-lock-short-16x9.mp4", "9x16": "roll-lock-short-9x16.mp4" },
+                "sound": "roll-lock-short.wav", "hit_frame": 17, "title_frame": 31 }
+    }
+  }
+}

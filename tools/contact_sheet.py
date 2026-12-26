@@ -8,6 +8,7 @@ them in order. Works on any MP4, whatever built it.
 
     uv run tools/contact_sheet.py out/video.mp4                      # -> out/video.sheet.png
     uv run tools/contact_sheet.py out/video.mp4 --at 4.2,13.8,31     # frames at chosen seconds
+    uv run tools/contact_sheet.py out/video.mp4 --frames 35,36,37   # zero-based decoded frames
     uv run tools/contact_sheet.py out/video.mp4 --count 12           # evenly spaced, no detection
     uv run tools/contact_sheet.py out/video.mp4 --keep-frames        # also keep each frame as a PNG
 
@@ -99,7 +100,7 @@ def settled_times(cuts: list[float], duration: float, before: float, min_scene: 
     times = []
     for start, end in zip(merged, merged[1:]):
         t = max(start + (end - start) / 2, end - before)
-        times.append(round(min(t, duration - END_MARGIN), 3))
+        times.append(round(max(0.0, min(t, duration - END_MARGIN)), 3))
     return times
 
 
@@ -109,6 +110,34 @@ def grab(path: Path, t: float, out: Path, width: int) -> None:
          "-vf", f"scale={width}:-2", str(out)],
         check=True,
     )
+
+
+def frame_numbers(raw: str) -> list[int]:
+    try:
+        values = [int(token) for token in raw.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError("Use comma-separated frame numbers") from None
+    if not 1 <= len(values) <= 64 or any(n < 0 or n > 2147483647 for n in values):
+        raise argparse.ArgumentTypeError("Use 1 to 64 nonnegative 32-bit frame numbers")
+    if values != sorted(set(values)):
+        raise argparse.ArgumentTypeError("Select distinct frames in increasing order")
+    return values
+
+
+def grab_numbers(path: Path, numbers: list[int], folder: Path, width: int) -> list[Path]:
+    """Decode once in display order. Preserve the selected frames without rate conversion."""
+    selection = "+".join(f"eq(n,{n})" for n in numbers)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-map", "0:V:0",
+         "-vf", f"select='{selection}',scale={width}:-2", "-fps_mode", "passthrough",
+         "-frames:v", str(len(numbers)), "-start_number", "0", str(folder / "%03d.png")],
+        check=True,
+    )
+    files = [folder / f"{i:03d}.png" for i in range(len(numbers))]
+    for number, frame in zip(numbers, files):
+        if not frame.is_file():
+            raise ValueError(f"Could not decode frame {number} (zero-based)")
+    return files
 
 
 def tile(frames: list[Path], cols: int, out: Path) -> None:
@@ -139,6 +168,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video", type=Path)
     ap.add_argument("-o", "--output", type=Path, help="sheet PNG (default: <video>.sheet.png)")
+    ap.add_argument("--frames", type=frame_numbers,
+                    help="1 to 64 increasing zero-based frame numbers separated by commas")
     ap.add_argument("--at", action="append", help="seconds instead of scene detection: comma-separated, "
                     "or repeat the flag")
     ap.add_argument("--count", type=int, help="this many evenly spaced frames instead of scene detection")
@@ -148,7 +179,7 @@ def main() -> int:
     ap.add_argument("--cols", type=int, help="columns (default: 3, or 4 above 12 frames)")
     ap.add_argument("--width", type=int, default=640, help="width of each tile in px (default 640)")
     ap.add_argument("--keep-frames", action="store_true", help="also keep each frame beside the sheet")
-    ap.add_argument("--json", action="store_true", help="print the times and paths as JSON")
+    ap.add_argument("--json", action="store_true", help="print times, paths and any selected frameNumbers as JSON")
     args = ap.parse_args()
 
     for tool in ("ffmpeg", "ffprobe"):
@@ -159,9 +190,17 @@ def main() -> int:
         print(f"{args.video} not found", file=sys.stderr)
         return 1
 
-    duration = ffprobe_duration(args.video)
+    if args.frames is not None:
+        if args.at is not None or args.count is not None:
+            ap.error("--frames cannot be combined with --at or --count")
+        if args.width < 1 or (args.cols is not None and args.cols < 1):
+            ap.error("Use positive tile dimensions")
+        times = []
+        how = "chosen frame numbers"
+    else:
+        duration = ffprobe_duration(args.video)
     if args.at:
-        times = [min(max(0.0, float(t)), round(duration - END_MARGIN, 3)) for t in ",".join(args.at).split(",") if t.strip()]
+        times = [max(0.0, min(float(t), round(duration - END_MARGIN, 3))) for t in ",".join(args.at).split(",") if t.strip()]
         how = "chosen times"
     elif args.count is not None:
         if args.count < 1:
@@ -169,7 +208,7 @@ def main() -> int:
             return 1
         times = [round(duration * (i + 0.5) / args.count, 3) for i in range(args.count)]
         how = f"{args.count} evenly spaced"
-    else:
+    elif args.frames is None:
         cuts = scene_cuts(args.video, args.threshold)
         times = settled_times(cuts, duration, args.before, args.min_scene)
         how = f"{len(times)} scenes (cut threshold {args.threshold})"
@@ -180,9 +219,16 @@ def main() -> int:
             how = f"no clear cuts found, so {n} evenly spaced frames (pass --at for exact scenes)"
 
     out = args.output or args.video.with_suffix(".sheet.png")
-    cols = args.cols or (4 if len(times) > 12 else 3)
+    cols = args.cols or (4 if len(args.frames or times) > 12 else 3)
     with tempfile.TemporaryDirectory() as tmp:
         frames = []
+        if args.frames is not None:
+            try:
+                frames = grab_numbers(args.video, args.frames, Path(tmp), args.width)
+            except ValueError as exc:
+                ap.error(str(exc))
+            except subprocess.CalledProcessError:
+                ap.error("FFmpeg could not decode the selected frames")
         for i, t in enumerate(times):
             f = Path(tmp) / f"{i:03d}.png"
             grab(args.video, t, f, args.width)
@@ -192,16 +238,24 @@ def main() -> int:
         if args.keep_frames:
             folder = out.with_suffix("")
             folder.mkdir(parents=True, exist_ok=True)
-            for f, t in zip(frames, times):
-                dest = folder / f"{t:08.3f}s.png"
+            for i, f in enumerate(frames):
+                name = (f"frame-{args.frames[i]:06d}.png" if args.frames is not None
+                        else f"{times[i]:08.3f}s.png")
+                dest = folder / name
                 shutil.copy(f, dest)
                 kept.append(str(dest))
 
     if args.json:
-        print(json.dumps({"video": str(args.video), "sheet": str(out), "times": times, "frames": kept}, indent=1))
+        report = {"video": str(args.video), "sheet": str(out), "times": times, "frames": kept}
+        if args.frames is not None:
+            report["frameNumbers"] = args.frames
+        print(json.dumps(report, indent=1))
     else:
         print(f"{args.video.name}: {how} -> {out}")
-        print("  at " + ", ".join(f"{t:.1f}s" for t in times))
+        if args.frames is not None:
+            print("  frames " + ", ".join(map(str, args.frames)))
+        else:
+            print("  at " + ", ".join(f"{t:.1f}s" for t in times))
     return 0
 
 

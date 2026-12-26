@@ -139,15 +139,15 @@ def get_qwen3_tts_endpoint_id() -> str | None:
 
 
 def get_modal_token() -> tuple[str | None, str | None]:
-    """Get Modal authentication token from environment.
+    """Get the Modal proxy token that opens the toolkit's web endpoints.
 
     Returns (token_id, token_secret) tuple. Both are None if not configured.
-    Modal stores tokens in ~/.modal.toml after `uv run modal setup`, but for
-    web endpoint auth we read from .env.
+    This is a proxy token from the Modal dashboard, kept in .env. It is not the
+    account token `uv run modal setup` saves in ~/.modal.toml.
     """
     from dotenv import load_dotenv
     load_dotenv()
-    return os.getenv("MODAL_TOKEN_ID"), os.getenv("MODAL_TOKEN_SECRET")
+    return os.getenv("MODAL_PROXY_TOKEN_ID"), os.getenv("MODAL_PROXY_TOKEN_SECRET")
 
 
 def get_modal_endpoint_url(tool_name: str) -> str | None:

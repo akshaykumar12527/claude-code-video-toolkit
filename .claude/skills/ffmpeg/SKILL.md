@@ -117,6 +117,23 @@ ffmpeg -f concat -safe 0 -i list.txt -c copy output.mp4
 ffmpeg -f concat -safe 0 -i list.txt -c:v libx264 -c:a aac output.mp4
 ```
 
+`-c copy` needs more than the same codec and size: every part must also have the same pixel format, colour range
+and frame rate. A phone or screen clip is often full range (`yuvj420p`, BT.601), and joined to limited-range parts
+the file changes range in the middle with no warning. Probe each part, not the joined file, whose stream reports
+the first part only:
+
+```bash
+ffprobe -v error -select_streams v:0 \
+  -show_entries stream=pix_fmt,color_range,color_space,color_primaries,color_transfer,r_frame_rate part.mp4
+
+# Bring a full-range BT.601 clip to limited-range BT.709 before the join
+ffmpeg -i phone.mp4 -vf "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" \
+  -c:v libx264 -crf 18 -c:a copy phone_tv.mp4
+```
+
+Set the tags with `setparams`: the `-color_primaries` and `-color_trc` output options left them unknown in a test
+on FFmpeg 9.0.2. What a long film taught about joins is in `docs/blender/sets.md` ("A film in this room").
+
 ### Add Fade In/Out
 
 ```bash

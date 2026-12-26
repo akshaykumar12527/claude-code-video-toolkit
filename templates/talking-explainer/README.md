@@ -7,7 +7,9 @@ hook.mp4    the generated hook clips only (no presenter, no sound), for the pres
             final.mp4 has the split-screen hook (clip on top, presenter below)
 main.mp4    the main scene clips only, assembled in order (no voice, no CTA), for the presenter's own edit
 recording.mp4  the presenter's take as recorded, voice cleaned and at -14 LUFS
-final.mp4   the finished video: split-screen hook, main clips under the voice, CTA on camera (-14 LUFS)
+final.mp4   the finished video: split-screen hook, main clips under the voice, CTA on camera, then the brand
+            end card (ident and "Follow for more", 2 dB under the CTA) (-14 LUFS)
+endcard.mp4 the end card alone, for the presenter's own edit
 ```
 
 Every visual is an image-to-video clip that moves from a start frame to an end frame, timed to the line
@@ -23,16 +25,16 @@ that costs money runs until the presenter has approved what it will make.
 | 2½ | Audio only instead: presenter uploads the audio and a photo; the agent makes the avatar hook and CTA first (**gate: approve the avatar, or record yourself**) | presenter, agent | `avatar.py`, avatar pod | ≈ $0.45 |
 | 3 | Transcribe, split into hook / main / CTA | agent | whisper `turbo`, local | free |
 | 4 | **Scene list**: one line per shot (time, the words, what we see at the start, what changes by the end, the motion) | agent, or the presenter writes any scene | `storyboard.json` | free |
-| 5 | **Gate 1: approve the scenes** in the studio (✅ or a note + Regenerate per scene) | presenter | `studio.py` | |
+| 5 | **Gate 1: approve the scenes** in the studio (Approve, or a note + Regenerate per scene) | presenter | `studio.py` | |
 | 6 | Start and end frames; the agent looks at every end frame and redoes broken edits | agent | `frames.py`: ChatGPT images (`codex`), Seedream + Qwen Edit as fallback | free (ChatGPT plan) |
 | 7 | **Gate 2: approve the frames** (`storyboard.html`; redo one with `frames.py --only M03`) | presenter | | |
 | 8 | Start the pod (README "Pod"); hook clip, then the hook preview | agent | `clips.py --only H1`, `build.py --hook` | pod time |
 | 9 | **Gate 3: approve the hook** (the look and motion, before the main clips are paid for) | presenter | | |
 | 10 | Main clips, then **terminate the pod** | agent | `clips.py`: Wan 2.2 first-last-frame on the pod | pod time |
 | 11 | Build and QC: `hook.mp4`, `main.mp4`, `final.mp4`, loudness to -14 LUFS | agent | `build.py`, `tools/qc.py --render … --fix` | free |
-| 12 | **Gate 4: approve the final video** (④ Final in the studio) | presenter | | |
+| 12 | **Gate 4: approve the final video** (Final in the studio) | presenter | | |
 | 13 | Publish kit: 3 covers drawn by ChatGPT images (English headline), title, caption, SEO keywords, hashtags | agent | `publish.py thumbs`, `publish/meta.json` | free |
-| 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (⑤ Publish) | presenter | | |
+| 14 | **Gate 5: pick a thumbnail, edit the text or leave a note** (Publish) | presenter | | |
 | 15 | Export → `exports/<project>/`: the video with the cover embedded, hook, main and the cleaned recording, `thumbnail.png`, `caption.txt`, `tags.txt` | agent | `publish.py export` | free |
 
 Frames come from ChatGPT's image model on the presenter's ChatGPT plan (`codex`, no per-image bill),
@@ -44,38 +46,160 @@ video in total against ~$5 with Seedance (measured 2026-11-25). Seedance stays a
 ## Starting a video
 
 `uv run templates/talking-explainer/studio.py new <slug>` makes `projects/<slug>`; run `uv run studio.py serve`
-there. The studio opens on ⓪ Script and walks through every step: each approval opens the next step on
+there. The studio opens on Script and walks through every step: each approval opens the next step on
 its own (the last card approved in a stage moves the page to the next stage).
 
 ```
-⓪ Script → ⓵ Recording → ① Scenes → ② Frames → ③ Clips → ④ Final → ⑤ Publish → Export
+Script → Recording → Scenes → Frames → Clips → Final → Publish → Export
 ```
 
-## Step 1: the script (⓪ Script)
+## Step 1: the script (Script)
 
 **First, the concept.** The presenter types the topic and presses 📖 Explain the concept. The agent writes
 `brief.md`: the idea in one line, how it works step by step with real figures, the other parts, where it
-fails and why, common misconceptions, hook ideas and a suggested 60-second story. The presenter reads it
-(and can ask for more depth), then writes the raw inputs from their own understanding.
+fails and why, common misconceptions, 2 or 3 small tests to try on camera for the hook (each with what should happen), a share angle, and a suggested 50-second story in 3 points. The presenter reads it
+(and can ask for more depth), tries a test, then writes the raw inputs from their own understanding, with a rough
+hook line saying what happened.
 
 Then the presenter pastes raw inputs: the topic, rough notes, facts, the points to make, an example, even a
 rough draft, in any order and language. The agent structures them into the script and the presenter
 edits it in the page (💾 Save), or leaves a note and Regenerates, then approves. Nothing else starts
 before that approval.
 
-- Three sections: `[Hook]` (a question or surprise in about 6 s), `[Main]` (the explanation, about 60 s),
-  `[CTA]` (like, share, follow, about 6 s). Roughly 150 words a minute of speech.
+- Three sections: `[Hook]` (about 5 s), `[Main]` (about 40 s), `[CTA]` (about 5 s). **The whole reel is 45 to 60 s
+  after the cut**: the presenter speaks at about 270 words a minute, so about 25 to 30 / 180 / 25 words. A longer
+  topic becomes two videos (a part 2 the CTA promises), not one long reel.
+- Follow **Retention** below: a hook from a real test, the main as 3 points, one takeaway, a
+  reason to share.
 - Written in Roman Hinglish, the way the presenter speaks; technical terms stay in English. Keep the
   presenter's own phrasing from the raw inputs where it works.
 - Check facts before the draft goes to the presenter, and mark anything uncertain.
 - Run the draft through `tools/copy_lint.py`. The approved text is `script.md`.
 
+## Retention (applies to every step)
+
+Learned 2026-12-18 from a reel that kept viewers (51 s, 1.9k likes, 1.75k shares) against ours stuck at
+300 to 400 views (how-sim-card-works ran 1:46). Instagram widens a reel only when the first viewers watch it
+to the end, rewatch, share and save, so every step serves that.
+
+- **The hook is a myth or a question about the viewer, and the reel answers it.** Learned 2026-12-20 from
+  research on the SIM topic (`projects/how-sim-card-works/research/REPORT.md`): "SIM tod di, phir bhi
+  trace?" got 1.3M views and "The tracking device in your pocket" got 2.4M, while "How does a SIM card work?"
+  reels got 31 to 82 likes. The question must be about the viewer's own safety, money or belief ("aapki call
+  encrypted hai, phir bhi koi sun sakta hai?"), not about the object ("SIM mein kya hota hai?"). One
+  exception: a question raised by a test the viewer has just watched can be about the object. The 3
+  points answer it, the tech is the explanation inside the answer, and nothing in the reel is unrelated to it.
+- **Short.** 45 to 60 s finished. Cut anything the one takeaway doesn't need.
+- **The hook shows the stake before it is said.** Frame 1 is the test happening, or a picture of the
+  viewer's problem or risk (a number, a graph, the thing going wrong), with a short boxed English title over it, plus the spoken line.
+  A question alone is weaker than a question over a picture of what's at stake.
+- **The main is 3 points, in order.** No section titles on screen (`1. Connect`, `2. Cart`): the presenter had them
+  removed from the Zepto reel. The picture changes when the point changes.
+- **Something changes every 2 to 3 s.** The presenter can stay in one chair; the overlays do the work: a
+  B-roll clip, a key word, a number, a simple graphic, a familiar meme or film beat near the end.
+- **Name the emotion before writing.** Learned 2026-12-20 from Paritosh Anand's masterclass
+  (youtu.be/HErLGR8idLk): the platform earns from ads, so it pushes reels that keep people on it, and saves
+  and shares do that best. A reel gets saved and shared when the viewer feels something, in any bucket
+  (education, infotainment, entertainment). Write the one emotion at the top of the draft before the hook. For
+  this channel: fear for their own money or account, worry for family ("papa har link pe click karte hain"),
+  "I didn't know this, now I'm smarter", relief at a simple fix.
+- **The hook starts from a real test, in the presenter's words.** Agreed 2026-12-24: hooks written from templates
+  sounded like the AI videos already on Instagram. The order is:
+  1. **Test.** The brief suggests 2 or 3 small tests the presenter can do on camera with things at home, safe and
+     legal, each with what should happen. Mouse example: hold the mouse still, slide a paper under it, and the
+     cursor should move.
+  2. **His line.** He tries one and says what happened, in a rough line or voice note, the way he would tell a
+     friend. The agent only tightens that line. It never writes that a test worked before he has tried it.
+  3. **The question.** The hook ends on the question the test raises, and the main answers it. Don't give the
+     answer away in the hook ("iske paas ek tiny camera hai" did).
+
+  When a topic has no good test, start from a real problem or a common wrong belief, still from his rough line.
+- **Check the hook with the Triple Hook Method** (Mohsan Irshad's guide, the presenter's choice 2026-12-23; a check
+  since 2026-12-24, not a formula to fill in). Said in one breath, 5 to 7 s, about 25 to 30 words, does it:
+  1. **Stop** them with something specific they see or have lived, never the feature or the news?
+  2. Raise a **curiosity** question?
+  3. **Lock** them in with an answer the reel really gives?
+
+  If one is missing, fix that part and keep his wording. The short boxed title is on screen in frame 1.
+- **No repeated openings.** Compare the hook with the `[Hook]` of the last 5 scripts in `projects/*/script.md` and
+  open differently. Six explainers opened on "kabhi socha hai" and most closed on "chalo samajhte hain": rest both.
+  "Agar aap..." is one opening among many.
+- **No AI-sounding hooks.** Every hook idea gets the humanizer pass before he sees it, in the brief, the script or
+  the chat. Reject clipped drama ("Kharab nahi hai."), a teased "ek cheez hai jo...", "X nahi, Y" reversals and
+  lines that would fit any channel.
+- **The hook can carry four emotions.** Stop is relatable and fear, Curiosity is curiosity, Lock
+  is smarter or relief. Relatable (a moment the viewer has lived:
+  "remote kaam nahi kar raha"), then fear (what that moment costs them), curiosity (a gap or a "kaise?"
+  that only the reel closes) and smarter (a promise they'll know something most people don't). Example: "OTP
+  kisi ko nahi bataya, phir bhi account khali?" One line can carry
+  two of them; skip fear when the topic has no risk.
+- **A reason to share, from the sharer's side.** People share what makes them look smart or caring to the
+  people they send it to. Before writing, answer: who will they send it to, and what does sending it say about
+  them? Name that person in the CTA ("ye reel unko bhejo jo har OTP bata dete hain") before the follow ask.
+- **A reason to save.** A save means "I'll need this again". Give one thing worth coming back to: the exact
+  settings path, a 3-step checklist, the number to call. Put it on screen as text and say "save kar lo, kaam
+  aayega" in the CTA.
+- **Badges on the script.** After every draft the Script page shows the reel's category (educational,
+  infotainment, entertainment), its emotions with the line that makes each one land, who it gets shared to
+  and what gets saved (`analysis.json`, written with `studio.py analysis`). A missing share or save shows
+  in red. When the script is edited the badges are marked stale; Analyse again reads it afresh.
+  Under the badges it reviews the script like a resume reviewer: a score out of 10 for the hook, the main and
+  the CTA, and for each weak line a rewrite with the reason and the emotion it serves. ✓ Apply swaps the
+  rewrite into the script.
+- **The script matters more than the shoot.** A phone take in one chair is enough if the script hits an
+  emotion; better light and sound only add to it. Spend the time on the hook and the 3 points, not the setup.
+- **The post caption opens with a curiosity line,** not a summary ("DO NOT…", "Your SIM does this every
+  time…"), then the explanation, keywords and hashtags.
+
 ## Step 2: shooting
 
-After approving the script, the page opens ⓵ Recording. The presenter shoots it and uploads the take
-there (it streams to `recording/source.<ext>`). The agent checks it before anything else: 9:16, has audio,
-length, the face position for the hook crop, and the audio level.
-An audio-only upload takes the avatar path instead ("Audio only: the avatar" below).
+After approving the script, the page opens Recording. The presenter shoots it and uploads the take
+there: one file or several pieces, in one go or a few at a time. Each upload lands in
+`recording/parts/` and opens in the page's editor, which works like a phone edit app: play the whole
+timeline, split at the playhead, trim a piece's start or end, delete, duplicate, reorder, speed
+(a bar from 0.5x to 3x), volume or mute, mirror, undo. The timeline is saved in `review/edit.json`.
+Stopping the playhead on a cut (it snaps) offers **Join**: two halves of a split become one piece again;
+any other two pieces become one joined piece (the same `g` in `edit.json`) that is selected, moved, sped
+up and deleted as one, with every cut inside it kept, so nothing deleted comes back. On a cut inside a
+joined piece the button is **Unjoin**.
+**⏸ Pauses** finds the silences in every upload (ffmpeg `silencedetect`, 0.4 s or longer, 22 dB under the
+take's speech level; measured once a file and kept in `edit.json`) and splits each one inside a piece out as
+its own piece, marked in yellow (`"pause": true`), with 0.1 s of quiet left on the speech side so no word is
+clipped. Nothing is deleted: tap one to watch it, then **Delete pause** or **Keep pause**, or **Delete N
+pauses** with nothing selected; undo brings them back. On the noise video's takes speech sat near -28 dB and
+pauses near -63 dB.
+**Auto** merges the timeline (if the preview is stale) and measures it: loudness and true peak of the
+sound, and brightness, contrast and colour of the presenter's face (the middle of the frame, one frame a
+second; a white wall would fool a whole-frame average). It then makes `recording/preview_enhanced.mp4`:
+the voice chain of `build.py`, plain gain to -14 LUFS with a limiter under -2 dBFS (not loudnorm: a quiet take needs so much gain
+that it falls back to its dynamic mode and flattens the speech), and an `eq` only
+for a value out of range (face brightness 41 to 67 %, spread 110 to 200, colour 26 to 45), plus light
+sharpening. **Original** and **Enhanced** switch at the same moment while it plays, under a report of what
+was measured and changed. With **Use the enhancement in my take** on, **Use as my take** applies it at full
+quality and writes `recording/source.enhanced.json`, so `build.py` doesn't clean the voice twice. On the
+first real take: -27.7 to -14.0 LUFS, the face already well exposed (sharpening only), 21 s for 1:37.
+The live preview plays the pieces through two stacked players, the next one already running under the
+shown one, so a cut doesn't stall.
+**Merge & play** joins the whole timeline into `recording/preview.mp4` (540x960, a few seconds for a
+minute and a half) and plays it in one go, to hear the take as it will be before using it.
+**Use this as my take** joins it at full size with ffmpeg in the studio itself (no agent, nothing paid) into
+`recording/source.mp4` (`source.m4a` for audio only; one untouched piece is copied as it is), then
+queues `recording-uploaded` with a note such as `edited take: 3 pieces, 58.2 s`. Both joins are hard
+cuts in the picture with the sound blended: each piece's sound runs 80 ms past its cut and crossfades
+(equal power) into the next, and each piece is a whole number of frames with its sound cut to match, so
+the lips stay in sync however many cuts there are. A take uploaded before
+the editor existed can be opened in it with **Edit this take**.
+
+**Edit in Insta Edits** is the other way to cut the take. The agent puts the uploaded pieces into a project in the
+Edits app (`~/Movies/`, through the edits MCP), cuts the pauses and repeats and cleans the sound and picture, and
+saves it without exporting. The presenter reviews it in Edits on the Mac or phone and presses **Use my Edits cut**:
+the agent exports it once to `recording/source.mp4` and checks it like any other take. A note in the card goes to
+the agent with either button.
+
+The agent checks the take before anything else: 9:16, has audio, length, the face position for the hook
+crop, and the audio level. An audio-only take goes the avatar path instead ("Audio only: the avatar" below).
+Pieces of different sizes are fitted to the first video piece's size with black bars; mixing video and
+audio-only pieces is refused.
 
 - Frame the face in the upper-middle of the picture: the hook crops the presenter to the bottom half
   from `faceCropY` (150 px down in a 1080x1920 take).
@@ -83,7 +207,7 @@ An audio-only upload takes the avatar path instead ("Audio only: the avatar" bel
 - A lav mic recorded at -31 LUFS on the first video. `qc.py --fix` brings it to the -14 target, but a
   little more gain at the source gives cleaner sound.
 
-## Audio only: the avatar (⓵½ Avatar)
+## Audio only: the avatar (Avatar)
 
 The presenter can upload only the audio of the script instead of a video (any of m4a, mp3, wav, aac, flac,
 ogg, opus). Then they also upload a photo of themselves on the same page (or press **Use last avatar image**:
@@ -104,9 +228,9 @@ and can press **I'll record myself** to go back and upload a video instead.
    LatentSync and its worker, then a ComfyUI restart). `avatar.py pod-check` must show nothing missing and the
    worker running. Then `avatar.py clips` (hook, then CTA) and `studio.py done avatar-clip hook cta`.
 4. **Both clips approved** (`avatar-approve-all`): terminate the pod and read it back; the page moves to
-   ① Scenes. **Regenerate** on a clip reruns `avatar.py clips <name>` (pod still up); on a frame, edit
+   Scenes. **Regenerate** on a clip reruns `avatar.py clips <name>` (pod still up); on a frame, edit
    `avatar.json` from the note and rerun `avatar.py frames <name>`.
-5. **I'll record myself** (`avatar-reject`): terminate the pod if one is up; the page is back on ⓵ Recording.
+5. **I'll record myself** (`avatar-reject`): terminate the pod if one is up; the page is back on Recording.
    Leave `avatar/` in place; a video upload simply takes the video path.
 
 `build.py` sees an audio recording and puts `avatar/hook.mp4` on the hook's bottom half (crop from
@@ -141,8 +265,17 @@ leaves the video clean. `config.json` `"captions": {"enabled": true}` turns them
 
 ## Step 3 onward: the studio (all gates on one page)
 
+**The look:** brand black, cream and orange in Archivo (JetBrains Mono for times), served from
+`brands/akshay-tech-core/assets/fonts`; the system font is used if they are missing. Orange marks only the current
+step and the page's main button, approved cards go quiet, and icons are line icons from `IC` in the page, not emoji.
+
+**On a phone:** `uv run studio.py serve --lan` also listens on the Wi-Fi and prints the address to open
+(e.g. http://192.168.1.7:8765/). The page is laid out for phones under 700 px: the stage tabs scroll sideways,
+a clip card shows the clip full width with its start and end frames under it, and the editor's tools wrap onto
+two lines. There is no login, so anyone on that Wi-Fi can use the page: only on a home network.
+
 `uv run studio.py serve` opens http://127.0.0.1:8765, one page with four stages:
-① Scenes → ② Frames → ③ Clips → ④ Final. Each card shows the time, the line and one plain sentence of
+Scenes → Frames → Clips → Final. Each card shows the time, the line and one plain sentence of
 what the viewer sees, then the frames, then the clip playing in the browser. The presenter approves a
 card or writes a note and presses Regenerate; "Approve all" moves to the next stage (the Clips step shows
 the cost first).
@@ -154,6 +287,7 @@ the note itself, runs `frames.py` / `clips.py` / `build.py`, and marks the card 
 folders and updates in place, with a spinner while a card is being worked on. `scenes.py` is the older
 static page for when no agent session is running.
 
+- **Something on screen changes every 2 to 3 s** (Retention): inside a 4 to 8 s clip, plan a key word, a number or a cut-in in the edit. No section titles.
 - **Plan shots of 4 to 8 seconds.** Seedance bills at least 4 s a clip and makes up to 12, so a 2.5 s
   shot costs the same as a 4 s one. Merge short lines into one shot with one idea.
 - Each shot: `start_prompt` (what we see), `end_edit` (what changes), `motion` (how it moves, camera
@@ -209,7 +343,7 @@ make the frames with Qwen-Image and Qwen-Image-Edit (`"startModel"/"endModel": "
 ChatGPT images (free on the presenter's plan), so the pod only runs the clips. The agent drives the pod with the RunPod
 MCP tools:
 
-1. **When:** the presenter approves the frames (② → ③); with pod frames, at ① → ②. Read GPU stock first.
+1. **When:** the presenter approves the frames (Frames → Clips); with pod frames, at Scenes → Frames. Read GPU stock first.
 2. **Card: cheapest per clip, not per hour.** A faster card costs more an hour but less a clip, until the
    model download (billed on the same card) outweighs it. Pick the first one in stock:
 
@@ -280,11 +414,23 @@ Fallback: `"clipEngine": "seedance"` uses Seedance 1.5 Pro I2V on a RunPod Publi
 from its start frame to its end frame. RunPod marks it deprecated (Seedance 2.5 replaces it at about 7x
 the price). Managed Wan endpoints take a start image only, which is why Wan runs on the pod.
 
-## Covers (⑤ Publish)
+## Sound effects (optional, after Final is built)
+
+`sfx_mix.py` lays effects under the narration: `out/final.mp4` + `sfx.json` (cues `{name, file, at, vol, dur, skip,
+fade_in, fade_out, note}`, times in the final) -> `out/final.sfx.mp4`, limited at -2 dBFS so a final at -14 LUFS stays at the standard as mixed; copy it to
+`final.sfx.loudnorm.mp4` (avoid `qc.py --fix` when the level is already right: for a small peak trim loudnorm
+switches to its dynamic mode and flattens the speech), which Final shows beside the version without effects and the export prefers
+(`config.json "exportFinal"` names another). Sounds: `tools/sfx_search.py` (Freesound CC0 first: no credit needed),
+`tools/sfx.py` (ElevenLabs) for what isn't there, or a tone made with ffmpeg. Place hits with `tools/sync_check.py`
+and then look at the frames: on the first video it put an arrow clash 3 s late, on the growing flash instead of the
+meeting. Measure each effect alone against the voice at its moment: 13 to 21 dB under the voice read well; a swoosh
+35 dB under was inaudible, a click 7 dB under poked through the words.
+
+## Covers (Publish)
 
 Three covers, each drawn whole by ChatGPT images (`"engine": "codex"` in `publish/thumbs.json`, see
 `publish.py`): a two-line headline in English, one word in the accent cyan (#06B6D4) on a dark navy band,
-spelled out in the prompt. One cover has the presenter: give a still from the take (`work/face_4s.png`) as
+spelled out in the prompt. The headline names the stake or the share reason (Retention), not the topic. One cover has the presenter: give a still from the take (`work/face_4s.png`) as
 an input with the shot's frame, and ask the presenter to check the likeness, since the model redraws the
 face. The older PIL covers (a frame with a text band) still work without `engine`. Copy-lint the headlines.
 
@@ -292,16 +438,17 @@ face. The older PIL covers (a frame with a text band) still work without `engine
 
 ```
 script.md           the script, with [Hook] [Main] [CTA]
-recording/          the take (source.*), and in audio mode the presenter's photo (avatar.*)
+recording/          the take (source.*, rendered by the editor from parts/), and in audio mode the presenter's photo (avatar.*)
 avatar/             audio mode: avatar.json (start-picture prompts), hook/cta .wav, _start.png, .mp4, timings.json
 work/transcript.json  whisper word timings
 storyboard.json     parts, style, shots
 frames/  clips/     generated images and clips
 storyboard.html     gate 2 page;  compare.html when models are compared
-out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound),
+out/                final.mp4 (+ .loudnorm.mp4 from qc --fix), hook.mp4 and main.mp4 (clips only, no sound), endcard.mp4,
                     recording.mp4 (the take, voice cleaned, -14 LUFS; reused until the take changes)
 publish/            meta.json, thumbs.json, thumb_*.png
-config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, avatarCropY, captions
+config.json         startModel (codex), endModel (codex), clipEngine (wan), clipSize (auto), faceCropY, avatarCropY, captions,
+                    endcard (true; false leaves the end card off)
 gpu_bench.json      (template) measured seconds per clip by card, written by clips.py
 review/pod.json     the running pod's id and ComfyUI URL (written by the agent, removed when it ends)
 ```

@@ -16,8 +16,8 @@ The brand is the one src/brand.ts names. Two things are read, and either can be 
   ends on the close clip; a Short ends on the close clip in 9:16.
 
 With neither, src/ident.json is `{}` and the template plays its own 2D mark, so it renders with no brand work
-and no Blender. Nothing here needs Blender: the clips were rendered when the ident was made
-(examples/blender-ident shows how).
+and no Blender. Nothing here needs the tool that made the clips: they were rendered when the ident was made
+(examples/blender-ident and examples/manim-ident show two ways).
 """
 from __future__ import annotations
 
@@ -94,8 +94,9 @@ def clip(folder: Path, manifest: dict, name: str, part: str, shape: str) -> dict
     CLIPS.mkdir(parents=True, exist_ok=True)
     shutil.copy(src, CLIPS / src.name)
     out = {"file": f"ident/{src.name}", "frames": entry["frames"]}
-    if "title_frame" in entry:
-        out["title_frame"] = entry["title_frame"]
+    for key in ("title_frame", "ground"):  # ground: "light" for a clip drawn on a light ground (default: dark)
+        if key in entry:
+            out[key] = entry[key]
     return out
 
 

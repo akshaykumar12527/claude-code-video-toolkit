@@ -11,8 +11,8 @@ generic mode for any config that pairs *AudioFile with *DurationSeconds fields
 (e.g. ticket-driven layouts with intro/outro narration).
 
 Usage:
-    # Compare only (dry run, default)
-    uv run tools/sync_timing.py
+    # Compare only (dry run, default); --project lets it run from the toolkit root
+    uv run tools/sync_timing.py --project projects/my-video
 
     # Apply changes with 1s padding (default)
     uv run tools/sync_timing.py --apply
@@ -829,12 +829,18 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  uv run tools/sync_timing.py                          # Dry run comparison
+  uv run tools/sync_timing.py --project projects/my-video          # Dry run, from the toolkit root
+  uv run tools/sync_timing.py --project projects/my-video --apply  # Update that project's config
+  uv run tools/sync_timing.py                          # Dry run comparison, inside a project folder
   uv run tools/sync_timing.py --apply                  # Update config
   uv run tools/sync_timing.py --apply --padding 1.5    # Custom padding
   uv run tools/sync_timing.py --voiceover-json vo.json # Use voiceover.py output
   uv run tools/sync_timing.py --json                   # Machine-readable output
 """,
+    )
+    parser.add_argument(
+        "--project",
+        help="Project folder (default: the current directory). Use it to run from the toolkit root",
     )
     parser.add_argument(
         "--config",
@@ -868,7 +874,10 @@ Examples:
     args = parser.parse_args()
 
     # Determine project directory
-    project_dir = Path.cwd()
+    project_dir = Path(args.project) if args.project else Path.cwd()
+    if not project_dir.is_dir():
+        print(f"Error: {project_dir} is not a folder.", file=sys.stderr)
+        sys.exit(1)
 
     # Detect config file
     if args.config:
@@ -879,7 +888,7 @@ Examples:
     if not config_path or not config_path.exists():
         print(
             "Error: Could not find config file. "
-            "Run from a project directory or use --config.",
+            "Give the project with --project projects/<name> (or run from inside it), or use --config.",
             file=sys.stderr,
         )
         sys.exit(1)

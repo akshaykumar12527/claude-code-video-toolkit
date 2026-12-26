@@ -37,7 +37,7 @@ uv run tools/blender_render.py sheet  kits/acme/cast/lead.json --out sheet/   # 
 2.2 s a frame at 1080p (45 s of film is close to an hour, and is rendered more than once), so a film of this kind
 is two to three hours of unattended work a session, and takes a few sessions with the person's notes between
 them. End each session with the film, its checks, a decisions file and a prompt for the next session that leaves
-a gap for their notes: `docs/blender.md`, "A film over several sessions".
+a gap for their notes: `docs/blender/film-over-sessions.md`.
 
 Output in `<spec dir>/out/` (`out/<name>/` for a spec not called `spec.json`): `checks.json`, `contact_sheet.png`, `stills/`, `events.json`, `scene.blend` (open it
 in Blender and scrub), and after `render` the `.mp4` named after the spec's folder, or `clips/` with `--clips`.
@@ -45,6 +45,32 @@ in Blender and scrub), and after `render` the `.mp4` named after the spec's fold
 Requires Blender 4.2 or later. It has been run on 5.3 (macOS) and 4.2 LTS (Linux, in a container); Windows is
 supported by the code and not yet run. Optional component: nothing else in the toolkit needs it.
 Install, timings and troubleshooting: `docs/blender.md`.
+
+## Tools round the render (experimental)
+
+Read the page before using a tool. `docs/blender.md` lists every page by the job.
+
+| When | Use | Read |
+|---|---|---|
+| Try poses, lenses or light without rebuilding | `tools/blender_session.py start path/to/out/scene.blend`, then `tools/blender_experiment.py` from a second terminal for a labelled sheet | [Blender studio](../../../docs/blender-cloud-studio.md) |
+| Refine alone, to a goal | `tools/blender_review.py`: agree baseline, minutes, takes and budget, run it before each comparison, stop at the first limit | [Review loop](../../../docs/blender/performance-review.md) |
+| Compare two versions of a moving shot | `tools/blender_compare.py` | [Matched frames](../../../docs/blender/discoveries/matched-frames.md) |
+| Find what changed between two stills | `tools/blender_loupe.py` | [Matched stills](../../../docs/blender/discoveries/matched-stills.md) |
+| Get a choice from someone who doesn't know which is which | `tools/blender_blind.py` | [Blind comparison](../../../docs/blender/discoveries/blind-comparison.md) |
+| Turn a pose or a short action by hand in a browser | `save_orbit` in `lib/blender/portrait_orbit.py` | [3D viewer](../../../docs/blender/discoveries/portrait-frame.md#send-a-pose-to-a-local-3d-viewer) |
+| Close the lips on a short English line | `tools/blender_speech.py` | [Speech cues](../../../docs/blender/discoveries/speech-cues.md) |
+| Change a fitted character's hair or clothes | `lib/blender/hairstyles.py`, `lib/blender/wardrobe.py`, on a copy | [Hair](../../../docs/blender/discoveries/fitted-hairstyles.md), [clothes](../../../docs/blender/discoveries/fitted-wardrobe.md) |
+| Resume a long Cycles render on this machine's CPU | `tools/blender_render.py batch` | [Quickstart](../../../docs/projects/cloud-rendering/QUICKSTART.md) |
+| The render is too slow here | Choose a path first | [Which path](../../../docs/blender-cloud-studio.md#which-path-for-a-slow-render) |
+
+- A session edit is temporary and a diagnostic render does not check the body. Checkpoint it, stop the worker, put
+  the accepted change in the spec and rerun `check`. [Rebuild and compare](../../../examples/blender-studio/README.md#carry-a-live-pitch-edit-into-the-source).
+- In a two-person reaction, look at eye lead, neck and shoulder timing and the lips on the saved take. A smile can
+  [break a lip seal](../../../examples/blender-studio/README.md#check-a-two-person-exchange).
+- Sessions, batches and rented GPUs render Cycles, and specs default to EEVEE, so the look changes. Renting needs the
+  person's explicit agreement on spend and on what is uploaded. Private scenes go to one RunPod Secure Pod only.
+- Before finishing, record evidence, versions, failures and limits on the method page or in
+  `docs/blender/discoveries/`. Keep project choices private. Turn a repeated lesson into a test or a helper.
 
 ## What the render is for
 
@@ -78,7 +104,7 @@ installed, don't propose it unless the user asks for 3D; then say what it needs 
    shot names; not the sheet, which prints each shot's name), have it retell what happens in time order and
    where the camera is, and mark each storyboard row seen, partly seen or not seen against that retelling. A
    row it did not name is a fault or a question. Do it again on the finished film, tiled with
-   `contact_sheet.py --count`. `docs/blender.md`, "A second reader who has not seen the brief".
+   `contact_sheet.py --count`. `docs/blender/film-over-sessions.md`, "A second reader who has not seen the brief".
 4. **Fix in the spec, not in Blender**: change a shot's `type`, `az`, `dist`, `dur`, or a beat's `at`. If the
    solver had to move a camera, consider writing its fix into the spec (`"az": ...`) so the intent is explicit.
 5. Repeat 2–4 until it passes and reads right, then **`render`**. Check the result with
@@ -157,7 +183,7 @@ from a sentence ("a woman in her forties with a grey bob, glasses and a green sh
 | `hair.style` | `tufts`, `short`, `bob`, `long`, `bun`, `curly`, `bald` |
 | `hair.color` | `black`, `dark`, `brown`, `chestnut`, `red`, `blonde`, `grey`, `white`, or a hex colour |
 | `clothes.top` | `hoodie`, `tee`, `shirt`; `top_color`, `pants`, `shoes` are hex colours |
-| `accessories` | any of `glasses`, `headphones`, `earrings` |
+| `accessories` | any of `glasses`, `headphones`, `earrings`, `santa_hat` (sized from the head it sits on, on the clay cast and a fitted model; `check` reports `face.hat`) |
 
 - **Left out with no `seed`:** the defaults, which is the character the examples use.
 - **Left out with a `seed`:** drawn from the seed. `{"id": "extra", "seed": 41}` is a whole person, the same one on
@@ -181,11 +207,11 @@ at its knee height, keyboard under its hands). `glasses` is the one accessory a 
 lip, teeth and lids on the model's lip line and eyes, with the cheeks and chin moving for a smile or an open
 mouth). If `check` says the rig's eyes are far taller than the ones painted on the model (a stare, on a face
 painted nearer to life than a cartoon), put `"paint": "keep"` in the fit's `face` and fit again: the painted face
-stays, the eyes that move are cut from it, the painted lips part when the mouth opens, and `happy` becomes a closed smile. A model in a long skirt or dress takes `"skirt": <hem height>` in the fit, or the cloth is cut between the legs. A cloak or cape is its own piece of cloth, simulated and baked for each shot, not part of the generated body (`docs/blender.md`, "A cloak as its own piece of cloth"). With a second model of the same character with open hands the fit gives it fingers: hand shapes, a
+stays, the eyes that move are cut from it, the painted lips part when the mouth opens, and `happy` becomes a closed smile. A model in a long skirt or dress takes `"skirt": <hem height>` in the fit, or the cloth is cut between the legs. A long skirt that folds between the legs takes `"skirt_hang"` too, a thick sleeve that bends like a hose `"elbow_band"`, an arm modelled against the body `"armpit_blend"`, a jumper the arms still dent or a shoulder that creases `"arm_on_chest"`, `"shoulder_blend"` and `"arm_twist"` (all on by default: the last keeps a shoulder round when hands in a lap turn the upper arm; the check fails a chest pulled over 8 degrees out of shape, which a model fitted before December 2026 will read), a bare arm with no cuff `"hands": {"wrist": ...}`, and a pale iris the fit cannot find `"iris"` in the face (`docs/blender/characters.md`, "A character from a generated 3D model", says when and how much). `"look_chest": 0.25` in a cast file turns the chest with a look aside, `"breath": 0` to `2` sets how deep a fitted body's chest breathes (1 by default), and `sway_hair` trails a ponytail behind the head. A cloak or cape is its own piece of cloth, simulated and baked for each shot, not part of the generated body (`docs/blender/cloth.md`). With a second model of the same character with open hands the fit gives it fingers: hand shapes, a
 grip on a door handle, hands laid flat on the desk, fingertips on the keys. The fit lays a generated thumb in to
 the palm (it stands off it on a thick wedge), so the hands type at a typist's slope. The donor's hands are sized to the body's own, the wrist joint
 is put at the cuff, and the desk, the keys and how far apart the hands lie come from the body's measures, so one spec
-runs on characters of different builds (run a spec on two to find a number tuned on one; `docs/blender.md` has the
+runs on characters of different builds (run a spec on two to find a number tuned on one; `docs/blender/characters.md` has the
 method). Head shots aim at a fitted character's own head, whatever its
 proportions. A worked example with an invented character is `tests/fixtures/blender-fitted`, and one with bare arms and
 her painted face kept is `tests/fixtures/blender-bare`. To make a generated model smaller, use
@@ -196,7 +222,7 @@ fit's output: any line with FAIL (a torn thumb web, faces painted from the wrong
 moving with the body) is a fault that will show in a close shot. A body's hand read as over 21 cm from cuff to
 fingertip means the sleeve was taken for skin (brown or tan wool): put `"hue": 0.05` in the fit's `hands`. To recolour a generated model's costume, work by mesh faces, not by the picture: its texture is hundreds of scattered islands, and a blur over it bleeds one into the next (`docs/blender.md`, "Lit 3D that reads as paint", which also has a painterly look for lit 3D: banded light as an emission, a Kuwahara pass over the frame). The joints are written for the left and mirrored:
 slice both arms of the mesh, and where the right differs give it in `"joints_right"` (a right elbow mirrored 3 cm
-outside the arm left a sheet of skin hanging from it to the hip). The steps and their costs are in `docs/blender.md`.
+outside the arm left a sheet of skin hanging from it to the hip). The steps and their costs are in `docs/blender/characters.md`.
 **When a fitted character does not read as the person**, make a review sheet before changing anything:
 `blender_render.py sheet cast.json --photos photos.json` renders the character in even light from every angle, in
 every face and in the poses a walk-in never reaches (arms up, hands on and behind the head, sitting, typing), and
@@ -205,7 +231,7 @@ Compare proportions as shares of the head's height and colours as lightness agai
 down (Seen, Wanted, Layer, Measure, Status), and fix the top ones. The fit file takes `"recolour"` (shift the
 model's painted hair, beard or skin to a colour read off a photo, with `fill` for stubble painted as dots) and
 `"lid"` in `face` (hooded eyes: the lids rest part of the way down). Glasses are placed and sized by the eyes.
-The method is in `docs/blender.md`, "Refining a character".
+The method is in `docs/blender/characters.md`, "Refining a character".
 For a character of a real person, the reference photos come from `uv run tools/reference_capture.py --out <folder>`:
 a local page that talks the sitter through eight poses at a webcam. It needs the person at a browser, so ask
 them to run it; never commit their photos. Two things to settle on the character sheet, before any 3D spend: the
@@ -238,7 +264,7 @@ a bare arm the fit cuts the hand at the wrist, and the join can show).
 
 `"built_only": true` on any shot: it is built (the acting runs through it, so the next shot starts mid-move, or a
 spec runs as long as another) and never rendered, so its exposure is not judged and a lecture's board share leaves
-it out.
+it out. `render --clips` skips it unless `--shots` names it.
 
 Overrides per shot: `dof` (an f-stop: the subject sharp, the room behind soft), `az` (degrees round the subject; 0 = straight in front, + = the subject's left), `dist` (m),
 `h` (camera height above the target, m), `lens` (mm), `push` (fraction of the distance closed during the shot),
@@ -280,8 +306,9 @@ Character (`who` defaults to the first cast member):
 | `celebrate` | `until` | arms up, wiggling |
 | `hold_arms` | | freeze the arms where they are |
 | `stand_up` / `sit_down` | `dur` | off the chair onto their feet (the head lifts, hands to the knees, the chest comes forward over the feet, then up, the arms dropping last) / onto the chair behind them (a look down, the pelvis back before it goes down, hands to the knees, a small settle). Stand them a thigh's length in front of the seat first. About 1.7 s each reads well; under a second looks hurried |
-| `walk` | `to`: `[x, y]`, `facing`, `until`, `curve`, `heading`, `stride` | walk to a spot and stop, facing `facing` degrees. They turn on the spot first when the way to go is more than 30 degrees off, and again at the end. With no `until` or `dur` it takes what the steps need. A footstep in the sound per step. `"curve": true` walks a bend in place of a line and two turns: the feet land on the bend, the body banks into it and the head looks along it; `heading` is the way they are going as they arrive (degrees, like `facing`). `stride` is a step's length as a share of the leg (0.5 by default, a stroll; 0.75 to 0.8 is an unhurried lecturer's walk in fewer steps, 0.3 to 0.85) |
+| `walk` | `to`: `[x, y]`, `facing`, `until`, `curve`, `heading`, `stride` | walk to a spot and stop, facing `facing` degrees. They turn on the spot first when the way to go is more than 30 degrees off, and again at the end. With no `until` or `dur` it takes what the steps need. A footstep in the sound per step. `"curve": true` walks a bend in place of a line and two turns: the feet land on the bend, the body banks into it and the head looks along it; `heading` is the way they are going as they arrive (degrees, like `facing`). `stride` is a step's length as a share of the leg (0.5 by default, a stroll; 0.75 to 0.8 is an unhurried lecturer's walk in fewer steps, 0.3 to 0.85). `steps_s` for each of the `walks` in `checks.json` is the steps a second: 1.4 to 2 is a stroll, near 3 a scurry |
 | `turn` | `facing`, `dur` | turn on the spot, stepping round: the eyes and head go first, the chest follows, and it swings a little past at the end |
+| `stamp` | `count` (3), `beat` (seconds to a stamp, 0.33) | stamp the feet where they stand, each in turn: snow off the boots inside a door. Event `stamp` as each foot lands |
 | `wink` | `side`: `left`/`right` | one eye, the brow dipping with it |
 | `look_at` | `target`: `[x, y, z]`, `camera` or `screen`, `dur` | head and eyes to a point: the neck turns most of the way, the eyes the rest |
 | `glance` | `yaw`, `pitch`, `dur` | the eyes alone, in degrees (up to about 25) |
@@ -296,7 +323,7 @@ A presenter on their feet (a `lecture_hall` set for the things that are carried;
 | `talk` | `until`, `amount` | the mouth opens and closes on the narration's words between the beat and `until` (the spec's `voice` captions): one opening a syllable, wider for an open vowel, rounder for an o or a u, shut on a pause and on b, m and p; the head dips a little on the longer words. A fitted face only |
 | `blinks` | `until` | blinks every two to five seconds, now and then twice |
 | `whistle` | `until`/`dur` | the lips purse as for a whistle and swell a little on each breath, eased in and out (the sound is yours to lay on: a recording, placed on the same seconds). A fitted face only |
-| `gesture` | `kind`: `open`, `both`, `shrug`, `count`; `hand`; `dur` | a talking gesture held for the beat, then the hands go back: one open hand lifting on a point, both hands opening out, a shrug with the head tipping, a raised index. On a fitted body the hand turns on the forearm no further than that body's cuff takes (measured each build; `skin.wrist_twist` in `checks.json`), as in a `point` or a `present` |
+| `gesture` | `kind`: `open`, `both`, `shrug`, `count`; `hand`; `dur` | a talking gesture held for the beat, then the hands go back: one open hand lifting on a point, both hands opening out, a shrug with the head tipping, a raised index. The chest turns and leans a little with the hand and no two gestures are the same height, width or rhythm. On a fitted body the hand turns on the forearm no further than that body's cuff takes (measured each build; `skin.wrist_twist` in `checks.json`), as in a `point` or a `present` |
 | `present` | `target`: `[x, y, z]` or `screen`; `hand`; `dur` | show something beside or behind them (a board): the chest turns part of the way, the head and eyes go to it and stay for the first half, the arm on that side points; then all come back. Follow it with a `look_at` |
 | `dust_hands` | `dur` | the hands come up palms together and brush past each other |
 | `carry` | `prop`: `cup`; `hand` | from this beat the cup is in a hand held in front of the chest, and that arm stays out of a walk's swing. A mug is held by its handle (the fist closed on it, the mug out past the knuckles); a takeaway cup in a hand round it. The hand goes on carrying through `sit_down` and `pull_in`, level, and lifts the cup clear of the table as it comes under it |
@@ -305,6 +332,7 @@ A presenter on their feet (a `lecture_hall` set for the things that are carried;
 | `sip` | `hand`; `dur`; `part`: 0 to 1; `stay`: true | the mug in that hand goes up to the mouth, tips, and comes back down by the end of the beat, the elbow rising out to the side over the top half of the way. `part` stops it short (0.5 is half way up); `stay` leaves it up there, for a sip that is interrupted. Needs a `carry` or `pick_up` first |
 | `settle` | `dur` | they stand up straight and the arms come to hang as a placed stance has them (the fingers keep their shape): after a walk in, so a clip that starts placed on the same spot meets this one in the same pose |
 | `hold` | `prop`: `chalk`; `hand` | the chalk is in the hand from this beat (a clip that starts after it was picked up) |
+| `click` | `hand` | the thumb presses the small thing in the hand (a `drawing_room`'s `remote`: its button flashes) |
 
 At a kitchen table (a `kitchen` set; `carry` and `put_down` with `"prop": "cup"` work there too, the cup being
 the mug):
@@ -344,13 +372,56 @@ and the second when it is over a centimetre: usually a step or a reach that was 
 | `through_m` | 3 cm | the body inside the seat, chair back, desk, laptop or door (a seat cushion gives 3 cm) |
 | `foot_slide_m` | 3 cm | a foot travelling along the floor while it stands flat on it |
 | `touch_miss_m` | 3 cm | a hand off the thing it was put on (the door handle, the desk's edge) |
-| `grip_open` | over 0.75 | hands with fingers: how open a hand still is round what it holds (fingertips' distance from it over a finger's length; a flat hand is about 1) |
+| `grip_open` | over 0.75 | hands with fingers: how open a hand still is round what it holds (fingertips' distance from it over a finger's length; a flat hand is about 1). For close shots, check handedness and thumbnail orientation with `check_hand`, then [evaluated contact and drift](../../../docs/blender/discoveries/grasp-contact.md) through the approach and lift. |
 | `hands_apart_m` | under 0.5 cm | hands with fingers: the nearest the two hands come to each other |
 | `carried_tilt_deg` | 12 degrees | something in the hand (a mug of tea) tipped from upright; the tip of a `sip` is the mug's own and is not counted |
 | `carried_through_m` | 0.6 cm | something in the hand inside a table, a door or a lid |
 | `palm_tilt_deg` | 35 degrees | hands with fingers: a hand resting over a table top, rolled from palm down onto its side (a typing hand slopes down from the wrist on purpose; the slope is not counted) |
 | `palm_turn_deg` | 35 degrees | hands with fingers: a hanging hand's palm turning away from the leg as the arm swings in a walk (it reads as a flapping hand) |
 | `snap_m` | 2 cm | the chest or a hand moving much further in one frame than in the frames either side (a key beside another, a hand put from one spot to the next in a frame) |
+
+For a close grip on a flared prop, a steady wrist can hide a clipped thumb.
+Run [grip_samples](../../../docs/blender/discoveries/grasp-contact.md#a-fixed-wrist-can-hide-a-clipped-thumb)
+on each evaluated finger mesh through approach, closure, hold and release.
+Set a tolerance from pad size. Check depth on every frame, then gap and
+drift only during intended contact. Inspect the named finger and adjacent
+frames from the render camera. Repeat the correction at a second hand size.
+
+For one skinned body, use [fitted_fingers](../../../docs/blender/discoveries/grasp-contact.md#fingers-on-a-single-fitted-mesh)
+with the anatomical side. Measure the mug body and handle before pickup,
+then switch to the carried copy. Anchor drift only after the grip closes.
+Check for gaps as well as penetration on a second fit. For a fitted
+left hand in the kitchen, [calibrate the grip](../../../docs/blender/discoveries/grasp-contact.md#calibrate-a-fitted-grip)
+with `set.mug.grip` only after measuring the original action. Check
+finger faces, the tabletop and the wrist path through both switches.
+Repeat at fractional frames. Each fit needs its own measurements.
+Check the first pose and the entire withdrawal for finger intersections.
+[Adjust the curl and timing](../../../docs/blender/discoveries/grasp-contact.md#separate-the-fingers-during-the-reach)
+and measure wrist travel as well as rotation.
+Test the gripping hand and mug against the torso even while carrying.
+If they cross, [guide the elbow and wrist together](../../../docs/blender/discoveries/grasp-contact.md#clear-the-chest-during-a-sip).
+Compare the grip in wrist space and recheck the full sip and table switches.
+[Check the rim at the lower lip](../../../docs/blender/discoveries/grasp-contact.md#keep-the-rim-at-the-lower-lip).
+Test the cup wall and rim against the head and mouth separately.
+When the actor [arrives holding the mug](../../../docs/blender/discoveries/grasp-contact.md#carry-a-mug-into-the-room),
+check the shirt through the walk and the empty hand on its return.
+Measure stretch and dent together before choosing a smoothing count.
+For a prop picked up in one place and set down in another, start from the
+[carry example](../../../docs/blender/discoveries/carry-shot.md). Its checks
+separate slip, clipping, grip and a steady prop. Key `breathe` before
+`take_up` when you call the actor directly.
+
+If the grip clears but the sleeve stretches, inspect the shoulder and
+cuff at the frame in `checks.json`. A fitted cast member can try
+[`skin_smooth`](../../../docs/blender/discoveries/grasp-contact.md#correct-skin-stretch-after-posing).
+Compare the silhouette and hand contact with the original. Leave it off
+when the fit passes without it.
+
+A wrist can twist while its centre stays still. For a fitted rig, run
+[joint_motion](../../../docs/blender/discoveries/joint-motion.md) on the
+child bones over one continuous action. Check bend and angular speed
+against an accepted motion. Inspect both sides of a spike and recheck
+contact after retiming the beat.
 
 A thin thing (a door leaf, a desk top) counts as gone through once anything is half way into it, and `through`
 says how long it lasted ("from 14.50 s to 20.67 s"). A hand is checked at its palm and at every fingertip.
@@ -405,8 +476,10 @@ of the handle), `open_door` with `"by"`, `walk` in, `walk` to a thigh's length i
 |---|---|
 | `desk_room` (default) | a room: walls, window, posters, rug, desk, chair, laptop, mug, plant. `palette` recolours it (`wall`, `wall2`, `floor`, `desk`, `accent1`, `accent2`, `rug`) |
 | `desk` | the desk, chair and laptop with no room, for `--alpha`: the character sits on whatever the Remotion scene puts behind it |
-| `lecture_hall` | a wall with a board that shows a picture (`"board": {"image": ..., "x0", "x1", "z0", "z1"}`: the rectangle of the wall it covers, the same one a `fixed` camera can frame square on), a `"door"`, and a small table (`"table": {"at", "size", "height", "cup", "chalk"}`) with a takeaway cup and a stick of chalk. `"walls": false` leaves the room out for `--alpha`; `"table": {"hidden": true}` keeps the table to reach for and does not draw it; `"cup_on": true` starts with the cup already on it. The cast stands. The hall is sized by a fitted presenter (their height over 1.75 m scales the board, the table and the lights; the clay cast keeps it as built), so name places by the board: `"cam": "board"` on a `fixed` shot frames it edge to edge (`lens`, 108 by default), a target `{"board": [u, v]}` is a board pixel of the 1920x1080 frame, and a cast member's or a table's `"at": {"board": [u, out]}` stands in front of column u, `out` metres from the wall in the hall's measure (a board-placed table's `size` and `height` are in that measure too). With a board camera, `check` reports `board` (the share of the board the presenter hides, failing over 10%; the box they reach; a hand out of the shot's `window`). `"hall": {}` dresses it to be seen wide: 17 m deep, rows of desks and benches on a rake with an aisle down the middle (in line with the board, so the board camera, 12 m out, looks down it clear of the rows), a ceiling with rows of lights, tall windows down one side (`"windows"`: `left`, `right`, `both`, `none`), slatted wood panels on a side without them, panelling, a clock over the door; all in the hall's measure and options (`depth`, `width`, `height`, `seats`, `rows`: `from`, `pitch`, `rise`, `aisle`; `lights`, `colors`). Its own lights reach only the hall (light linking), so a presenter is lit as in every clip. A spot `{"door": out}` is on the door's line, `out` metres into the room, behind it (in the corridor) when negative: a cast member starts there and a `walk` may go to one. `"table": false` leaves the table out (a lecture that never puts its chalk down, with a walk in where it would stand). With `"walls": false` and a `"door"`, the door is built to be opened and not drawn. `"lights": "off"` starts it dark: the windows light the hall (cool), the corridor light comes in at the door (`hall.corridor`, 6 times the lit hall's, throws the doorway across the floor and keeps whoever stands in it in silhouette), a picture on the board is as faint as a board by a window (`hall.board_dark`, 0.06), and a switch plate is on the wall beside the door, on the side away from its hinge, a little above the handle. A `lights` beat (`by`, `hand`, `banks` 3, `stutter` true, `gap` 0.45 s) switches it on: with `by`, their fingertip presses the switch on the beat's frame (event `switch`), then the rows of ceiling lights and the hall's fill under them come on in `banks` groups from the board back, the presenter's key, fill and top lights with the first, each group flashing first when `stutter` (events `lamp_stutter` as a group starts and `lamp_on` as it holds); `"banks": 1, "stutter": false` is everything at once, one click. A light is on or off (keyed as steps), and the frames where it changes are given to the render's flicker check, which leaves out those and no others (`render_checks.json` `not_read`). A spot `{"switch": out}` is in front of the plate, `out` metres into the room; `{"switch": "reach"}` is as far out as the walker, side-on to the wall with that hand's shoulder to it, presses it with a straight arm (their own arm, so any body): walk there with `"facing"` side-on (-90 for a door right of the board and the right hand) |
+| `lecture_hall` | the one set with a board so far (a board is something a set declares, in `lib/blender/boards.py`: its middle, size, facing, camera distance, door and switch; `docs/blender/lecture.md` has the table): a wall with a board that shows a picture (`"board": {"image": ..., "x0", "x1", "z0", "z1"}`: the rectangle of the wall it covers, the same one a `fixed` camera can frame square on), a `"door"`, and a small table (`"table": {"at", "size", "height", "cup", "chalk"}`) with a takeaway cup and a stick of chalk. `"walls": false` leaves the room out for `--alpha`; `"table": {"hidden": true}` keeps the table to reach for and does not draw it; `"cup_on": true` starts with the cup already on it. The cast stands. The hall is sized by a fitted presenter (their height over 1.75 m scales the board, the table and the lights; the clay cast keeps it as built), so name places by the board: `"cam": "board"` on a `fixed` shot frames it edge to edge (`lens`, 108 by default), a target `{"board": [u, v]}` is a board pixel of the 1920x1080 frame, and a cast member's or a table's `"at": {"board": [u, out]}` stands in front of column u, `out` metres from the wall in the hall's measure (a board-placed table's `size` and `height` are in that measure too). With a board camera, `check` reports `board` (the share of the board the presenter hides, failing over 10%; the box they reach; a hand out of the shot's `window`). `"hall": {}` dresses it to be seen wide: 17 m deep, rows of desks and benches on a rake with an aisle down the middle (in line with the board, so the board camera, 12 m out, looks down it clear of the rows), a ceiling with rows of lights, tall windows down one side (`"windows"`: `left`, `right`, `both`, `none`), slatted wood panels on a side without them, panelling, a clock over the door; all in the hall's measure and options (`depth`, `width`, `height`, `seats`, `rows`: `from`, `pitch`, `rise`, `aisle`; `lights`, `colors`). Its own lights reach only the hall (light linking), so a presenter is lit as in every clip. A spot `{"door": out}` is on the door's line, `out` metres into the room, behind it (in the corridor) when negative: a cast member starts there and a `walk` may go to one. `"table": false` leaves the table out (a lecture that never puts its chalk down, with a walk in where it would stand). With `"walls": false` and a `"door"`, the door is built to be opened and not drawn. `"lights": "off"` starts it dark: the windows light the hall (cool), the corridor light comes in at the door (`hall.corridor`, 6 times the lit hall's, throws the doorway across the floor and keeps whoever stands in it in silhouette), a picture on the board is as faint as a board by a window (`hall.board_dark`, 0.06), and a switch plate is on the wall beside the door, on the side away from its hinge, a little above the handle. A `lights` beat (`by`, `hand`, `banks` 3, `stutter` true, `gap` 0.45 s) switches it on: with `by`, their fingertip presses the switch on the beat's frame (event `switch`), then the rows of ceiling lights and the hall's fill under them come on in `banks` groups from the board back, the presenter's key, fill and top lights with the first, each group flashing first when `stutter` (events `lamp_stutter` as a group starts and `lamp_on` as it holds); `"banks": 1, "stutter": false` is everything at once, one click. A light is on or off (keyed as steps), and the frames where it changes are given to the render's flicker check, which leaves out those and no others (`render_checks.json` `not_read`). A spot `{"switch": out}` is in front of the plate, `out` metres into the room; `{"switch": "reach"}` is as far out as the walker, side-on to the wall with that hand's shoulder to it, presses it with a straight arm (their own arm, so any body): walk there with `"facing"` side-on (-90 for a door right of the board and the right hand) |
 | `kitchen` | a home kitchen at night, built round the desk room's table, chair and laptop (so `door`, `chair_out`, `pull_in` and the screen work as they do there): a run of units with a sink under a window, a kettle and a hob, a fridge, a second run on the left wall, a pendant lamp over the table, a clock. `"lid": "closed"` starts the laptop shut. `"mug": {"at": [x, y], "on_table": true, "color", "inside"}` places the mug of tea (`on_table` for a clip that starts after it was put down): 12 cm tall with a handle a hand fits, in the room's accent colour unless given one. `"claude": {"at": [x, y], "facing", "screen": {"video" or "image", "at", "brightness"}, "hat": false}` stands Claude on the worktop: a beige CRT with a face on its screen (bars until you give it a picture or a video at the spec's `fps`), a tinfoil hat and two arms at a keyboard. `palette` adds `units`, `worktop`, `night`, `lamp` |
+| `fireside` | a sitting room with a fire, the second set with a board (experimental): a blackboard on a stand of its own beside a fireplace, a sash window on a winter night, an armchair, a rug, a bookcase, a door in the side wall with the switch beside it. Everything a `lecture_hall` takes by its board works here by the same words (`"cam": "board"`, `{"board": [u, v]}`, `{"hall": [x, out, z]}` in the room's measure, `{"door": out}`, `{"switch": "reach"}`, `"walls": false`, `"table"`, `"lights": "off"`); the board is 2.8 by 1.575 m with its camera 5.5 m out (70.7 mm), so the presenter is seen from the chest up and may hide a fifth of it (`check` reports `board` with that limit). The door is in the right wall, which faces -X: a cast member behind it starts with `"facing": -90`, and walks to the switch with `"facing": -180` (side-on, the right shoulder to the wall). `"dress": "christmas"` adds a tree with fairy lights in four strings and a star, presents, stockings and a garland on the mantel, a wreath and snow past the window (`lib/blender/festive.py`); `"plain"` or nothing is the same room without them. `"lights": "off"` starts it lit by the fire and the night in the window (`"kindle": 2.6` opens on black and brings the fire up over that many seconds, the fire seen first and then what it lights), and a `lights` beat (`by`, `hand`, `gap` seconds between strings) brings on the strings from the bottom of the tree up, the star, then the room's lamps with the presenter's own lights: events `switch`, `light_ripple` for each string, `star_on`, `lamp_on`. `palette` takes the keys of `lib/blender/fireside_look.py` (`wall`, `floor`, `rug`, `chair`, `board`, `trim`, `lights`, `stocking`, `fire` and the rest), or `"brand": {"field", "field2", "accent", "accent2"}`, four colours spread over the room, the board and the dressing (a fire stays the colour of fire unless `fire` is given). The fire, the fairy lights and the snow change on every frame on purpose: the room lists a box round each and the render's flicker check reads everything outside them (`render_checks.json` `not_read_regions`) |
+| `drawing_room` | a panelled living room at Christmas, built on the fireside (experimental): a fireplace with a TV over it as its board (`"board": {"image": picture or video}`), bookshelves, the tree in a bay window, a leather sofa facing the fire. No door: seat the presenter in the middle of the sofa (`"chair"` and the cast's `"at": {"board": [960, 3.05]}`, `"facing": 180`, `"posture": "sit"`). `"pictures": [files]` frames up to three over the sofa with tinsel (absolute paths); `"open": true` leaves out the front wall for a camera behind the sofa. Its prop is a `remote` (`hold`, then `point` and `click`); `lights` with no `by` lights the tree then the lamps, and `"dim": 0.3` on a later `lights` beat turns the lamps down. Takes the fireside's `"lights": "off"`, `"kindle"`, `"fire"` and `"palette"`, and four keys that put a talk into the room, each with `"at"` in seconds (left out: there from the start; `false`: not there yet): `"cards": {"items": [{"image" or "video", "title"}], "at": [..], "hold"}` (cards on the mantel that open), `"faces": {"people": [{"image", "label"}], "last", "at", "step"}` (a bauble on the tree for each face), `"chart": {"data": [[name, value]], "accent": [..], "at", "step"}` (stacks of presents on the rug), `"frost": {"lines": [..], "font", "at", "step"}` (words in the frost on a window). Events: `card_open`, `bauble_row`, `present_drop`, `frost_line`. A camera in `{"hall": [x, out, z]}` counts x from the screen's middle. `"finish": "rich"` (default) gives real surfaces, lamp light, a soft three seat sofa and armchairs (`"flat"`: the plain room). `"ornaments": [{"clock" or "photo" or "model" or "pint" or "laptop", "on": "mantel", "sideboard", "table", "rug", "sofa" or "armchair", "x", "turn", "height"}]` stands things in it, and `"alive"` on a model makes a sitting pet breathe, blink and look round. `docs/blender/sets.md` has the method. |
 | `living_room` | a sofa on a bright afternoon, with no desk and no laptop: whoever sits there has their hands in their lap. A wall of pictures close behind, a floor lamp, a side table, a rug and a low table, a sunny window in the side wall. `"sofa": {"x", "width", "color"}` moves the sofa's middle along from the sitter and sizes it; `palette` takes `wall`, `wall2`, `floor`, `sofa`, `cushion`, `rug`, `wood`, `lamp`, `window` |
 | `pub` | a snug in the afternoon round the kitchen's table and chair places: a dark table on an iron pedestal, timber panelling, a bar with taps and bottles, a fire, brass pendants, a window, and two other customers at the back as plain shapes (give the shot a `dof` so they stay soft). No laptop. The thing to hold is a pint of stout in a glass with no handle, on a beer mat, sized to the hand: `"pint": {"at": [x, y], "side": "left", "scale": 1}`. `pick_up`, `sip` and `put_down` take `"prop": "pint"`; `palette` takes `wall`, `panel`, `floor`, `desk`, `bar`, `accent1`, `lamp`, `window` |
 | `studio` | a product stage: a backdrop curving from floor to wall, soft lights sized to the props, no character and no beats. `palette.backdrop` colours it; with `--alpha` the backdrop is left out |
@@ -613,7 +686,7 @@ board and `tools/lecture.py` for the presenter (`timeline`, `specs`, `check`, `r
 cuts to a `closeup` or a `medium` on the presenter from one phrase to another) and copy no
 code. The generator joins the clips inside a move (the turn to the next heading starts in the old clip; the new one
 starts mid-turn from a lead-in shot it is not rendered from), and `check` compares the pose at every join, vertex
-by vertex. Its README is the walkthrough; `docs/blender.md` "A lecture" is what it learned.
+by vertex. Its README is the walkthrough; `docs/blender/lecture.md` is what it learned.
 
 ## Extending
 
@@ -672,7 +745,8 @@ its front wall (use `medium` or a `fixed` camera); the clay cast's hands are one
 but does not close round it (a fitted model can have fingers); nothing stops a walk going through furniture (walk
 round it, or bend the walk with `curve`); the clay cast's hoodie hem is ragged when it stands, because its
 body is made seated; a studio set has props and no character; cartoon "clay" style;
-hand-keyed acting (no motion capture); no cast shadow on a transparent background; a logo reads flat filled
+hand-keyed acting (no motion capture verb; a script can use `lib/blender/recorded_walk.py`, see
+`docs/blender/discoveries/recorded-walk.md`); no cast shadow on a transparent background; a logo reads flat filled
 shapes only (no strokes, text or gradients) and has one base, a keycap. Next on the roadmap: a tablet prop, cast shadows on transparent clips, two
 characters in a set, hand shapes and props in the hand, your own `.blend` as a set, a `script` hook in the spec, imported rigs,
 and a `blender` visual kind in `video_job.py`.

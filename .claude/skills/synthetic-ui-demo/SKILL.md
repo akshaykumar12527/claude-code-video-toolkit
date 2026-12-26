@@ -148,7 +148,34 @@ fictional.
 lists the product UI's separately. `Stage` marks its window `data-qc="product"`; put the same attribute on any phone
 or tablet mockup you build outside it, or its UI text is judged as the video's.
 
+### 8. Keep an x-ray of the demo
+
+Give the demo's composition a second mode that draws what a recording could not show: the canvas edge, each click
+target's rectangle with its numbers, the cursor's path with its click frames, and the narration's words with the
+frame each starts on. It is one overlay component on the kit's canvas, fed the same rects, path and clicks as the
+scene. It finds a target that is off faster than a contact sheet does, and it is the picture to show when someone
+asks how the demo was made (how-to episode 5 opens on a demo and cuts to its x-ray).
+
+## An app that is not yours
+
+An open source app can be the subject of a demo. Rebuilding it from its source is the same method, with more care:
+
+- Read the licence and look for a trademark or logo policy on the day, and record repo, commit, licence and stars
+  with the date. Leave the logo out unless a policy allows it; the name as live text in the app's own header is the
+  app's text.
+- Say on screen and in the description that the screens are rebuilt from its source, that the app was not run or
+  recorded, and that it is not its makers' video. A rebuild is close, not exact (positions computed from style
+  sheets, your font, your icons): say that too.
+- Have the spec name what it could not settle from source (what a chart draws for one point, the order of two
+  toasts) and keep those out of shot or drawn at their plainest.
+- Never run code from the clone. Reading is enough.
+
 ## Gotchas
+
+- **A demo's first seconds are a still screen.** While the narration introduces the app nothing is clicked, and
+  QC reads the hold as a freeze. Give the camera a slow push and the cursor one idle move until the first click.
+- **A generated voice can rush short lines.** Three Qwen3 takes of an eight-word line measured 170 to 250 wpm;
+  take the slowest of each line and leave the gaps between lines to the timeline.
 
 - **An old kit lies.** A kit rebuilt a few weeks ago had invented details a product team would spot at once
   (template descriptions, a role the default template doesn't have, a page the app doesn't go to after saving).

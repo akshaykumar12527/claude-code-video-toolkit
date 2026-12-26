@@ -96,7 +96,10 @@ def main() -> int:
     if not idents:  # nothing rendered here: leave the manifest that is there alone
         print("nothing to collect: render first (run without --collect-only)")
         return 1
-    (a.to / "ident.json").write_text(json.dumps({"made_by": "examples/blender-ident/build.py", "default": DEFAULT, "idents": idents}, indent=2) + "\n")
+    manifest_file = a.to / "ident.json"   # idents made another way (examples/manim-ident) stay in the folder's manifest
+    kept = json.loads(manifest_file.read_text()).get("idents", {}) if manifest_file.exists() else {}
+    manifest = {"made_by": "examples/blender-ident/build.py", "default": DEFAULT, "idents": {**kept, **idents}}
+    manifest_file.write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"collected {sum(len(p['files']) for i in idents.values() for p in i.values())} clips in {a.to}")
     for f in failed:
         print(f"  FAILED its checks: {f}")

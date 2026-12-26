@@ -7,6 +7,8 @@ on:
     paths:
       - 'tools/**'
       - 'lib/blender/**'
+      - 'lib/unreal_studio/**'
+      - 'examples/unreal-studio/**'
       - 'lib/manim/**'
       - 'examples/manim-ident/**'
       - 'scripts/**'
@@ -24,6 +26,8 @@ on:
     paths:
       - 'tools/**'
       - 'lib/blender/**'
+      - 'lib/unreal_studio/**'
+      - 'examples/unreal-studio/**'
       - 'lib/manim/**'
       - 'examples/manim-ident/**'
       - 'scripts/**'

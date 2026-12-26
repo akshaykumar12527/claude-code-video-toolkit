@@ -4,6 +4,7 @@
 import React from 'react';
 import { Audio, Sequence, interpolate, staticFile, useCurrentFrame, Easing } from 'remotion';
 import { loadFont } from '@remotion/google-fonts/Kalam';
+import { H, W } from './Board';
 
 export const { fontFamily: HAND } = loadFont('normal', { weights: ['400', '700'], subsets: ['latin'] });
 
@@ -109,11 +110,11 @@ export const Stroke: React.FC<StrokeProps> = ({ d, at, dur = 12, width = 5, colo
   const id = `c${Math.round(at)}_${Math.round(dotted ? dotted[0] : 0)}_${d.length}`;
   return (
     <>
-      <svg width={1920} height={1080} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+      <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
         {dotted ? (
           <>
             <clipPath id={id}>
-              <rect x={dotted[0] - 10} y={0} width={(dotted[1] - dotted[0] + 20) * p} height={1080} />
+              <rect x={dotted[0] - 10} y={0} width={(dotted[1] - dotted[0] + 20) * p} height={H} />
             </clipPath>
             <path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={`1 ${width * 3}`}
               clipPath={`url(#${id})`} opacity={0.95} />
@@ -183,7 +184,7 @@ export const under = (x: number, y: number, size: number, w: number, seed = 1) =
 // ---------------------------------------------------------------- a segment's stretch on the board
 
 /** What one segment puts on the board: there from `from`, wiped left to right from `to` (the eraser takes 14 frames). */
-export const Seg: React.FC<{ from: number; to: number; children: React.ReactNode }> = ({ from, to, children }) => {
+export const Seg: React.FC<{ from: number; to: number; quiet?: boolean; children: React.ReactNode }> = ({ from, to, quiet, children }) => {
   const frame = useCurrentFrame();
   if (frame < from || frame > to + 15) return null;
   const w = interpolate(frame, [to, to + 14], [0, 100], { ...clamp, easing: Easing.inOut(Easing.quad) });
@@ -194,9 +195,11 @@ export const Seg: React.FC<{ from: number; to: number; children: React.ReactNode
         <div style={{ position: 'absolute', left: `${w - 9}%`, top: 150, width: '10%', height: 860, borderRadius: 60,
           background: 'linear-gradient(90deg, rgba(243,240,230,0) 0%, rgba(243,240,230,0.2) 70%, rgba(243,240,230,0.05) 100%)' }} />
       ) : null}
-      <Sequence from={to} durationInFrames={22} layout="none">
-        <Audio src={staticFile('audio/sfx/wipe.mp3')} volume={0.2} />
-      </Sequence>
+      {quiet ? null : (
+        <Sequence from={to} durationInFrames={22} layout="none">
+          <Audio src={staticFile('audio/sfx/wipe.mp3')} volume={0.2} />
+        </Sequence>
+      )}
     </>
   );
 };

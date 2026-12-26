@@ -117,7 +117,8 @@ def run_compiler(spec: Path, out: Path, mode: str, res: str | None, engine: str 
     version, label = blender_version(binary)
     if version < MIN_VERSION:
         raise RuntimeError(f"{label} at {binary} is too old: needs {MIN_VERSION[0]}.{MIN_VERSION[1]} or later")
-    cmd = [binary, "-b", "-noaudio", "-P", str(COMPILER), "--", "--spec", str(spec), "--out", str(out),
+    startup = ["--factory-startup", "--disable-autoexec", "--python-exit-code", "1"] if mode == "prepare" else []
+    cmd = [binary, "-b", "-noaudio", *startup, "-P", str(COMPILER), "--", "--spec", str(spec), "--out", str(out),
            "--mode", mode]
     for flag, val in (("--res", res), ("--engine", engine), ("--shots", shots)):
         if val:
@@ -154,6 +155,10 @@ def run_compiler(spec: Path, out: Path, mode: str, res: str | None, engine: str 
     if proc.returncode != 0 or "COMPILE_DONE" not in text:
         err = json.loads(checks_path.read_text()).get("spec_error") if checks_path.exists() else None
         tail = "\n".join(ln for ln in text.splitlines() if "Error" in ln or "Traceback" in ln or ln.startswith("  File"))[-2000:]
+        # On macOS Eevee can abort with only a Metal warning. A startup
+        # add-on error can otherwise be the only line in the exception.
+        if "no default Metal device available" in text:
+            tail += "\nBlender reported no default Metal device available. Check GPU access in this session."
         raise RuntimeError(err or f"Blender failed (exit {proc.returncode}); see {log}\n{tail}")
     checks = json.loads(checks_path.read_text())
     checks["seconds"] = round(time.time() - t, 1)
@@ -222,9 +227,9 @@ def mark_colours(png: Path, mark: dict) -> list[str]:
 
 def contact_sheet(stills: list[tuple[str, Path, list[str]]], dest: Path, cols: int = 2):
     from PIL import Image, ImageDraw
-    first = Image.open(stills[0][1])
     w = 640
-    h, pad, bar = round(w * first.height / first.width), 8, 26
+    with Image.open(stills[0][1]) as first:
+        h, pad, bar = round(w * first.height / first.width), 8, 26
     rows = (len(stills) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * (w + pad) + pad, rows * (h + bar + pad) + pad), (18, 18, 20))
     d = ImageDraw.Draw(sheet)
@@ -419,17 +424,28 @@ FLICKER_COUNT = 5     # this many such frames on one object in a shot is flicker
                       # hand's reflection crossing a laptop, a shadow passing, change a point for a frame or two)
 
 
-def gray_frames(video: Path, size: tuple[int, int]):
-    """The frames of a video as luma arrays, one at a time."""
+def gray_frames(video: Path, size: tuple[int, int], *, limit: int | None = None):
+    """Yield luma arrays from the start of the video, up to limit pictures if supplied."""
     import numpy as np
     w, h = size
-    proc = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", str(video), "-f", "rawvideo", "-pix_fmt", "gray",
-                             "-s", f"{w}x{h}", "-"], stdout=subprocess.PIPE)
+    if limit is not None and (type(limit) is not int or limit <= 0):
+        raise ValueError("Use a positive number of frames")
+    # Limit the producer. Closing a live pipe early loses its exit status
+    # and makes FFmpeg report a write failure on an otherwise clean shot.
+    count = [] if limit is None else ["-frames:v", str(limit)]
+    # Do not let a gap in the input turn into a duplicate frame on output.
+    proc = subprocess.Popen(["ffmpeg", "-nostdin", "-loglevel", "error", "-xerror", "-i", str(video),
+                             "-map", "0:v:0", "-fps_mode", "passthrough", *count, "-f", "rawvideo",
+                             "-pix_fmt", "gray", "-s", f"{w}x{h}", "-"], stdout=subprocess.PIPE)
     try:
         while True:
             buf = proc.stdout.read(w * h)
-            if len(buf) < w * h:
+            if not buf:
+                if proc.wait():
+                    raise OSError(f"Could not decode {video.name}")
                 return
+            if len(buf) != w * h:
+                raise OSError(f"Partial image in {video.name}")
             yield np.frombuffer(buf, dtype=np.uint8).reshape(h, w).astype(np.float32)
     finally:
         proc.stdout.close()
@@ -447,19 +463,29 @@ def flicker(out: Path, videos: dict, size: tuple[int, int]) -> list[dict]:
 
     Lights that change on purpose (a `lights` beat: banks coming on, a tube's stutter) are listed with their frames
     in still_points.json ("light_changes"), and only those frames are left out, with one frame either side: a
-    stutter is a jump that comes back, exactly what this looks for, everywhere else."""
+    stutter is a jump that comes back, exactly what this looks for, everywhere else. Missing or short inputs raise an error. For coverage use report_flicker."""
     points = json.loads((out / "still_points.json").read_text())
+    return _flicker(points, videos, size, {})
+
+
+def _flicker(points, videos, size, coverage):
+    """Raise for missing input. Record the points actually sampled on each requested shot."""
+    if not videos:
+        raise ValueError("No shots to check")
+    if not isinstance(points, dict) or not isinstance(points.get("shots"), dict):
+        raise ValueError("Expected shot records in still_points.json")
     excused = {f for a, b in points.get("light_changes", []) for f in range(a - 1, b + 2)}
     w, h = size
     found = []
     for sid, (video, first) in videos.items():
         shot = points["shots"].get(sid)
         if not shot:
-            continue
-        if not Path(video).exists():  # (said, not skipped quietly: an empty result here read as a clean render)
-            print(f"  not read for flicker: {sid}'s video {video} does not exist")
-            continue
+            raise ValueError(f"No tracking record for shot {sid}")
+        if not Path(video).is_file():
+            raise OSError(f"Missing video for shot {sid}")
         f0, f1 = shot["frames"]
+        if first > f0 or f0 > f1:
+            raise ValueError(f"Shot {sid} needs frames {f0} to {f1} but its video starts at {first}")
         by_frame = {}
         for row in shot["points"]:
             by_frame.setdefault(row[0], []).append(row)
@@ -475,21 +501,32 @@ def flicker(out: Path, videos: dict, size: tuple[int, int]) -> list[dict]:
             return float(((1 - ax) * a[:, :-1] + ax * a[:, 1:]).mean())
 
         spikes, window = {}, {}
-        for i, im in enumerate(gray_frames(Path(video), size)):
+        last = first - 1
+        samples = measured = 0
+        for i, im in enumerate(gray_frames(Path(video), size, limit=f1 - first + 1)):
             f = first + i
-            if f > f1 + 1:
+            if f > f1:  # a film can contain more than one shot
                 break
+            last = f
+            if f < f0:
+                continue
             window[f] = im
             window.pop(f - 3, None)
             mid = f - 1  # the frame with a neighbour on each side now
             if mid - 1 not in window or mid in excused:
                 continue
-            for _f, k, x, y, xa, ya, xb, yb in by_frame.get(mid, ()):
+            rows = by_frame.get(mid, ())
+            samples += len(rows)
+            measured += int(bool(rows))
+            for _f, k, x, y, xa, ya, xb, yb in rows:
                 a, b, c = level(window[mid - 1], xa, ya), level(window[mid], x, y), level(window[f], xb, yb)
                 jump = min(abs(b - a), abs(b - c)) if (b - a) * (b - c) > 0 else 0.0
                 if jump >= FLICKER_LEVELS:
                     spikes.setdefault(points["objects"][k], {}).setdefault(mid, 0.0)
                     spikes[points["objects"][k]][mid] = max(spikes[points["objects"][k]][mid], jump)
+        if last < f1:
+            raise OSError(f"Shot {sid} needs frame {f1}, but the video ended at {last}")
+        coverage[sid] = {"frames": [f0, f1], "measured_frames": measured, "samples": samples}
         for name, frames in spikes.items():
             if len(frames) >= 2:
                 worst = max(frames, key=frames.get)
@@ -499,13 +536,27 @@ def flicker(out: Path, videos: dict, size: tuple[int, int]) -> list[dict]:
 
 
 def report_flicker(out: Path, videos: dict, size) -> bool:
-    """Measure, print and save (render_checks.json); True when the render is clean."""
-    if not (out / "still_points.json").exists():
-        return True
-    found = flicker(out, videos, size)
+    """Check video inputs and measured points. Inspect flicker_coverage for skips."""
+    coverage = {}
+    try:
+        points = json.loads((out / "still_points.json").read_text())
+        found = _flicker(points, videos, size, coverage)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        # A previous successful report must not stand in for an unreadable render.
+        write_json(out / "render_checks.json", {"passed": False, "flicker_error": str(error),
+                                              "flicker_coverage": coverage})
+        print(f"  FAIL  Could not check flicker. {error}")
+        return False
     failed = [r for r in found if r["fails"]]
-    changes = json.loads((out / "still_points.json").read_text()).get("light_changes", [])
-    result = {"passed": not failed, "flicker": failed, "flicker_notes": [r for r in found if not r["fails"]]}
+    changes, regions = points.get("light_changes", []), points.get("not_read_regions", [])
+    result = {"passed": not failed, "flicker": failed, "flicker_notes": [r for r in found if not r["fails"]],
+              "flicker_coverage": coverage}
+    for sid, checked in coverage.items():
+        if not checked["samples"]:
+            print(f"  Skipped flicker in {sid}. No eligible points on a still surface.")
+    if regions:  # (parts of the room that change on every frame on purpose: a fire, fairy lights, snow)
+        result["not_read_regions"] = regions
+        print("  not read for flicker (they change on purpose): " + "; ".join(r["name"] for r in regions))
     if changes:  # (said, so a reader knows which frames the check did not read)
         result["not_read"] = {"frames": changes, "why": "lights change on purpose here (a lights beat: banks coming "
                                                         "on, each tube's stutter); one frame either side is left out too"}
@@ -514,13 +565,13 @@ def report_flicker(out: Path, videos: dict, size) -> bool:
     write_json(out / "render_checks.json", result)
     for r in failed:
         print(f"  FAIL  {r['object']} flickers in {r['shot']}: {len(r['frames'])} frames jump and come back (worst "
-              f"{r['worst']:.0f} levels at frame {r['at']}). Two faces in one plane, or light noise: see docs/blender.md")
+              f"{r['worst']:.0f} levels at frame {r['at']}). Two faces in one plane, or light noise: see docs/blender/characters.md")
     for r in found:
         if not r["fails"]:
             print(f"  note  {r['object']} in {r['shot']}: {len(r['frames'])} frames jump (worst {r['worst']:.0f} levels at "
                   f"frame {r['at']}): look if it is not a reflection or a shadow passing")
-    if not failed:
-        print("  no flicker: every still surface the cameras see changes smoothly")
+    if not failed and any(c["samples"] for c in coverage.values()):
+        print("  No flicker above the failure threshold at the sampled points.")
     return not failed
 
 
@@ -556,8 +607,16 @@ def report_hits(out: Path, videos: dict, events: list[dict], fps: int) -> bool:
     found = []
     for sid, (video, first) in videos.items():
         hits = [e["frame"] for e in events if e.get("hit") and e.get("shot") == sid]
-        for r in hit_frames(Path(video), first, hits):
-            found.append({"shot": sid, **r})
+        try:
+            for r in hit_frames(Path(video), first, hits):
+                found.append({"shot": sid, **r})
+        except OSError as error:
+            path = out / "render_checks.json"
+            data = json.loads(path.read_text()) if path.exists() else {}
+            data.update(passed=False, hit_error=str(error))
+            write_json(path, data)
+            print(f"  FAIL  Could not check hits in {sid}. {error}")
+            return False
     if not found:
         return True
     path = out / "render_checks.json"
@@ -592,7 +651,7 @@ def render(args) -> int:
     if plan.get("alpha") and not args.clips:
         print('ERROR: this spec is transparent ("transparent": true) and a film is one opaque MP4: render it with --clips')
         return 2
-    wanted = shot_ids(args.shots) or [s["id"] for s in plan["shots"]]
+    wanted = shot_ids(args.shots) or [s["id"] for s in plan["shots"] if not s.get("built_only")]  # (built, never rendered)
     total = sum(s["frames"][1] - s["frames"][0] + 1 for s in plan["shots"] if s["id"] in wanted) if args.clips \
         else plan.get("frames", 0)
     if args.clips:
@@ -600,7 +659,8 @@ def render(args) -> int:
             shutil.rmtree(out / "frames" / sid, ignore_errors=True)
     try:
         checks = run_compiler(spec, out, "render", args.res, args.engine, alpha=args.alpha, clips=args.clips,
-                              shots=args.shots, total_frames=total)
+                              shots=args.shots or (",".join(wanted) if len(wanted) < len(plan["shots"]) else None),
+                              total_frames=total)
     except RuntimeError as e:
         print(f"ERROR: {e}")
         return 2
@@ -644,7 +704,9 @@ def render(args) -> int:
         ffmpeg("-i", out / "silent.mp4", "-i", out / "sound.wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                "-shortest", final)
     print(f"rendered {final} ({total} frames in {rate})")
-    clean = report_flicker(out, {s["id"]: (out / "silent.mp4", 1) for s in checks["shots"]}, tuple(checks["resolution"]))
+    # The compiler omits tracks for shots built solely for the acting to run through.
+    videos = {s["id"]: (out / "silent.mp4", 1) for s in checks["shots"] if not s.get("built_only")}
+    clean = report_flicker(out, videos, tuple(checks["resolution"]))
     clean = report_hits(out, {"film": (out / "silent.mp4", 1)}, [{**e, "shot": "film"} for e in heard["events"]],
                         checks["fps"]) and clean
     return 0 if clean else 1
@@ -964,7 +1026,7 @@ def main():
     o.add_argument("--out")
     f = sub.add_parser("fit", help="experimental: bind a generated 3D character (GLB) to the cast's rig")
     f.add_argument("--model", required=True, help="one textured mesh, standing in an A-pose, facing -Y")
-    f.add_argument("--fit", required=True, help="fit.json: its joints, clothes line and face (docs/blender.md)")
+    f.add_argument("--fit", required=True, help="fit.json: its joints, clothes line and face (docs/blender/characters.md)")
     f.add_argument("--out", required=True, help="the fitted .blend, named by a character file's \"model\"")
     f.add_argument("--preview", help="folder for three stills of the fitted model")
     m = sub.add_parser("reduce", help="experimental: a smaller copy of a generated model, to keep in a repository")
@@ -983,7 +1045,11 @@ def main():
     d.add_argument("--engine", choices=["eevee", "cycles"])
     d.add_argument("--frames", type=int, default=4, help="frames to time (default 4)")
     d.add_argument("--no-bench", action="store_true", help="only check what is installed")
+    import blender_batch
+    blender_batch.add_parser(sub)
     args = ap.parse_args()
+    if args.cmd == "batch":
+        sys.exit(blender_batch.main(args))
     if args.cmd == "render" and not args.clips and (args.shots or args.to or args.prores or args.alpha or args.with_sound):
         ap.error("--alpha, --shots, --to, --prores and --with-sound need --clips (a film is one opaque MP4)")
     sys.exit({"check": check, "render": render, "open": open_scene, "doctor": doctor, "fit": fit, "reduce": reduce,

@@ -1,13 +1,21 @@
 # Using with Codex
 
 This toolkit is built around Claude Code assets in `.claude/` and `CLAUDE.md`, but it
-also ships an experimental migration script for [Codex](https://openai.com/codex/) —
+also ships an experimental setup for [Codex](https://openai.com/codex/),
 contributed by [@kimhoontae-gogo](https://github.com/kimhoontae-gogo) in
 [#16](https://github.com/digitalsamba/agent-video-toolkit/pull/16).
 
 ```bash
+uv run scripts/setup_agent.py --agent codex --force
+```
+
+The standalone migration script also keeps working directly:
+
+```bash
 uv run scripts/migrate_to_codex.py --force
 ```
+
+Without `--force`, `setup_agent.py` shows the planned changes (including `AGENTS.md` and any existing skills that would be overwritten) and changes nothing until you pass `--force`. To preview, add `--dry-run`; to remove installed toolkit skills and the generated `AGENTS.md` block, run `uv run scripts/setup_agent.py --agent codex --reset --force` (or `uv run scripts/migrate_to_codex.py --reset`).
 
 This does two things:
 
@@ -26,12 +34,12 @@ To see a finished explainer made from a Codex plan, watch the [same-brief compar
 - The script manages **only** its generated block inside `AGENTS.md`.
 - Manual `AGENTS.md` content outside that block is preserved.
 - The block is derived from `CLAUDE.md` — after `CLAUDE.md` changes, re-run
-  `uv run scripts/migrate_to_codex.py --force` to refresh it.
+  `uv run scripts/setup_agent.py --agent codex --force` to refresh it.
 
 ## Removing
 
 ```bash
-uv run scripts/migrate_to_codex.py --reset
+uv run scripts/setup_agent.py --agent codex --reset --force
 ```
 
 `--reset` removes the toolkit skills previously installed under `~/.codex/skills` and

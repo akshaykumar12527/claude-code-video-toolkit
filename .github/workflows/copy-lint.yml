@@ -23,6 +23,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: |
-          # synced from upstream Remotion, and font licences (OFL.txt): not our words
+          # synced from upstream Remotion, and font licences (*OFL.txt): not our words; the humanizer skill lists
+          # the phrases to avoid, so it has to name them
           python3 tools/copy_lint.py --diff "$BASE" --commits "$BASE" \
-            . ':(exclude).claude/skills/remotion-official' ':(exclude,glob)**/OFL.txt'
+            . ':(exclude).claude/skills/remotion-official' ':(exclude,glob)**/*OFL.txt' ':(exclude).claude/skills/humanizer'

@@ -127,6 +127,9 @@ LAYOUT_EVERY = 1.0          # seconds between samples
 TEXT_FLOOR = 0.026          # of the short side: 28px at 1080p, the smallest text a phone viewer reads
 LAYOUT_PERSIST = 2          # consecutive samples before overflow counts; entrances and exits pass through
 LAYOUT_EDGE_PX = 2
+LAYOUT_ONE_LINE = 1.6      # a text box taller than this many times its font size has wrapped onto more lines
+LAYOUT_LINE_BOX = 1.2       # overlaps measure a line's box at most this many times its font size, as Latin fonts do
+LAYOUT_OVERLAP = 0.25       # of the smaller line's height: two texts sharing more than this run into each other
 IGNORED_REQUESTS = ("/events",)  # Remotion's studio event stream, absent from a bundle
 
 
@@ -180,6 +183,42 @@ def measure_loudness(path: Path, *, target: float = YOUTUBE_LUFS,
         "offset": _num(raw.get("target_offset")),
         "_raw": raw,
     }
+
+
+def measure_short_loudness(path: Path, duration: float) -> dict | None:
+    """Loudness of a line too short for loudnorm's measure (a three word title): the file is read several times
+    over, so the integrated measure has enough of it to work on. Marked `short`, so the fix uses one gain."""
+    loops = max(1, math.ceil(2 * MIN_LOUDNESS_SECONDS / max(duration, 0.1)))
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-nostats", "-stream_loop", str(loops), "-i", str(path), "-vn",
+             "-af", "ebur128=peak=true", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    summary = r.stderr.rsplit("Summary:", 1)[-1] if "Summary:" in r.stderr else ""
+    lufs = re.search(r"I:\s*(-?[\d.]+) LUFS", summary)
+    peak = re.search(r"Peak:\s*(-?[\d.]+) dBFS", summary)
+    value = _num(lufs.group(1)) if lufs else None
+    if r.returncode or value is None or value <= -69:  # -70 is ebur128's reading for silence
+        return None
+    return {"lufs": value, "true_peak": _num(peak.group(1)) if peak else None, "short": True}
+
+
+def gain_loudness(src: Path, dst: Path, target: float, true_peak: float, measured: dict) -> str | None:
+    """One gain and a limiter at the ceiling, for a line measured by `measure_short_loudness`."""
+    gain = target - measured["lufs"]
+    af = f"volume={gain:.2f}dB,alimiter=limit={10 ** (true_peak / 20):.3f}:level=disabled"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af", af, "-ar", "48000"]
+    if dst.suffix.lower() == ".mp3":
+        cmd += ["-b:a", "192k"]
+    try:
+        r = subprocess.run(cmd + [str(dst)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return str(error)
+    return r.stderr.strip()[-300:] or "ffmpeg failed" if r.returncode else None
 
 
 def normalize_loudness(src: Path, dst: Path, target: float, true_peak: float,
@@ -466,8 +505,11 @@ def check_scene_loudness(files: list[Path], report: Report, names: dict[Path, st
     for f in files:
         dur = get_audio_duration(str(f))
         if dur is not None and dur < MIN_LOUDNESS_SECONDS:
-            continue
-        m = measure_loudness(f, target=target)
+            # A short line (a title, a sign-off) used to be left out, and a fix then left it several LU under
+            # the scenes it had just raised.
+            m = measure_short_loudness(f, dur)
+        else:
+            m = measure_loudness(f, target=target)
         if m and m["lufs"] is not None:
             levels[f] = m
     report.data["scene_loudness"] = {
@@ -915,6 +957,71 @@ def _runs(frames: list[int], samples: list[int]) -> list[tuple[int, int]]:
     return runs
 
 
+def _overlap(a: list[int], b: list[int]) -> tuple[float, int]:
+    """How far two text boxes share their height (a fraction of the smaller one) and their width (px)"""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= LAYOUT_EDGE_PX or h <= 0:
+        return 0.0, 0
+    return h / max(1, min(a[3] - a[1], b[3] - b[1])), w
+
+
+def _line_box(t: dict) -> list[int]:
+    """A line's box at most LAYOUT_LINE_BOX times its font size tall, round its centre. The browser's box is the font's
+    ascent and descent: about 1.15 times the size for Latin fonts, 1.4 for PingFang SC, whose glyphs still fill 0.92
+    of the size at the centre of the box. Uncut, CJK rows set at line-height 1 would share 29% of it."""
+    x0, y0, x1, y1 = t["bbox"]
+    most = LAYOUT_LINE_BOX * max(1.0, t["fontPx"])
+    if y1 - y0 <= most:
+        return t["bbox"]
+    mid = (y0 + y1) / 2
+    return [x0, round(mid - most / 2), x1, round(mid + most / 2)]
+
+
+def check_overlaps(texts: list[dict], samples: list[int], fps: float, report: Report) -> None:
+    """Text that runs into other text and stays there (a line under a list landing on its last row). Entrances that
+    pass over each other for one sample are not counted. A template that sets each word in its own element gives
+    one finding per collision, its words joined in reading order."""
+    by_frame: dict[int, list[dict]] = {}
+    for t in texts:
+        # A text that wraps has one box round all its lines ("ACE-" at a line's end, "Step," under it), which
+        # covers the words beside it: only single lines are compared
+        if not t["product"] and t["bbox"][3] - t["bbox"][1] <= LAYOUT_ONE_LINE * max(1.0, t["fontPx"]):
+            by_frame.setdefault(t["frame"], []).append(t)
+    pairs: dict[tuple, list[tuple]] = {}
+    for frame, items in by_frame.items():
+        # Which of several texts that read the same is which: its place among them in reading order, not its pixels,
+        # which a camera push or a slow zoom moves every sample, so a collision keyed by them never held for two
+        nth: dict[int, int] = {}
+        count: dict[str, int] = {}
+        for t in sorted(items, key=lambda t: (t["bbox"][1], t["bbox"][0])):
+            nth[id(t)] = count[t["text"]] = count.get(t["text"], -1) + 1
+        boxes = [_line_box(t) for t in items]
+        for i, a in enumerate(items):
+            for j, b in enumerate(items[i + 1:], i + 1):
+                if a["text"] == b["text"] and a["bbox"] == b["bbox"]:
+                    continue
+                share, _ = _overlap(boxes[i], boxes[j])
+                if share > LAYOUT_OVERLAP:
+                    upper, lower = sorted((a, b), key=lambda t: (t["bbox"][1], t["bbox"][0]))
+                    key = ((upper["text"], nth[id(upper)]), (lower["text"], nth[id(lower)]))
+                    pairs.setdefault(key, []).append((frame, round(share * 100), upper["bbox"][:2], lower["bbox"][:2]))
+    # One finding per stretch of time: every pair colliding over the same samples is the same collision
+    found: dict[tuple[int, int], dict] = {}
+    for (upper, lower), hits in pairs.items():
+        for f0, f1 in _runs([h[0] for h in hits], samples):
+            g = found.setdefault((f0, f1), {"upper": {}, "lower": {}, "most": 0})
+            _, _, at_upper, at_lower = next(h for h in hits if h[0] == f0)  # reading order where the run begins
+            g["upper"][tuple(at_upper[::-1])] = upper[0]
+            g["lower"][tuple(at_lower[::-1])] = lower[0]
+            g["most"] = max(g["most"], *(h[1] for h in hits if f0 <= h[0] <= f1))
+    for (f0, f1), g in sorted(found.items()):
+        words = lambda d: " ".join(d[k] for k in sorted(d))
+        lower, upper = words(g["lower"]), words(g["upper"])
+        report.add("warn", "layout", f"{_fmt_t(f0 / fps)}-{_fmt_t(f1 / fps)} \"{lower[:50]}\" runs into "
+                   f"\"{upper[:50]}\" ({g['most']}% of a line's height)", kind="overlap", text=lower, other=upper)
+
+
 def check_layout(data: dict, report: Report):
     comp = data.get("composition")
     if not comp:
@@ -940,6 +1047,8 @@ def check_layout(data: dict, report: Report):
         report.add("warn", "layout", f"no text on screen in the first {OPENING_SECONDS:.0f}s of a vertical video. "
                    "A line that says what the viewer will get, up from the first frame, also makes the cover",
                    kind="opening_no_text")
+
+    check_overlaps(data["texts"], samples, fps, report)
 
     for product in (False, True):
         level = "info" if product else "warn"
@@ -993,6 +1102,11 @@ def check_layout(data: dict, report: Report):
         if product and texts:
             report.data["layout"]["product_texts"] = len(texts)
 
+    # Say what was measured when nothing was found, so a clean run is not mistaken for one that did not happen
+    if not any(f["check"] == "layout" and f["level"] in ("warn", "error") for f in report.findings):
+        report.add("info", "layout", f"{len(samples)} samples of {comp['id']}, {len(data['texts'])} texts measured: "
+                   "nothing off the canvas, clipped, overlapping, too small or under AA contrast", kind="clean")
+
 
 # ─── Fix ─────────────────────────────────────────────────────
 
@@ -1009,7 +1123,8 @@ def fix_scenes(levels: dict[Path, dict], target: float, report: Report, names: d
         if not backup.exists():  # never overwrite the true original on a re-run
             shutil.copy2(f, backup)
         tmp = f.with_name(f".qc-tmp-{f.name}")
-        err = normalize_loudness(f, tmp, target, NORMALIZE_TRUE_PEAK, m)
+        level = gain_loudness if m.get("short") else normalize_loudness
+        err = level(f, tmp, target, NORMALIZE_TRUE_PEAK, m)
         if err:
             tmp.unlink(missing_ok=True)
             report.add("error", "fix", f"{names[f]}: normalisation failed: {err}", file=names[f])
@@ -1019,8 +1134,9 @@ def fix_scenes(levels: dict[Path, dict], target: float, report: Report, names: d
         # The file's loudness warnings no longer describe it
         report.findings = [x for x in report.findings
                            if not (x["check"] == "loudness" and x.get("file") == names[f])]
+        how = "one gain, a short line; " if m.get("short") else ""
         report.add("info", "fix", f"{names[f]}: {m['lufs']:.1f} → {target:.0f} LUFS "
-                   f"(original in {backup_dir.name}/)", file=names[f])
+                   f"({how}original in {backup_dir.name}/)", file=names[f])
     return fixed
 
 
@@ -1065,7 +1181,8 @@ def print_report(report: Report, project: Path):
     d = report.data
     print(f"QC: {project} ({d.get('template_type', 'unknown')})", file=sys.stderr)
     print(f"  assets checked: {d.get('assets_checked', 0)} | scenes timed: {d.get('scenes_timed', 0)} | "
-          f"pacing measured: {d.get('pacing_measured', 0)} | "
+          + (f"caption and cue files: {d['timing_files_checked']} | " if 'timing_files_checked' in d else "")
+          + f"pacing measured: {d.get('pacing_measured', 0)} | "
           f"loudness measured: {len(d.get('scene_loudness', {}))}", file=sys.stderr)
     if "scene_loudness_median" in d:
         print(f"  scene loudness median: {d['scene_loudness_median']:.1f} LUFS", file=sys.stderr)
@@ -1155,7 +1272,7 @@ Examples:
         elif args.project or not (args.render or args.layout):
             standalone = True
             report.data["template_type"] = "standalone"
-            report.add("info", "assets", "Template asset and scene length checks skipped (no Remotion config or scenes.json)")
+            report.add("info", "assets", "Template asset and scene length checks skipped (no src/config/sprint-config.ts, demo-config.ts or scenes.json); narration, caption files, pace and loudness are checked")
             files, timing_files = standalone_files(project)
             check_standalone_timings(timing_files, files, project, report)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -1175,8 +1292,7 @@ Examples:
         if args.skip_loudness:
             report.add("info", "loudness", "Scene loudness skipped (--skip-loudness)")
         elif files and len(levels) < len(files):
-            report.add("info", "loudness", f"Some scene loudness checks were skipped (audio is under "
-                       f"{MIN_LOUDNESS_SECONDS:g}s, silent or unreadable)")
+            report.add("info", "loudness", "Some scene loudness checks were skipped (audio is silent or unreadable)")
     if args.fix:
         report.data["fixed_scenes"] = fix_scenes(levels, args.scene_lufs, report, names)
 

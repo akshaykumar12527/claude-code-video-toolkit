@@ -17,5 +17,13 @@
         "stability": 0.45
       }
     }
+  },
+  "qwen3": {
+    "language": "English",
+    "description": "Conal's clone, for videos he narrates himself (--provider qwen3). The recording is not in the repo: assets/voices/*.wav is gitignored, so on another machine record your own and point refAudio at it.",
+    "clone": {
+      "refAudio": "../../assets/voices/conal-ref-2026-12.wav",
+      "refText": "I'm going to talk about slower and not so fast so that hopefully my clone voice comes out good. And with that, I think I've done twenty-six seconds by now. We'll take a long pause. Remember to pause between sentences, Conal."
+    }
   }
 }

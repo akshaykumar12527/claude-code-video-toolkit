@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "picture_hash": "7852f3501311dccff3125159ec87b607bd3439dc3a7f45f1e1c1ecb5a1b4a4ff",
+  "scene_sha256": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1",
+  "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+  "frames": [
+    49,
+    181,
+    334
+  ],
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "currency": "USD",
+  "eligible_for_prediction": false,
+  "reference": "fireside-1080.json",
+  "gpu": "RTX 4090 (24 GB)",
+  "gpu_count": 1,
+  "storage_assumption": "R2 Standard allocation of 20 Class A and 150 Class B per attempt, no free tier, ephemeral storage allowance USD 0.000001",
+  "storage_source": "https://developers.cloudflare.com/r2/pricing/",
+  "storage_date": "2026-12-17",
+  "runs": [
+    {
+      "provider": "salad",
+      "started": "2026-12-17T11:57:37.983633+00:00",
+      "rate_at": "2026-12-17T11:57:37.983594+00:00",
+      "usd_h": 0.347,
+      "elapsed_s": 5.039,
+      "removed": true,
+      "posted_usd": null,
+      "http": 400,
+      "events": [
+        {
+          "seconds": 2.352,
+          "event": "create",
+          "http": 400
+        },
+        {
+          "seconds": 5.039,
+          "event": "teardown",
+          "removed": true
+        }
+      ],
+      "frames": [],
+      "peak_vram_mib": null,
+      "region": null,
+      "r2_usd": 0.000145,
+      "outcome": "storage option rejected",
+      "estimated_usd": 0.000145,
+      "valid": 0
+    },
+    {
+      "provider": "salad",
+      "started": "2026-12-17T11:58:04.664454+00:00",
+      "rate_at": "2026-12-17T11:58:04.664407+00:00",
+      "usd_h": 0.347,
+      "elapsed_s": 148.297,
+      "removed": true,
+      "posted_usd": null,
+      "http": 201,
+      "events": [
+        {
+          "seconds": 2.034,
+          "event": "create",
+          "http": 201
+        },
+        {
+          "seconds": 2.247,
+          "event": "status",
+          "state": "pending",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 0,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 32.403,
+          "event": "status",
+          "state": "deploying",
+          "counts": {
+            "allocating_count": 1,
+            "creating_count": 0,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 49.304,
+          "event": "status",
+          "state": "deploying",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 1,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 120.986,
+          "event": "status",
+          "state": "running",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 0,
+            "running_count": 1,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 124.372,
+          "event": "status",
+          "state": "running",
+          "counts": {
+            "allocating_count": 1,
+            "creating_count": 0,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 127.75,
+          "event": "status",
+          "state": "running",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 1,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 148.297,
+          "event": "teardown",
+          "removed": true
+        }
+      ],
+      "frames": [],
+      "peak_vram_mib": null,
+      "region": null,
+      "r2_usd": 0.000145,
+      "priority": "medium",
+      "reported_available": 486,
+      "vcpus": 2,
+      "ram_mib": 16384,
+      "rate_source": "SaladCloud GPU classes",
+      "running_events": 2,
+      "first_running_s": 118.509849,
+      "estimated_charge_s": 23,
+      "compute_usd": 0.0022169444444444446,
+      "estimated_usd": 0.0023619444444444447,
+      "outcome": "worker failed",
+      "failed_stage": "startup",
+      "valid": 0
+    },
+    {
+      "provider": "vast",
+      "started": "2026-12-17T12:01:06.985274+00:00",
+      "rate_at": "2026-12-17T12:01:06.985183+00:00",
+      "usd_h": 0.40444444444444444,
+      "elapsed_s": 69.975,
+      "removed": true,
+      "posted_usd": null,
+      "http": 200,
+      "events": [
+        {
+          "seconds": 1.798,
+          "event": "create",
+          "http": 200
+        },
+        {
+          "seconds": 2.001,
+          "event": "status",
+          "state": null,
+          "counts": {}
+        },
+        {
+          "seconds": 19.055,
+          "event": "status",
+          "state": "loading",
+          "counts": {}
+        },
+        {
+          "seconds": 42.527,
+          "event": "status",
+          "state": "running",
+          "counts": {}
+        },
+        {
+          "seconds": 46.315,
+          "event": "received",
+          "frame": "49"
+        },
+        {
+          "seconds": 53.572,
+          "event": "received",
+          "frame": "181"
+        },
+        {
+          "seconds": 63.95,
+          "event": "received",
+          "frame": "334"
+        },
+        {
+          "seconds": 64.117,
+          "event": "worker finished",
+          "ok": true
+        },
+        {
+          "seconds": 69.975,
+          "event": "teardown",
+          "removed": true
+        }
+      ],
+      "frames": [
+        {
+          "frame": 49,
+          "render_s": 7.1881896710256115,
+          "peak_process_mib": 2569.31,
+          "gpu_context": true,
+          "png_bytes": 1739976,
+          "sha256": "d156b4a00f1ff9b3bc4b07a31e9092335b91cda431e86f4369297ba9258ba46b",
+          "ssim": 0.999982,
+          "mae": [
+            0.0023384452160493826,
+            0.0011805555555555556,
+            0.0009625771604938272
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 1
+        },
+        {
+          "frame": 181,
+          "render_s": 6.4696591519750655,
+          "peak_process_mib": 2608.96,
+          "gpu_context": true,
+          "png_bytes": 1824005,
+          "sha256": "5b5efbbd4844ffbb055432f04a6edd45df189b343cea4894d5dc7394b779f333",
+          "ssim": 0.999954,
+          "mae": [
+            0.006247106481481481,
+            0.0030714699074074073,
+            0.001989776234567901
+          ],
+          "peak": 16,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 1
+        },
+        {
+          "frame": 334,
+          "render_s": 6.451309416908771,
+          "peak_process_mib": 2608.96,
+          "gpu_context": true,
+          "png_bytes": 1701155,
+          "sha256": "187a601690225d91457a2cf8f21cce2e5820419ba6f380a4abda4aca9ebc17d8",
+          "ssim": 0.999938,
+          "mae": [
+            0.005275366512345679,
+            0.0037201003086419753,
+            0.003318383487654321
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 1
+        }
+      ],
+      "peak_vram_mib": null,
+      "region": null,
+      "r2_usd": 0.000145,
+      "rate_source": "Vast.ai on-demand dph_total (30 GB)",
+      "host": {
+        "gpu_max_power": 450.0,
+        "reliability": 0.9953337,
+        "cpu_cores_effective": 12.0,
+        "cpu_ram": 31200,
+        "disk_bw": 4905.0,
+        "cuda_max_good": 13.0,
+        "driver_version": "580.196.07",
+        "inet_down": 873.9,
+        "inet_up": 917.5,
+        "inet_down_cost": 0.005208333333333333,
+        "inet_up_cost": 0.0078125,
+        "storage_cost": 0.2666666666666666
+      },
+      "estimated_charge_s": 70,
+      "compute_usd": 0.007864197530864198,
+      "transfer_usd": 0.000171875,
+      "provider_snapshot_usd": 0.0,
+      "estimated_usd": 0.008181072530864197,
+      "outcome": "completed",
+      "worker_download_s": 0.6411034519551322,
+      "worker_load_s": 0.8796413480304182,
+      "worker_upload_s": [
+        0.7347414928954095,
+        0.6871559339342639,
+        1.1251951160375029
+      ],
+      "worker_elapsed_s": 25.045310523943044,
+      "driver": "580.196.07",
+      "power_limit_w": 450.0,
+      "backend": "OPTIX",
+      "valid": 3
+    },
+    {
+      "provider": "salad",
+      "started": "2026-12-17T12:03:46.149378+00:00",
+      "rate_at": "2026-12-17T12:03:46.149366+00:00",
+      "usd_h": 0.347,
+      "elapsed_s": 193.758,
+      "removed": true,
+      "posted_usd": null,
+      "http": 201,
+      "events": [
+        {
+          "seconds": 3.393,
+          "event": "create",
+          "http": 201
+        },
+        {
+          "seconds": 8.42,
+          "event": "status",
+          "state": "pending",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 0,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 12.932,
+          "event": "status",
+          "state": "deploying",
+          "counts": {
+            "allocating_count": 1,
+            "creating_count": 0,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 20.464,
+          "event": "status",
+          "state": "deploying",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 1,
+            "running_count": 0,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 168.842,
+          "event": "status",
+          "state": "running",
+          "counts": {
+            "allocating_count": 0,
+            "creating_count": 0,
+            "running_count": 1,
+            "stopping_count": 0
+          }
+        },
+        {
+          "seconds": 175.988,
+          "event": "received",
+          "frame": "49"
+        },
+        {
+          "seconds": 179.773,
+          "event": "received",
+          "frame": "181"
+        },
+        {
+          "seconds": 186.941,
+          "event": "received",
+          "frame": "334"
+        },
+        {
+          "seconds": 187.064,
+          "event": "worker finished",
+          "ok": true
+        },
+        {
+          "seconds": 193.758,
+          "event": "teardown",
+          "removed": true
+        }
+      ],
+      "frames": [
+        {
+          "frame": 49,
+          "render_s": 4.615864138992038,
+          "peak_process_mib": 2349.09,
+          "gpu_context": true,
+          "png_bytes": 1739934,
+          "sha256": "a8dab8ec14938ea6a02a50d6212648dd50c1f23cfbb07d9280fdf66c2bb1295b",
+          "ssim": 0.999986,
+          "mae": [
+            0.0018532986111111111,
+            0.000853587962962963,
+            0.0006216242283950617
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 18
+        },
+        {
+          "frame": 181,
+          "render_s": 4.562293911993038,
+          "peak_process_mib": 2442.88,
+          "gpu_context": true,
+          "png_bytes": 1824174,
+          "sha256": "99ae2786aa7a51b50ac9e5af847ddc44ce7235f2521cd363d20400eee365573b",
+          "ssim": 0.999958,
+          "mae": [
+            0.005665509259259259,
+            0.0026470871913580247,
+            0.0015880594135802468
+          ],
+          "peak": 8,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 16
+        },
+        {
+          "frame": 334,
+          "render_s": 4.487546913995175,
+          "peak_process_mib": 2458.94,
+          "gpu_context": true,
+          "png_bytes": 1701125,
+          "sha256": "ca96ba20257cf17954e752158939c80e0d7fd1694a4f874577d484fa842a2020",
+          "ssim": 0.999938,
+          "mae": [
+            0.005183256172839506,
+            0.0036588541666666666,
+            0.003292824074074074
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true,
+          "vs_modal_peak": 3
+        }
+      ],
+      "peak_vram_mib": null,
+      "region": null,
+      "r2_usd": 0.000145,
+      "priority": "medium",
+      "reported_available": 486,
+      "vcpus": 2,
+      "ram_mib": 16384,
+      "rate_source": "SaladCloud GPU classes",
+      "running_events": 1,
+      "first_running_s": 167.425883,
+      "estimated_charge_s": 27,
+      "compute_usd": 0.0026024999999999998,
+      "estimated_usd": 0.0027475,
+      "outcome": "completed",
+      "worker_download_s": 0.8383838130102959,
+      "worker_load_s": 0.764086701994529,
+      "worker_upload_s": [
+        0.7155512300087139,
+        1.377030266012298,
+        1.0853411520074587
+      ],
+      "worker_elapsed_s": 18.974617972999113,
+      "driver": "621.24",
+      "power_limit_w": 450.0,
+      "backend": "CUDA",
+      "valid": 3
+    }
+  ],
+  "comparison": {
+    "salad": {
+      "valid": 3,
+      "usd": 0.005254444444444445,
+      "provisional": true,
+      "usd_per_valid": 0.0017514814814814817,
+      "attempt_seconds": 347.094
+    },
+    "vast": {
+      "valid": 3,
+      "usd": 0.008181072530864197,
+      "provisional": true,
+      "usd_per_valid": 0.0027270241769547323,
+      "attempt_seconds": 69.975
+    }
+  }
+}

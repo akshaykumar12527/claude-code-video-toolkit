@@ -110,6 +110,7 @@
   "chin": 1.327
  },
  "gamma": 0.8,
+ "use_fitted_collar": true,
  "hands": {
   "model": "conal_hands.glb",
   "scale": 0.7,

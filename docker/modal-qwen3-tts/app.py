@@ -110,7 +110,7 @@ class Qwen3TTS:
             print("VoiceDesign model loaded")
         return self._voice_design_model
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def generate(self, request: dict) -> dict:
         """Web endpoint — accepts same payload format as RunPod handler.
 

@@ -10,24 +10,30 @@ source, a data chart, a sprint review or a marketing demo as a working `session`
 `uv run tools/video_job.py catalog` lists every template, example build, brand and design source from the registry
 with demo links.
 
+For every maintainer project, return reusable findings to the toolkit with the owner’s permission. Follow the
+[project review and merge workflow](CLAUDE.md#bring-project-lessons-back-to-the-toolkit).
+
+For Unreal work start with [the studio specification](docs/unreal-cloud-studio.md). Record reusable observations and failed attempts in docs/unreal/discoveries/ in the same change. Keep private assets and logs out of Git.
+
 ## Codex setup
 
 Codex can use the toolkit instructions and skills directly from this checkout. If you want the skills and
 command wrappers available across workspaces, install them under `~/.codex/skills/`:
 
 ```bash
-uv run scripts/migrate_to_codex.py --force
+uv run scripts/setup_agent.py --agent codex --dry-run   # list what it would install and change
+uv run scripts/setup_agent.py --agent codex --force
 ```
 
-That installs 25 entries (11 toolkit skills + 13 command wrappers + 1 overview). The script can also sync the full `CLAUDE.md` content into a generated block at the end of this file — re-run `--force` after editing `CLAUDE.md` to keep the synced block fresh. Manual content above the generated block (i.e. everything you're reading now) is preserved.
+That installs every toolkit skill, a wrapper for each command and an overview. It also syncs the full `CLAUDE.md` content into a generated block at the end of this file. Re-run `--force` after editing `CLAUDE.md` to keep the synced block fresh. Manual content above the generated block (i.e. everything you're reading now) is preserved.
 
 To uninstall:
 
 ```bash
-uv run scripts/migrate_to_codex.py --reset
+uv run scripts/setup_agent.py --agent codex --reset --force
 ```
 
-See [README.md § Using with Codex](./README.md#using-with-codex) for details.
+See [docs/codex.md](./docs/codex.md) for details.
 
 If `uv run` fails because the Codex sandbox blocks its cache, use `uv cache dir` to find the cache and
 allow that directory in the sandbox's writable roots. If you can't change those settings, run from the

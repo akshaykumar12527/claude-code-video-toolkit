@@ -1,0 +1,18 @@
+{
+  "kind": "historical delivery proxies",
+  "source": "docs/blender/benchmarks/workloads.md",
+  "dates": ["2026-12-14", "2026-12-15"],
+  "provider": "runpod",
+  "cloud": "SECURE",
+  "currency": "USD",
+  "pricing": "posted charges",
+  "price_retrieved_at": null,
+  "eligible_for_prediction": false,
+  "validated_unique_frames": null,
+  "runs": [
+    {"gpu":"4090","cohort":"review","deliveries":16,"session_s":186.130151,"posted":0.045526},
+    {"gpu":"5090","cohort":"review","deliveries":16,"session_s":148.737539,"posted":0.056312},
+    {"gpu":"5090","cohort":"batch","deliveries":168,"session_s":1063.687869,"posted":0.410629},
+    {"gpu":"5090","cohort":"portrait","deliveries":14,"lease_s":730.58,"failed_starts":2,"failure_cost_included":0.187553,"posted":0.282000}
+  ]
+}

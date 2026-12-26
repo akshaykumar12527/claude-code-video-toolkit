@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 How the channel's videos are doing: views, likes and comments per video (Data API v3), with watch time,
-retention and traffic sources when the token also has the YouTube Analytics scope.
+retention, engaged views, traffic sources and the search terms that found each video when the token also has
+the YouTube Analytics scope.
 
 Every run saves a snapshot under _internal/.youtube/stats/<account>/ (gitignored), and the report shows the
 change since the previous snapshot, so running it daily gives a trend without a database.
@@ -40,6 +41,10 @@ CORE_METRICS = ["views", "estimatedMinutesWatched", "averageViewDuration", "aver
                 "comments", "shares", "subscribersGained"]
 # Listed in the metrics reference, but older reports say the API refuses them; asked for separately.
 REACH_METRICS = ["videoThumbnailImpressions", "videoThumbnailImpressionsClickRate"]
+# Views that kept watching past the first seconds. A Short's "views" count every swipe that started it, so this
+# is the number that says whether anyone watched. Asked for separately, so a refusal costs nothing else.
+ENGAGED_METRICS = ["engagedViews"]
+SEARCH_TERMS = 10  # top search terms kept per video
 
 
 # ---------------------------------------------------------------------------
@@ -151,38 +156,61 @@ def _rows(resp: dict) -> list[dict]:
     return [dict(zip(names, r)) for r in resp.get("rows", []) or []]
 
 
-def analytics(creds, ids: list[str], start: dt.date, end: dt.date) -> dict:
-    """Per-video analytics for [start, end]. Reach metrics and traffic sources are best effort: a refusal is
-    recorded, not raised."""
-    from googleapiclient.discovery import build
+def _reason(e) -> str:
+    return yu.extract_api_reason(e) or str(getattr(getattr(e, "resp", None), "status", e))
+
+
+def analytics(creds, ids: list[str], start: dt.date, end: dt.date, *, ya=None) -> dict:
+    """Per-video analytics for [start, end]. Everything past the core metrics is best effort: a refusal is
+    recorded in the notes, not raised.
+
+    The search terms that found a video come from a query per video (a report holds 25 rows at most, so one
+    query for every video would share them out), and only for a video that search sent views to. YouTube leaves out terms that only
+    a few people typed, so the terms shown usually add up to less than the video's search views."""
     from googleapiclient.errors import HttpError
 
-    ya = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
-    q = dict(ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(), dimensions="video")
+    if ya is None:
+        from googleapiclient.discovery import build
+        ya = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+    window = dict(ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat())
+    q = dict(window, dimensions="video")
     result: dict = {"window": [start.isoformat(), end.isoformat()], "videos": {}, "notes": []}
+
+    def note(text: str) -> None:
+        if text not in result["notes"]:
+            result["notes"].append(text)
 
     for batch in chunks(ids, 200):
         f = "video==" + ",".join(batch)
         for row in _rows(ya.reports().query(metrics=",".join(CORE_METRICS), filters=f, **q).execute()):
             result["videos"].setdefault(row.pop("video"), {}).update(row)
-        try:
-            for row in _rows(ya.reports().query(metrics=",".join(REACH_METRICS), filters=f, **q).execute()):
-                result["videos"].setdefault(row.pop("video"), {}).update(row)
-        except HttpError as e:
-            note = f"impressions/CTR unavailable from the API: {yu.extract_api_reason(e) or e.resp.status}"
-            if note not in result["notes"]:
-                result["notes"].append(note)
+        for metrics, what in ((REACH_METRICS, "impressions/CTR"), (ENGAGED_METRICS, "engaged views")):
+            try:
+                for row in _rows(ya.reports().query(metrics=",".join(metrics), filters=f, **q).execute()):
+                    result["videos"].setdefault(row.pop("video"), {}).update(row)
+            except HttpError as e:
+                note(f"{what} unavailable from the API: {_reason(e)}")
 
     for vid in ids:
         try:
-            r = ya.reports().query(ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
-                                   dimensions="insightTrafficSourceType", metrics="views",
-                                   filters=f"video=={vid}", sort="-views").execute()
+            r = ya.reports().query(dimensions="insightTrafficSourceType", metrics="views",
+                                   filters=f"video=={vid}", sort="-views", **window).execute()
             src = {row["insightTrafficSourceType"]: row["views"] for row in _rows(r)}
             if src:
                 result["videos"].setdefault(vid, {})["traffic"] = src
         except HttpError as e:
-            result["notes"].append(f"traffic sources for {vid}: {yu.extract_api_reason(e) or e.resp.status}")
+            note(f"traffic sources for {vid}: {_reason(e)}")
+            continue
+        if not src.get("YT_SEARCH"):
+            continue
+        try:
+            r = ya.reports().query(dimensions="insightTrafficSourceDetail", metrics="views",
+                                   filters=f"video=={vid};insightTrafficSourceType==YT_SEARCH", sort="-views",
+                                   maxResults=SEARCH_TERMS, **window).execute()
+            result["videos"][vid]["searchTerms"] = [[row["insightTrafficSourceDetail"], row["views"]]
+                                                    for row in _rows(r)]
+        except HttpError as e:
+            note(f"search terms for {vid}: {_reason(e)}")
     return result
 
 
@@ -250,6 +278,10 @@ def text_report(r: dict) -> str:
         a = an.get(v["id"])
         if a:
             bits = [f"avg {a.get('averageViewDuration', 0):.0f}s watched ({a.get('averageViewPercentage', 0):.0f}%)"]
+            if "engagedViews" in a:
+                # beside the window's own views: the count on the line above is the video's whole life
+                bits.append(f"{a['engagedViews']} of {a['views']} views engaged" if "views" in a
+                            else f"{a['engagedViews']} engaged views")
             if "videoThumbnailImpressions" in a:
                 bits.append(f"{a['videoThumbnailImpressions']} impressions, "
                             f"{a.get('videoThumbnailImpressionsClickRate', 0):.1f}% CTR")
@@ -257,6 +289,14 @@ def text_report(r: dict) -> str:
                 top = sorted(a["traffic"].items(), key=lambda kv: -kv[1])[:3]
                 bits.append("from " + ", ".join(f"{k.lower()} {n}" for k, n in top))
             lines.append("    " + "; ".join(bits))
+            terms = a.get("searchTerms")
+            if terms:   # YouTube often shows none for a handful of search views, which is not worth a line
+                searched = (a.get("traffic") or {}).get("YT_SEARCH", 0)
+                shown = sum(n for _, n in terms)
+                listed = ", ".join(f'"{t}" {n}' for t, n in terms)
+                lines.append(f"    searched for: {listed}"
+                             + (f" ({shown} of {searched} search views; YouTube hides rare terms)"
+                                if shown < searched else ""))
     if r.get("analytics"):
         w = r["analytics"]["window"]
         lines += ["", f"Analytics window {w[0]} to {w[1]} (YouTube lags 1-2 days)."]

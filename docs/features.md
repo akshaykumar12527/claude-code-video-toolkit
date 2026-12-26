@@ -21,6 +21,9 @@ Claude Code has deep knowledge in:
 | **ltx2** | AI video generation: text-to-video, image-to-video clips, prompting guide |
 | **parody-short** | Comedy shorts about a group's own life or a shared topic, in a borrowed genre: in-jokes from the group's own chat and docs, costumed and animated photos or an invented cast, sound placed on the movement, vertical cuts |
 | **blender** *(optional)* | 3D from a JSON shot spec: a rigged cartoon cast acting on cue, a scene that turns out to be on a laptop, an app on a phone or a 3D model on a studio stage; every camera checked before the render; as a film or as clips in any video. Needs [Blender](blender.md) and renders in minutes with a GPU. Characters fitted from a generated 3D model are experimental |
+| **synthetic-ui-demo** | Product demos and release notes with no screen recording: the app's screens rebuilt from its source, driven by a scripted cursor and camera |
+| **youtube-stats** | How published videos are doing: views, retention, traffic sources and search terms, saved so trends show |
+| **remotion-official** | Remotion's own documentation, synced from upstream |
 | **moviepy** | Python video composition: overlay text on LTX-2/SadTalker output, build.py-style projects |
 | **runpod** | Cloud GPU: setup, Docker images, endpoint management, costs |
 
@@ -41,8 +44,8 @@ Claude Code has deep knowledge in:
 | `/record-demo` | Record browser interactions with Playwright |
 | `/generate-voiceover` | Generate AI voiceover from a script |
 | `/redub` | Redub existing video with a different voice |
-| `/voice-clone` | Record, test, and save a cloned voice to a brand |
-| `/thumbnail` | Generate a YouTube thumbnail with Ideogram 4 (hook phrase + brand colours) |
+| `/voice-clone` | Record, test, and save a cloned voice to a brand, on a cloud GPU or offline on Apple silicon |
+| `/thumbnail` | Compare YouTube thumbnails with the title at phone size, starting from your own footage |
 | `/publish` | Publish a finished video to YouTube (metadata auto-filled from `project.json`) |
 | `/versions` | Check dependency versions and toolkit updates |
 
@@ -55,7 +58,7 @@ Pre-built video structures in `templates/`:
 - **sprint-review**: Sprint review videos with demos, stats, and voiceover
 - **sprint-review-v2**: Composable scene-based sprint review with modular architecture
 - **product-demo**: Marketing videos with dark tech aesthetic, stats, CTA
-- **concept-explainer-short**: 9:16 vertical TikTok/Reels/Shorts explainers (Python/moviepy, no Remotion)
+- **concept-explainer-short**: 9:16 vertical TikTok/Reels/Shorts explainers (Python/moviepy, no Remotion), with a font setting for Chinese, Japanese, Thai and other scripts
 - **ds-release-notes**: Synthetic release-notes videos: product screens rebuilt from source, scripted cursor and camera, sentence-level cloned narration (ships as the Digital Samba 650 build)
 - **howto**: tutorial episodes about a tool, told as one conversation with an agent, in chapters, with a 9:16 Short cut from each
 - **lecture** *(experimental, needs Blender)*: a presenter at a chalkboard as data, a fitted 3D character at a board Remotion draws, with chalk on the narration's words, an opening on the hall, closer shots and vertical Shorts
@@ -123,7 +126,7 @@ brands/my-brand/
 └── assets/       # Logo, backgrounds
 ```
 
-Included brands: `default`, `digital-samba`
+Included brands: `default`, `digital-samba`, `video-toolkit`
 
 Create your own with `/brand`.
 
@@ -177,6 +180,13 @@ uv run tools/voiceover.py --script script.md --output voiceover.mp3
 # Generate voiceover (Qwen3-TTS, self-hosted, cheaper alternative)
 uv run tools/voiceover.py --provider qwen3 --speaker Ryan --scene-dir public/audio/scenes --json
 uv run tools/qwen3_tts.py --text "Hello world" --tone warm --output hello.mp3
+
+# Clone a voice offline on Apple silicon: it runs in its own environment, see docs/voiceover.md
+#   scratch/voice-mlx/env/bin/python tools/voiceover.py --provider mlx --mlx-model scratch/voice-mlx/model \
+#     --ref-audio me.wav --ref-text "Exact words spoken" --script script.txt --output narration.mp3
+
+# Compare thumbnail candidates with titles and neighbouring videos at 320 and 160 px
+uv run tools/thumbnail_review.py projects/NAME/thumbnail/review.json projects/NAME/thumbnail/sheet.png
 
 # Generate background music (ElevenLabs)
 uv run tools/music.py --prompt "Upbeat corporate" --duration 120 --output music.mp3
@@ -246,16 +256,19 @@ uv run tools/youtube_upload.py --video out/video.mp4 --title "My video" --privac
 | **Utility** | redub, addmusic, cutdown, highlights, data_video, notebooklm_brand, locate_watermark | Quick transformations, no project needed |
 | **Cloud GPU** | image_edit, upscale, dewatermark, sadtalker, soulx, qwen3_tts, flux2, music_gen, ltx2 | AI processing via Modal or RunPod |
 | **Hosted API** | ideogram4, sixtydb_tts | Images with legible text, and a second hosted voice provider |
-| **Checks** | qc, sync_check, contact_sheet, copy_lint | Before showing a render: freezes and motion that stops dead, loudness, layout, sound effects on their movement; and public words before they leave |
+| **Checks** | qc, sync_check, contact_sheet, thumbnail_review, copy_lint | Before showing a render: freezes and motion that stops dead, loudness, layout, sound effects on their movement; thumbnails at phone size; and public words before they leave |
 | **Publishing** | youtube_upload, publish_kit, youtube_stats | Upload a finished render to YouTube (or use `/publish`), write its title, description and chapters, and see how it did |
 | **3D (optional)** | blender_render, lecture, reference_capture | Character acting, 3D reveals, product shots and logo idents from a shot spec, a lecture's presenter clips, and reference photos for a fitted character; `blender_render` does nothing unless Blender is installed |
+| **3D review (optional, experimental)** | blender_session, blender_experiment, blender_review, blender_compare, blender_loupe, blender_blind, blender_speech | Keep a Blender scene open and try variants, agree limits and keep the best take, compare two renders or two stills, and time a mouth to a recorded line. The comparing tools need only the pictures ([guide](blender-cloud-studio.md)) |
+| **Unreal (optional, experimental)** | unreal_controller, unreal_experiment, unreal_cloud and helpers | Direct cameras and light on a stage in a licensed Unreal Editor 5.9 and render moves of up to 150 frames at 30 fps, at 960x540 or 1080p. Read [what you need and what it costs](unreal-cloud-studio.md#what-you-need), then the [example](../examples/unreal-studio/README.md) |
+| **Storage** | studio_storage | Measure project and scratch folders, archive a finished project and test the restore ([guide](studio-storage.md)) |
 | **Animation (optional)** | manim_render | Diagrams, code listings, 2D idents and looping backgrounds from a Manim scene file (experimental); does nothing unless Manim is installed |
 | **Brand** | mark_sheet | A logo at every size, on every ground, in a circle and as a watermark, with warnings, before it is used |
-| **Agents** | video_job, video_mcp | A brief in and an MP4 out, for an agent outside Claude Code (experimental) |
+| **Agents** | video_job, video_mcp, `scripts/setup_agent.py` | A brief in and an MP4 out, for an agent outside Claude Code (experimental), and one command that sets up Codex, Kiro, OpenCode or an MCP client ([setup](getting-started.md#optional-agent-setup-codex-kiro-opencode-mcp)) |
 
 ### Cloud GPU (Modal + RunPod)
 
-8 AI tools run on cloud GPUs. Use `--cloud modal` (recommended) or `--cloud runpod` on any tool.
+These tools run on a cloud GPU account of your own. Use `--cloud modal` (recommended) or `--cloud runpod`. `soulx`, `ltx2` and `ltx_extend` are Modal only.
 
 | Tool | What It Does | Est. Cost |
 |------|--------------|-----------|
@@ -272,9 +285,11 @@ uv run tools/youtube_upload.py --video out/video.mp4 --title "My video" --privac
 
 **Modal (recommended):** Each tool deploys from `docker/modal-*/app.py`, Modal builds and hosts the containers. $30/month free compute on the Starter plan, typical usage is $1-2/month. Run `/setup` to deploy all tools automatically.
 
-**RunPod (alternative):** Uses pre-built Docker images from `ghcr.io/conalmullan/video-toolkit-*`. Pay-per-second, no minimums. Run `uv run tools/<tool>.py --setup` to create endpoints.
+**RunPod (alternative):** Uses pre-built Docker images from `ghcr.io/conalmullan/video-toolkit-*`. Pay-per-second, no minimums. Run `uv run tools/<tool>.py --setup` to create endpoints (`image_edit` has no `--setup`: [create that one by hand](runpod-setup.md#manual-setup)).
 
 See [docs/modal-setup.md](modal-setup.md) and [docs/runpod-setup.md](runpod-setup.md) for details.
+
+**Blender frames on rented GPUs (experimental):** `blender_render.py batch` prepares, renders and resumes Cycles jobs on your own machine with no account. Rented workers are for supervised rendering of approved public scenes only, on SaladCloud. Do not start Vast.ai workers: that route has not passed a live test, and the command does not refuse `"provider": "vast"`, so check the request file. Start with the [quickstart](projects/cloud-rendering/QUICKSTART.md).
 
 ## Project Structure
 
@@ -284,7 +299,7 @@ agent-video-toolkit/
 │   ├── skills/          # Domain knowledge for Claude
 │   └── commands/        # Slash commands (/video, /brand, etc.)
 ├── lib/                 # Shared components, theme system, utilities
-│   ├── components/      # Reusable video components (11 components)
+│   ├── components/      # Reusable video components (listed in the registry)
 │   ├── transitions/     # Scene transition effects (7 custom + 4 official)
 │   ├── theme/           # ThemeProvider, useTheme
 │   └── project/         # Multi-session project system

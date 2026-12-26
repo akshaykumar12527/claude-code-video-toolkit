@@ -1,0 +1,336 @@
+{
+  "version": 1,
+  "scene": "public Christmas fireside",
+  "source_sha256": "c1c2627d27069ee8c1491606a16f1fe57c57585cc87966aeec313fedaeaa81cd",
+  "scene_sha256": "aee3daa270eb885b26517f63cef7c9fa0b12cb4fa25fba92a9e002fa0c9aafa1",
+  "image_sha256": "b55cc003d53008e908a9cf23fe279c8fc24c357b56e599e2b627f23a4082e1d2",
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "picture": {
+    "adaptive": true,
+    "alpha": false,
+    "animated_seed": false,
+    "denoiser": "OPENIMAGEDENOISE",
+    "depth": 8,
+    "engine": "CYCLES",
+    "exposure": -0.8999999761581421,
+    "format": "PNG",
+    "fps": 30,
+    "gamma": 1.0,
+    "look": "AgX - Punchy",
+    "motion_blur": false,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "samples": 64,
+    "scale": 100,
+    "seed": 0,
+    "shots": [
+      {
+        "built_only": false,
+        "camera": "E1",
+        "frames": [
+          1,
+          348
+        ],
+        "id": "E1"
+      }
+    ],
+    "threshold": 0.009999999776482582,
+    "view": "AgX"
+  },
+  "picture_hash": "7852f3501311dccff3125159ec87b607bd3439dc3a7f45f1e1c1ecb5a1b4a4ff",
+  "frames": [
+    49,
+    181,
+    334
+  ],
+  "currency": "USD",
+  "eligible_for_prediction": false,
+  "local": {
+    "device": "CPU",
+    "threads": 4,
+    "elapsed_s": 350.73947525024414,
+    "samples": [
+      {
+        "frame": 49,
+        "sha256": "e672dec87b811230958a1c2694d076e651cd1abd4f94c64adb1b25d2e3b09fd1",
+        "latency_s": 110.7325624169971,
+        "render_s": 110.65783229200315,
+        "cpu_s": 427.543741,
+        "evaluation_s": 0.0010454590010340326,
+        "overhead_s": 0.07354474999010563,
+        "peak_mib": 3314.09
+      },
+      {
+        "frame": 181,
+        "sha256": "0bcadf37407028453e84086ebd4ec265d46dd9c5bfb42892ff19e0ff11604016",
+        "latency_s": 117.92166383300355,
+        "render_s": 117.90500304200395,
+        "cpu_s": 459.27587400000004,
+        "evaluation_s": 0.001415292004821822,
+        "overhead_s": 0.015050623995193746,
+        "peak_mib": 3329.44
+      },
+      {
+        "frame": 334,
+        "sha256": "8d8e8eed6f113664d9a24ed059844dcad44ca96173351f5f7a290c3ef6c61b9d",
+        "latency_s": 121.76374704199407,
+        "render_s": 121.74886462499853,
+        "cpu_s": 474.57359699999984,
+        "evaluation_s": 0.0010128339999937452,
+        "overhead_s": 0.013770166995527688,
+        "peak_mib": 3329.44
+      }
+    ]
+  },
+  "runs": [
+    {
+      "provider": "runpod",
+      "outcome": "rejected",
+      "http": 400,
+      "valid": 0,
+      "estimated_usd": 0
+    },
+    {
+      "provider": "runpod",
+      "gpu": "4090",
+      "gpu_count": 1,
+      "gpu_power_w": null,
+      "driver": null,
+      "peak_vram_mib": null,
+      "region": "EU-RO-1",
+      "backend": "OPTIX",
+      "quote": "2026-12-17T11:03:29.818234Z",
+      "rate_source": "RunPod v2 Secure catalog",
+      "gpu_usd_h": 0.89,
+      "disk_allowance_usd_h": 0.004464285714285714,
+      "outcome": "terminated",
+      "lease_s": 83.32625774999906,
+      "elapsed_s": 84.56830024719238,
+      "billed_s": null,
+      "posted_usd": null,
+      "estimated_usd": 0.02070343378322149,
+      "attempts": [
+        {
+          "frame": 49,
+          "outcome": "COMPLETED",
+          "attempt": 1,
+          "sha256": "7a1d2a2f7dcab9e798e195e2e45dfa825bd3f1607c23961b1385dd11a3bf1576",
+          "latency_s": 8.794892916004756,
+          "render_s": 7.8338931682519615,
+          "cpu_s": 57.978792702,
+          "evaluation_s": 0.007671446073800325,
+          "overhead_s": 0.9526876155432547,
+          "peak_mib": 2513.82,
+          "estimated_usd": 0.0021851993361243958,
+          "ssim": 0.999982,
+          "mae": [
+            0.0023403742283950616,
+            0.001179591049382716,
+            0.0009606481481481482
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 181,
+          "outcome": "COMPLETED",
+          "attempt": 1,
+          "sha256": "de239ce4a923436eaa1638b879d41cc5898c196564e0a62527e7418affa31d1b",
+          "latency_s": 6.693442875002802,
+          "render_s": 6.1050120941363275,
+          "cpu_s": 54.132223244,
+          "evaluation_s": 0.0025933156721293926,
+          "overhead_s": 0.5854634250936215,
+          "peak_mib": 2584.9,
+          "estimated_usd": 0.001663068222266321,
+          "ssim": 0.999954,
+          "mae": [
+            0.006249035493827161,
+            0.0030738811728395063,
+            0.0019849537037037036
+          ],
+          "peak": 16,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 334,
+          "outcome": "COMPLETED",
+          "attempt": 1,
+          "sha256": "04828bcd53eb0e06d010ff7600c85f273b26c9c15ec746902698126d2438917c",
+          "latency_s": 6.751220041995111,
+          "render_s": 6.165964491199702,
+          "cpu_s": 53.708888888999994,
+          "evaluation_s": 0.002511173952370882,
+          "overhead_s": 0.5824264289040002,
+          "peak_mib": 2584.9,
+          "estimated_usd": 0.0016774236701564242,
+          "ssim": 0.999938,
+          "mae": [
+            0.005279706790123457,
+            0.003715277777777778,
+            0.0033188657407407407
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true
+        }
+      ],
+      "device": "OPTIX configured: NVIDIA GeForce RTX 4090",
+      "ready_s": 60.821050083002774,
+      "provision_s": 51.17827716699685,
+      "sync_s": 5.474740541998472,
+      "load_s": 3.232814082999539,
+      "valid": 3,
+      "posted_per_valid_usd": null
+    },
+    {
+      "provider": "runpod-community",
+      "gpu": "4090",
+      "gpu_count": 1,
+      "gpu_power_w": null,
+      "driver": null,
+      "peak_vram_mib": null,
+      "region": null,
+      "backend": null,
+      "quote": "2026-12-17T11:07:52.043005Z",
+      "rate_source": "RunPod v2 Community catalog",
+      "gpu_usd_h": 0.34,
+      "disk_allowance_usd_h": 0.004464285714285714,
+      "outcome": "startup timeout",
+      "lease_s": 360.65023287499935,
+      "elapsed_s": 361.7832338809967,
+      "billed_s": null,
+      "posted_usd": null,
+      "estimated_usd": 0.03450864579443818,
+      "attempts": [],
+      "stage": "waiting_for_direct_port",
+      "provision_s": 360.01,
+      "valid": 0,
+      "posted_per_valid_usd": null
+    },
+    {
+      "provider": "modal",
+      "gpu": "L40S",
+      "outcome": "output blob HTTP 401",
+      "valid": 0,
+      "started": "2026-12-17T11:12:56.668967+00:00",
+      "elapsed_s": 87.88798341700021,
+      "setup_s": 41.09128320799937,
+      "metered_report": {
+        "source": "Modal Workspace.billing.report",
+        "sdk": "1.7.1",
+        "retrieved": "2026-12-18T09:16:05Z",
+        "interval_start": "2026-12-17T11:00:00Z",
+        "resolution": "h",
+        "resource_usd": {"CPU": "0.00133484", "L40S": "0.02473937", "Memory": "0.00082230"},
+        "separate_transfer_line": false
+      },
+      "posted_usd": 0.02689651
+    },
+    {
+      "started": "2026-12-17T11:15:25.493304+00:00",
+      "frames": [
+        {
+          "frame": 49,
+          "sha256": "5cc34fc99c9b5757318afcbe386e7b48d8c575ecce206b8eb4cb4aca725912ce",
+          "render_s": 19.376456333,
+          "peak_mib": 3234.8,
+          "contexts": false,
+          "ssim": 0.999982,
+          "mae": [
+            0.0023398919753086418,
+            0.0011844135802469135,
+            0.0009606481481481482
+          ],
+          "peak": 18,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 181,
+          "sha256": "8bd4dd3beca90636be98fda1a670f9d11aa7c9ac04c9700fae879685b58f3042",
+          "render_s": 18.287603775,
+          "peak_mib": 3280.49,
+          "contexts": false,
+          "ssim": 0.999954,
+          "mae": [
+            0.006247588734567901,
+            0.0030767746913580247,
+            0.0019854359567901235
+          ],
+          "peak": 16,
+          "passes_numeric_gate": true
+        },
+        {
+          "frame": 334,
+          "sha256": "727cc9b7e16aa382aa702a8340ccdf539784e8aaaf7930db33fdf6d8043e2dc8",
+          "render_s": 18.316583422999997,
+          "peak_mib": 3280.49,
+          "contexts": false,
+          "ssim": 0.999938,
+          "mae": [
+            0.005281153549382716,
+            0.003716242283950617,
+            0.0033150077160493826
+          ],
+          "peak": 3,
+          "passes_numeric_gate": true
+        }
+      ],
+      "setup_s": 1.3633172500049113,
+      "device": "OPTIX configured: NVIDIA L40S",
+      "hardware": [
+        "NVIDIA L40S, 350.00 W, 620.70.10"
+      ],
+      "load_s": 2.067592984,
+      "container_s": 58.795481868,
+      "call_s": 61.71615783400193,
+      "elapsed_s": 63.240516791003756,
+      "provider": "modal",
+      "valid": 3,
+      "gpu": "L40S",
+      "gpu_count": 1,
+      "backend": "OPTIX",
+      "gpu_usd_s": 0.000553,
+      "cpu_usd_core_s": 1.31e-05,
+      "ram_usd_gib_s": 2.22e-06,
+      "rate_source": "https://modal.com/pricing",
+      "rate_date": "2026-12-17",
+      "cpu_cores": 2,
+      "ram_gib": 8,
+      "egress_usd_gib": 0.04,
+      "metered_report": {
+        "source": "Modal Workspace.billing.report",
+        "sdk": "1.7.1",
+        "retrieved": "2026-12-18T09:16:05Z",
+        "interval_start": "2026-12-17T11:00:00Z",
+        "resolution": "h",
+        "resource_usd": {"CPU": "0.00157900", "L40S": "0.03316663", "Memory": "0.00106667"},
+        "separate_transfer_line": false
+      },
+      "posted_usd": 0.0358123,
+      "estimated_usd": 0.037948210487944424
+    }
+  ],
+  "comparison": {
+    "runpod": {
+      "valid": 3,
+      "usd": 0.02070343378322149,
+      "provisional": true,
+      "usd_per_valid": 0.006901144594407164
+    },
+    "runpod-community": {
+      "valid": 0,
+      "usd": 0.03450864579443818,
+      "provisional": true,
+      "usd_per_valid": null
+    },
+    "modal": {
+      "valid": 3,
+      "usd": 0.06270881,
+      "provisional": false,
+      "usd_per_valid": 0.020902936666666667
+    }
+  }
+}

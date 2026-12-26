@@ -17,6 +17,11 @@ Usage:
 Requires the Modal SDK in the toolkit env and an authenticated CLI:
     uv sync --extra modal && uv run modal setup
 
+Every endpoint is deployed with requires_proxy_auth=True: Modal turns away a call
+that carries no proxy token. The token is made in the dashboard
+(https://modal.com/settings/proxy-auth-tokens) and goes in .env as
+MODAL_PROXY_TOKEN_ID and MODAL_PROXY_TOKEN_SECRET; a run says so when it is missing.
+
 Deploys run one at a time (Modal rate-limits AppCreate). soulx's weights volume
 is populated before its deploy; the step is idempotent, so a re-run is quick.
 
@@ -46,7 +51,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from cloud_gpu import _MODAL_ENV_VARS, _log
+from cloud_gpu import (MODAL_PROXY_ID_VAR, MODAL_PROXY_SECRET_VAR, MODAL_PROXY_TOKENS_URL,
+                       _MODAL_ENV_VARS, _log)
 from config import find_workspace_root
 from win_encoding import ensure_utf8_output, utf8_env
 
@@ -376,6 +382,21 @@ def sync_env(app: ModalApp) -> dict:
 # CLI
 # ---------------------------------------------------------------------------
 
+def proxy_token_note() -> str | None:
+    """What to say when .env has no proxy token, or None when it has one.
+
+    Every app is deployed with requires_proxy_auth=True, so without the token the
+    tools get a 401 from an endpoint that is otherwise set up.
+    """
+    missing = [key for key in (MODAL_PROXY_ID_VAR, MODAL_PROXY_SECRET_VAR)
+               if not (read_env_value(key) or os.getenv(key))]
+    if not missing:
+        return None
+    return (f"{' and '.join(missing)} not in .env: the endpoints need a Modal proxy token "
+            f"and the tools cannot call them without one. Create it at "
+            f"{MODAL_PROXY_TOKENS_URL} and add both values to .env.")
+
+
 def _select(names: list[str], all_: bool, default_all: bool) -> list[ModalApp]:
     unknown = [n for n in names if n not in APPS]
     if unknown:
@@ -428,6 +449,9 @@ def main() -> int:
                 print(f"  {mark}  {r['tool']:<12} {r['state']}{extra}")
                 if r["deployed_url"] and r["state"] != "ok":
                     print(f"        {r['env_var']}={r['deployed_url']}")
+        note = proxy_token_note()
+        if note and any(r["deployed_url"] for r in rows):
+            _log(note, "warn")
         return 0
 
     apps = _select(args.apps, args.all, default_all=False)
@@ -450,6 +474,9 @@ def main() -> int:
 
     if args.json:
         print(json.dumps(results, indent=2))
+    note = proxy_token_note()
+    if note and not args.dry_run and any(r["success"] for r in results):
+        _log(note, "warn")
     failed = [r["tool"] for r in results if not r["success"]]
     if failed and len(results) > 1:
         _log(f"Failed: {', '.join(failed)}. Re-run with just those names once fixed.", "error")

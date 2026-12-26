@@ -29,6 +29,7 @@ the brand `src/brand.ts` names, copies the clips to `public/ident/` and writes `
 ```bash
 uv run scripts/ident.py                          # the brand's default ident
 uv run scripts/ident.py --episode key --short clap
+uv run scripts/ident.py --episode manim --short manim   # the 2D pair: /video typed to open, script to video to close
 uv run scripts/ident.py --none                   # back to the prompt mark above
 ```
 
@@ -42,8 +43,12 @@ uv run scripts/ident.py --none                   # back to the prompt mark above
   narration files there (measure with `ffmpeg -i file.mp3 -af ebur128 -f null -`): with a voice far under it the
   ident lands much louder than the voice, and the final normalising pass pumps the quiet close up.
 
+- **Ground:** a clip says in the brand's manifest whether it is drawn on a light ground (`"ground": "light"`), and
+  the name and link a Short lays over its close take the ink that reads there. After changing the ident, look at
+  the last second of a Short.
+
 The template ships filled from `brands/video-toolkit`. With `src/ident.json` as `{}`, or `ident: false` in
-`src/episode.ts`, everything above this heading plays instead; nothing needs Blender either way, because the
+`src/episode.ts`, everything above this heading plays instead; nothing needs Blender or Manim either way, because the
 clips are already rendered.
 
 ## One conversation
@@ -79,6 +84,18 @@ of its Short as well as the episode's.
 | `command` | The one command to type, large, and what it does | typing starts on the word |
 | `split` | Who does what: two columns ("You", "Claude Code"), a running count under each | each row on its words; a column's count takes the accent and the pen when it is said (`countAt`) |
 | `screen` | A product's screen in a browser window, with a cursor and a camera (below) | every click, keystroke, page change and camera move |
+| `credits` | The people who made something: a round picture, the name, a handle and one line each | each person on their name, what they made on its words; the newest holds the accent |
+| `watch` | A clip playing large on the field (the video the episode made, a recording), or a screenshot of a tool, with a few lines beside it | the window opens on a cue, each line on its words; `sync` puts the clip's picture on a word of its own sound |
+
+A bar too short to hold its value (12% beside 186%) carries the value on top of it, clear of the label under the
+axis. A `bars` limit label sits over the right end of its line; give the limit `side: 'left'` when a bar's value lands
+under it there (two bars, the second near the limit). A `command` longer than the frame is set smaller to fit, so
+a long slash command still reads whole in a Short.
+
+When the narrator is a cloned voice, `docs/voiceover.md` ("Clone Prosody") has what a whole episode in one taught:
+four takes, pace measured over the spoken span, a ceiling the voice can reach, a reworded line where every take
+rushes, and silence cut by level.
+`scripts/accent.py` is for a British voice and is skipped.
 
 A `split` row can stand for more than one thing (`count: 3` for "checks Node, uv and FFmpeg"), so the rows stay
 few and the counts stay true to what was counted. The count climbs to each row's share over a few frames, and a
@@ -87,7 +104,29 @@ without one; in a Short the two columns stack, each count at the end of its head
 
 A ledger row's `show` window sits under the `hero` when there is one, and in the hero's place when there isn't,
 so a ledger can show the thing without having a number to carry. One picture in the window is pushed in slowly;
-a still that follows a moving waveform reads as a clip that froze (QC's "motion stops dead").
+a still that follows a moving waveform reads as a clip that froze (QC's "motion stops dead"). The window crops a picture to fill it and pushes in by up to a third,
+so a wide image with text to its edges (a thumbnail) loses its letters there: show that in a `watch` scene, which
+keeps the whole picture.
+
+A `watch` clip is muted. To let it be heard, cut its sound into a narration file (below, "A narration file does
+not have to be the narrator") and give the scene `sync: { at: cue('its first words'), clip: <that word's seconds
+into the clip> }`: the picture then starts with the sound, wherever the timeline puts the line. Episode 4 opens
+this way, on the video it made. The window leaves the lines a column of 440 px in 16:9 and spans the frame above
+them in a Short; a tall clip (`aspect: 9 / 16`, a Short shown inside a Short) is made smaller there, on the title
+edge, so it ends above the captions band with room for its lines. `image` in place of `video` shows a still,
+pushed in slowly. Open the window at `at: 0` unless the narration has a reason to wait: on a cue it leaves the
+field empty for the scene's lead (about half a second after the cut, episode 8's Short 1).
+
+A `credits` scene is at its best with two or three people, set large. Four fit a Short and 16:9 only when
+each has a short name, a `made` of one line and no `extra`: render a still and look, since rows that are too
+tall run into the next. `avatar` is a
+square picture in `public/` (`tools/release_short.py` saves a contributor's GitHub avatar), and without one the
+circle holds the name's first letter. `extra` is one more line in the accent, for a count or a date. Spell a
+name as its owner does; a name past 15 characters is set smaller so that it ends inside the frame, and a
+person with no public name is shown by the handle as `name`.
+
+A `session` of a few lines can be set larger: `size: 46` in a Short fills the frame where the default 34 leaves
+most of it empty.
 
 Every scene's props are a function of `cue`, so no frame number is typed by hand: `at: cue('three hundred')` is
 the frame the narrator says it. `short` on a scene gives replacement props for the 9:16 Short (titles broken by
@@ -145,6 +184,15 @@ export const form = (cue: Cue): ScreenProps => {
 - **Clicks are heard.** Each frame in `clicks` plays `public/audio/sfx/click.wav` (`sounds: false` turns it off).
 - **People.** If the screen shows people who are not real, set `note: 'People shown are AI-generated'`. It sits
   over the picture's corner; `{ text, until }` takes it away on a cue when the people leave the screen.
+
+- **More than the product in the window.** The `screen` is your own React, so a scene can draw over the kit what
+  a recording could not show: a card of the source a screen came from, a click target's rectangle with its
+  numbers, the cursor's path. Draw them on the kit's canvas (children of the screen, `zIndex` under 100 so the
+  cursor stays on top) and they zoom with the camera. The window's `note` sits over its bottom right corner:
+  leave it off a scene whose screen has something there (a toast, a save bar, a card).
+- **`scripts/timeline.mjs` reads an episode whose scenes import a kit.** `chapters.py` and `stills.py` bundle
+  `src/episode.ts` outside Remotion; packages a kit or `lib/components` imports are found in the project's
+  `node_modules`.
 
 Before rendering, look at a still at each click frame: a target is easily 20 px off.
 `uv run scripts/stills.py --at "form@schedule a call@0,form@give@0"` takes stills on cues and tiles them. Then
@@ -235,6 +283,10 @@ cue: a cue is read when its scene draws. Render one still late in each scene
 (`npx remotion still src/index.ts Episode out/still.png --frame N`, frames from `node scripts/timeline.mjs`) and
 every cue in the scene is checked, in seconds, before a render that takes minutes. Do the same for each Short.
 
+A still shows where things are, not how long nothing moves. Episode 8's stills were clean and its first render
+held a title alone for ten seconds while two sentences were said: `qc.py --render` found it. Plan a scene's
+picture to change at least every sentence or two, and read the render check's holds against the narration.
+
 ### Voicing with takes, a tag and a check
 
 One take per line is step 2 above. For a narrator who drifts (pace, or accent on a word), make three and pick:
@@ -258,6 +310,13 @@ A narration file does not have to be the narrator. Episode 2 opens on the voice 
 (`00a_hook.mp3` is that file, levelled, with its words in the `.txt`), so the result is heard before it is
 explained, and `cue()` finds its words like any other line.
 
+A phrase can have no words at all: a few seconds of a music take, a sound. Cut it, level it to the narration's
+-16.5 LUFS, and give it an empty `.txt`: `captions.py` then writes its `.captions.json` as `[]` without sending it
+to a transcriber, which would hear words in the noise. `cue('03b_takes')` is then the frame it starts and `cue('03b_takes', { edge: 'end' })` the frame it
+ends, so a ledger row can land on each take (`show: { wave: true }` draws a waveform beside it), and the bed goes
+out while it plays and comes back after it. Episode 7 opens on its own music this way and plays four takes in a
+row.
+
 ### A session scene is a copy of a real run
 
 A `session` is drawn, so it can show anything, which is the reason it has to show only what happened:
@@ -271,13 +330,43 @@ A `session` is drawn, so it can show anything, which is the reason it has to sho
   follows, and the description says its wording differs from run to run.
 - Count from the capture. If the video says "ten things you do", `facts.json` holds the ten, and a `split` scene's
   row counts add up to the same number.
+- A sample is a thing the run made. When a row says a model makes pictures, the window beside it shows a picture
+  that model made in the capture, and `facts.json` names the file and the capture it came from. If the picture
+  has a person in it who is not real, the scene's `note` says so.
+- A number that is still moving is not narrated. A bill keeps growing until the last container has gone to sleep
+  (one app here holds for ten minutes), so the total is drawn from `facts.json` and the voice says "it is on the
+  bill". Read it again just before the render.
+- Measure a voice nobody has listened to. A generated line can start with a second of breath or end on a stray
+  sound, and a transcript will not show either. Print each file's level in 50 ms steps and its word times: speech
+  should start within a few tenths of a second and nothing should follow the last word. Episode 4's first video
+  had both faults in two of five lines; three retakes of each gave clean ones.
+- Count the clock from the capture files, first command to last, and say what the waits were. A number chosen
+  before the run is over ("twelve minutes") is wrong by the time a line is voiced again.
 - Nothing private on screen: no key values, account email, workspace name (it is in every Modal endpoint URL: cut
   the URL short) or home path. Read every session frame for this before the render is shown to anyone.
+
+`link` in `src/episode.ts` is optional. It shows under the track on the close and over a Short's end; leave it out
+(a name or an address that is about to change, a video with nowhere to send people) and neither shows one, and the
+close holds a second on its last word instead of the time a link takes to read.
 
 `open` and `close` are scene ids for the narration of the opening and the close. Both are optional: with no `open`
 lines the opening is the title for about three seconds, which is what an episode with a hook wants. Scene files sort by name, so
 `NN` sets the order. A cue that isn't in the narration fails the bundle with the words that are, so a rewritten
 line can't put an animation on nothing.
+
+## A Short that is not cut from an episode
+
+A project with one chapter has one video worth rendering, `Short-1`: a release Short, an announcement, a
+thank-you. Three settings in `src/episode.ts` are for it:
+
+- `shortCover: 18` holds the cover (the chapter card, already settled on frame 0) for 18 frames in place of 54,
+  so something moves inside the first second. With one chapter the card shows no "1 of 1".
+- `shortCaptions: false` leaves the burned captions out, for a Short whose subtitles are burned in afterwards
+  (`tools/cutdown.py --subtitles`) or that has none. Scenes still keep clear of the captions band.
+- `number` takes text as well as a number (`'0.40'`), and with `series: 'Release'` the closing ident reads
+  "Release 0.40: the title".
+
+`docs/releasing.md` is the whole method for a release Short, from the commits to the upload.
 
 ## Fields and type
 

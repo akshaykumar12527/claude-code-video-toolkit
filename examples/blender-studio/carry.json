@@ -1,0 +1,24 @@
+{
+  "fps": 24,
+  "frames": 240,
+  "resolution": [1280, 720],
+  "from": [-0.68, 0.42],
+  "to": [1.12, 0.42],
+  "stand": -0.9,
+  "arrive": 0.9,
+  "facing": 90,
+  "reach": [20, 44],
+  "walk": [66, 150],
+  "set_down": [160, 190],
+  "hold": {"deeper": 0.018, "lower": 0.024},
+  "grip": {
+    "curl": {"thumb": [0, 0], "index": [0, 0], "middle": [-20, -5], "ring": [-10, -5], "little": [40, 0]},
+    "path": [0.08, -0.065, 0.005],
+    "frames": {"span": 14, "close": 8, "open": 14, "delay": 4, "retreat": 2}
+  },
+  "takes": {
+    "clean": {},
+    "clip": {"curl": {"ring": [0, 0]}},
+    "slip": {"slide": [[96, 0], [108, -0.012], [132, -0.012], [144, 0]]}
+  }
+}

@@ -1,0 +1,3 @@
+"G56-21-Winter Wind.wav" by craigsmith is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.
+Source: https://freesound.org/people/craigsmith/sounds/438876
+Changed: 30 s cut out, low-passed at 500 Hz as heard through a window, the ends crossfaded over 3 s so it loops, level

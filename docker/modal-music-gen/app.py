@@ -132,7 +132,7 @@ class MusicGen:
         print(status)
         print(f"DiT model loaded in {time.time() - t0:.1f}s")
 
-    @modal.fastapi_endpoint(method="POST")
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     def generate(self, request: dict) -> dict:
         import base64
         import os
@@ -191,7 +191,9 @@ class MusicGen:
                 with open(ref_path, "wb") as f:
                     f.write(base64.b64decode(ref_audio))
                 temp_files.append(ref_path)
-                params.reference_audio = ref_path
+                # (ACE-Step 1.5's cover re-performs src_audio: the song to cover. As reference_audio alone the task
+                # failed with "Task 'cover' requires source audio")
+                params.src_audio = ref_path
                 params.audio_cover_strength = float(request.get("audio_cover_strength", 0.7))
 
             elif task_type == "extract":

@@ -53,4 +53,4 @@ and the sync are measured, and whether the sound is right is for a person to say
 
 To make your own: draw the mark flat, test it with `uv run tools/mark_sheet.py --svg mark.svg`, give each shape
 an `id`, and start from `clap.json`. The bar for a mark and an ident, and the method, are in
-`.claude/skills/video-design/idents.md`; the spec's fields are in `docs/blender.md` ("A logo and an ident").
+`.claude/skills/video-design/idents.md`; the spec's fields are in `docs/blender/ident.md`.

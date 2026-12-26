@@ -1,11 +1,17 @@
 ---
 name: runpod
-description: Cloud GPU processing via RunPod serverless. Use when setting up RunPod endpoints, deploying Docker images, managing GPU resources, troubleshooting endpoint issues, or understanding costs. Covers all 5 toolkit images (qwen-edit, realesrgan, propainter, sadtalker, qwen3-tts).
+description: Cloud GPU processing via RunPod serverless. Use when setting up RunPod endpoints, deploying Docker images, managing GPU resources, troubleshooting endpoint issues, or understanding costs. Covers the 7 toolkit images (qwen-edit, realesrgan, propainter, sadtalker, qwen3-tts, flux2, acestep) and points to the Blender Pod.
 ---
 
 # RunPod Cloud GPU
 
 Run open-source AI models on cloud GPUs via RunPod serverless. Pay-per-second, no minimums.
+
+For persistent Blender use [the Pod workflow](../../../docs/blender-cloud-studio.md). It uses the v2 catalog,
+a dedicated Pod, SSH and a scheduled stop. Serverless endpoint rates and idle settings below do not apply.
+Get explicit approval of the budget and asset upload first. The Pod renders Cycles only and refuses movie textures and
+files above the scene's folder: read
+[which path for a slow render](../../../docs/blender-cloud-studio.md#which-path-for-a-slow-render) before quoting.
 
 ## Setup
 
@@ -14,18 +20,23 @@ Run open-source AI models on cloud GPUs via RunPod serverless. Pay-per-second, n
 # 2. Add API key to .env
 echo "RUNPOD_API_KEY=your_key_here" >> .env
 
-# 3. Deploy any tool with --setup
-uv run tools/image_edit.py --setup
+# 3. Deploy a tool with --setup (image_edit has none, see below)
 uv run tools/upscale.py --setup
 uv run tools/dewatermark.py --setup
 uv run tools/sadtalker.py --setup
-uv run tools/qwen3_tts.py --setup
+uv run tools/qwen3_tts.py --setup --cloud runpod   # Modal is its default
+uv run tools/flux2.py --setup
+uv run tools/music_gen.py --setup
 ```
+
+`image_edit.py` has no `--setup`. Create its endpoint by hand from the qwen-edit image and put the ID in
+`RUNPOD_QWEN_EDIT_ENDPOINT_ID` (`docs/runpod-setup.md`, "Manual Setup"), or deploy it on Modal with
+`uv run tools/modal_setup.py image_edit`.
 
 Each `--setup` command:
 1. Creates a RunPod **template** from the Docker image
 2. Creates a serverless **endpoint** with appropriate GPU
-3. Saves the endpoint ID to `.env` (e.g. `RUNPOD_QWEN_EDIT_ENDPOINT_ID`)
+3. Saves the endpoint ID to `.env` (e.g. `RUNPOD_UPSCALE_ENDPOINT_ID`)
 
 ## Available Images
 
@@ -34,7 +45,7 @@ All images are public on GHCR — no authentication needed.
 | Tool | Docker Image | GPU | VRAM | Typical Cost |
 |------|-------------|-----|------|-------------|
 | image_edit | `ghcr.io/conalmullan/video-toolkit-qwen-edit:latest` | A6000/L40S | 48GB+ | ~$0.05-0.15/job |
-| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:latest` | RTX 3090/4090 | 24GB | ~$0.01-0.05/job |
+| upscale | `ghcr.io/conalmullan/video-toolkit-realesrgan:v2` | RTX 3090/4090 | 24GB | ~$0.01-0.05/job |
 | dewatermark | `ghcr.io/conalmullan/video-toolkit-propainter:latest` | RTX 3090/4090 | 24GB | ~$0.05-0.30/job |
 | sadtalker | `ghcr.io/conalmullan/video-toolkit-sadtalker:latest` | RTX 4090 | 24GB | ~$0.05-0.15/job |
 | qwen3_tts | `ghcr.io/conalmullan/video-toolkit-qwen3-tts:latest` | ADA 24GB | 24GB | ~$0.01-0.05/job |
@@ -49,7 +60,7 @@ All tools follow the same pattern:
 Local CLI → Upload input to cloud storage → RunPod API → Poll for result → Download output
 ```
 
-1. **File transfer:** Tools use Cloudflare R2 when configured (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`), falling back to free upload services
+1. **File transfer:** Tools use Cloudflare R2 when configured (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`). If it is missing or an upload to it fails, they try public temporary file hosts, where anyone with the link can fetch the file
 2. **RunPod API:** Tools call the `/run` endpoint, then poll `/status/{job_id}` until complete
 3. **Cold vs warm start:** First request after idle spins up a worker (~30-90s). Subsequent requests are fast (~5-15s)
 
@@ -73,9 +84,11 @@ Each tool stores its endpoint ID in `.env`:
 |------|---------|
 | image_edit | `RUNPOD_QWEN_EDIT_ENDPOINT_ID` |
 | upscale | `RUNPOD_UPSCALE_ENDPOINT_ID` |
-| dewatermark | `RUNPOD_DEWATERMARK_ENDPOINT_ID` |
+| dewatermark | `RUNPOD_ENDPOINT_ID` |
 | sadtalker | `RUNPOD_SADTALKER_ENDPOINT_ID` |
 | qwen3_tts | `RUNPOD_QWEN3_TTS_ENDPOINT_ID` |
+| flux2 | `RUNPOD_FLUX2_ENDPOINT_ID` |
+| music_gen | `RUNPOD_ACESTEP_ENDPOINT_ID` |
 
 ### Disabling an Endpoint
 

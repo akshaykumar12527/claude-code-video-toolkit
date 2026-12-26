@@ -1,4 +1,4 @@
-import { AbsoluteFill, Series, Audio, staticFile, Sequence } from 'remotion';
+import { AbsoluteFill, Series, Audio, staticFile, Sequence, getStaticFiles } from 'remotion';
 import { ThemeProvider, defaultTheme } from './config/theme';
 import { demoConfig, videoConfig, calculateTotalFrames } from './config/demo-config';
 import { AnimatedBackground, Vignette, LogoWatermark, NarratorPiP } from './components/core';
@@ -25,11 +25,23 @@ export const ProductDemo: React.FC = () => {
   const totalFrames = calculateTotalFrames(demoConfig, fps);
   const { enabled: captionsEnabled = true, ...captionStyle } = demoConfig.captions ?? {};
 
+  // Narration a scene at a time: a scene's audioFile plays inside its own sequence, so the words stay with the
+  // picture when a line is voiced again. With any of those present, the single voiceoverFile is not played.
+  const staticFiles = getStaticFiles();
+  const audioExists = (path: string | undefined) => Boolean(path) && staticFiles.some((f) => f.name === `audio/${path}`);
+  const hasPerSceneAudio = demoConfig.scenes.some((scene) => audioExists(scene.audioFile));
+  const sceneLead = demoConfig.audio?.sceneLeadFrames ?? 12;
+  // A file the config names but public/ does not hold is left out, so a fresh copy of the template renders
+  // (silent) before any audio is made instead of failing on a 404.
+  const inPublic = (path: string | undefined) => Boolean(path) && staticFiles.some((f) => f.name === path);
+  const playVoiceover = inPublic(demoConfig.audio?.voiceoverFile) && !hasPerSceneAudio;
+  const playMusic = inPublic(demoConfig.audio?.backgroundMusicFile);
+
   // Calculate scene frame offsets for narrator timing
   let currentFrame = 0;
   const sceneOffsets = demoConfig.scenes.map((scene) => {
     const offset = currentFrame;
-    currentFrame += scene.durationSeconds * fps;
+    currentFrame += Math.round(scene.durationSeconds * fps);
     return offset;
   });
 
@@ -44,7 +56,7 @@ export const ProductDemo: React.FC = () => {
         <AnimatedBackground />
 
         {/* Background Music */}
-        {demoConfig.audio?.backgroundMusicFile && (
+        {playMusic && demoConfig.audio?.backgroundMusicFile && (
           <Audio
             src={staticFile(demoConfig.audio.backgroundMusicFile)}
             volume={demoConfig.audio.backgroundMusicVolume || 0.12}
@@ -53,7 +65,7 @@ export const ProductDemo: React.FC = () => {
         )}
 
         {/* Voiceover */}
-        {demoConfig.audio?.voiceoverFile && (
+        {playVoiceover && demoConfig.audio?.voiceoverFile && (
           <Sequence from={demoConfig.audio.voiceoverStartFrame || 0}>
             <Audio
               src={staticFile(demoConfig.audio.voiceoverFile)}
@@ -85,7 +97,7 @@ export const ProductDemo: React.FC = () => {
         {/* Scenes */}
         <Series>
           {demoConfig.scenes.map((scene, i) => {
-            const durationInFrames = scene.durationSeconds * fps;
+            const durationInFrames = Math.round(scene.durationSeconds * fps);
 
             return (
               <Series.Sequence key={i} durationInFrames={durationInFrames}>
@@ -110,13 +122,27 @@ export const ProductDemo: React.FC = () => {
                     logoSrc={demoConfig.product.logo}
                   />
                 )}
+                {/* The scene's own narration, and its captions over the slide */}
+                {audioExists(scene.audioFile) && (
+                  <Sequence from={sceneLead}>
+                    <Audio src={staticFile(`audio/${scene.audioFile}`)} />
+                    {captionsEnabled && (
+                      <Captions
+                        src={captionsFor(`audio/${scene.audioFile}`)}
+                        fontFamily={defaultTheme.fonts.primary}
+                        highlightColor={defaultTheme.colors.primary}
+                        {...captionStyle}
+                      />
+                    )}
+                  </Sequence>
+                )}
               </Series.Sequence>
             );
           })}
         </Series>
 
         {/* Burned captions for the voiceover (renders nothing until its .captions.json exists) */}
-        {captionsEnabled && demoConfig.audio?.voiceoverFile && (
+        {captionsEnabled && playVoiceover && demoConfig.audio?.voiceoverFile && (
           <Sequence from={demoConfig.audio.voiceoverStartFrame || 0}>
             <Captions
               src={captionsFor(demoConfig.audio.voiceoverFile)}

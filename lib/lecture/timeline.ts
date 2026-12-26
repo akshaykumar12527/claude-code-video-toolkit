@@ -49,10 +49,13 @@ export type Segment = {
   board?: BoardItem[];
   acting?: Acting[];
   windows?: unknown[];
-  /** Cuts to a second camera on the presenter: {in, out, type: 'closeup' | 'medium', az, dist, h, lens, push, dof}. */
+  /** Cuts to a second camera on the presenter: {in, out, type: 'closeup' | 'medium', az, dist, h, lens, push, dof},
+   * or {in, out, type: 'move', camera: {from, to, start, arrive}} for one that travels (a pull back to the room). */
   closes?: unknown[];
   gap_after?: number;
   carry?: boolean;
+  /** The heading of the segment before stays up: this one wipes the board under it and has no heading of its own. */
+  continues?: boolean;
 };
 
 export type Lecture = {
@@ -64,10 +67,16 @@ export type Lecture = {
   opening?: Partial<Omit<typeof defaults.opening, 'sounds'>> & { sounds?: Record<string, Sound> } | boolean;
   rules?: Partial<typeof defaults.rules>;
   staging?: Partial<typeof defaults.staging>;
+  /** The drawn board: "look" replaces any of its colours (defaults.json "board.look" names them). */
+  board?: { look?: Partial<typeof defaults.board.look> };
+  /** The room (tools/lecture.py reads it): a set with a board, {"kind": "lecture_hall"} unless it says. */
+  set?: { kind?: string } & Record<string, unknown>;
   sounds?: Record<string, Sound>;
   segments: Segment[];
   /** Vertical shorts made from some consecutive segments (lib/lecture/defaults.json "short" has the layout). */
   shorts?: Short[];
+  /** Seconds of fade to black at the end (the room's bed fades with it). */
+  fade_out?: number;
 };
 
 export type Short = { id: string; segments: string[]; cover?: [string, number]; board?: Record<string, BoardItem[]>; captions?: Partial<typeof defaults.short.captions> } & Partial<Omit<typeof defaults.short, 'captions' | 'note'>>;
@@ -85,8 +94,15 @@ export type Timeline = {
   presenter?: { head_px: number[]; box_px: number[]; share: number; scale?: number | null };
   roomFrames?: number;
   opening?: { fadeFrom: number; fadeFrames: number; voice?: { id: string; at: number; startFrame: number; dur: number; frames: number } };
+  /** The fade to black the video ends on (lecture.json "fade_out", seconds), in master frames. */
+  fadeOut?: { from: number; frames: number };
   /** Closer shots, in master frames (tools/lecture.py timeline, from each segment's "closes"). */
   closes?: { id: string; segment: string; from: number; to: number; type: string }[];
+  /** The room's own opening sounds and bed (public/audio/sfx/<kind>/sounds.json, by tools/lecture.py timeline). */
+  roomSounds?: Record<string, unknown>;
+  roomTone?: { file: string; volume: number; frames: number };
+  /** The drawn board's colours from the room's palette (tools/lecture.py timeline; a fireside's). */
+  boardLook?: Partial<typeof defaults.board.look>;
   /** Each pane video's length in frames (tools/lecture.py timeline reads it from the file). */
   videos?: Record<string, number>;
 };
@@ -98,6 +114,8 @@ export const makeTimeline = (lecture: Lecture, tl: Timeline) => {
   }
   const rules = { ...defaults.rules, ...(lecture.rules ?? {}) };
   const staging = { ...defaults.staging, ...(lecture.staging ?? {}) };
+  // (the room's own board colours, as tools/lecture.py works them out for a set with a palette, then lecture.json's)
+  const look = { ...defaults.board.look, ...(tl.boardLook ?? {}), ...(lecture.board?.look ?? {}) };
   const seg = (n: number) => tl.segments[n];
   /** Frame a phrase is said in segment n (0-based), as tools/lecture.py finds it. */
   const cue = (n: number, phrase: string, nth = 1, edge: 'start' | 'end' = 'start') => {
@@ -130,7 +148,7 @@ export const makeTimeline = (lecture: Lecture, tl: Timeline) => {
     from: i === 0 ? first : s.startFrame - rules.lead_frames,
     until: i + 1 < tl.segments.length ? tl.segments[i + 1].startFrame - rules.lead_frames : tl.totalFrames,
   }));
-  return { tl, rules, staging, cue, at, S, E, N, clips, first };
+  return { tl, rules, staging, look, cue, at, S, E, N, clips, first };
 };
 
 export type LectureTimeline = ReturnType<typeof makeTimeline>;

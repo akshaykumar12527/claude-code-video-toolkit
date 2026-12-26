@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akshay Tech Core brand</title>
+<meta name="claude:search" content="Brand book for the Akshay Tech Core explainer channel, built on the idea of opening devices up to see inside. Shows a screw-head mark and condensed wordmark with a Devanagari version, a solder orange, ink and paper palette, masking-tape title cards, teardown callout labels and how they look in 9:16 reels. Feels like an electronics teardown sheet or repair bench style guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Mukta:wght@500;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--ink0:#141414;--paper0:#F3F0E8;--solder:#FF5A1F;--tape:#E9D8A6;--blue:#2F5BFF;
+--bg:light-dark(#F3F0E8,#141414);--ink:light-dark(#141414,#F3F0E8);--soft:light-dark(#5B564D,#A8A296);--rule:light-dark(#141414,#F3F0E8);--hair:light-dark(#D8D2C4,#2E2C28);--sheet:light-dark(#FBF9F4,#1C1B19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip;position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{margin:0;line-height:.95;font-weight:900;font-stretch:72%;text-transform:uppercase;letter-spacing:-.01em}
+h2{font-size:clamp(40px,6.5vw,84px)}
+h3{font-size:clamp(22px,2.4vw,30px);font-stretch:80%}
+p{margin:0 0 12px;max-width:62ch}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.dev{font-family:Mukta,sans-serif;font-weight:800}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--soft);margin:18px 0 34px;max-width:56ch}
+.fig{font-size:13px;color:var(--soft);border-top:1.5px solid var(--rule);padding-top:8px;margin-top:12px;display:flex;justify-content:space-between;gap:12px}
+.fig b{color:var(--ink);font-weight:700}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--rule)}
+nav .scroll{display:flex;gap:2px;max-width:1240px;margin-inline:auto;padding:6px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;padding:11px 12px;font-stretch:85%;text-transform:uppercase}
+nav a:hover,nav a:focus-visible{background:var(--solder);color:#141414;outline:none}
+.scroll{overflow-x:auto}
+
+/* tape */
+.tape{display:inline-block;background:var(--tape);color:#141414;padding:.18em .55em .12em;font-weight:900;font-stretch:72%;text-transform:uppercase;clip-path:polygon(1.5% 8%,4% 0,9% 6%,14% 1%,20% 7%,27% 0,34% 6%,42% 1%,50% 7%,58% 0,66% 6%,74% 1%,82% 7%,90% 0,96% 6%,100% 2%,98.5% 50%,100% 96%,95% 100%,89% 94%,82% 100%,75% 95%,68% 100%,60% 94%,52% 100%,44% 95%,36% 100%,28% 94%,20% 100%,12% 95%,5% 100%,0 96%,1.5% 50%);box-shadow:none}
+
+/* hero */
+.hero{background:#141414;color:#F3F0E8;padding-bottom:0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,4vw,56px);align-items:end}
+.hero .word{font-size:clamp(60px,9.4vw,138px);line-height:.82;font-weight:900;font-stretch:62%;text-transform:uppercase;margin:0}
+.hero .word .o{display:inline-block;width:.74em;height:.74em;vertical-align:-.02em;margin:0 .01em}
+.hero .dev{font-size:clamp(26px,3.4vw,40px);color:var(--solder);margin-top:14px;display:block}
+.hero p{color:#A8A296;font-size:18px;margin-top:20px}
+.hero .note{margin:26px 0 40px;font-size:24px;color:var(--tape);transform:rotate(-2deg);display:inline-block}
+.teardown{width:100%;display:block}
+.teardown text{font-family:Caveat,cursive;font-weight:700}
+
+/* idea */
+.idea{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0;border-top:1.5px solid var(--rule)}
+.idea div{padding:22px 22px 26px 0;border-bottom:1.5px solid var(--rule)}
+.idea div+div{padding-left:22px;border-left:1.5px solid var(--rule)}
+.idea b{display:block;font-size:22px;font-weight:900;font-stretch:75%;text-transform:uppercase;margin-bottom:6px}
+.idea span{color:var(--soft)}
+@media(max-width:640px){.idea div+div{border-left:0;padding-left:0}}
+
+/* logo */
+.lg{display:grid;gap:18px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.lg2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:18px}
+.plate{min-height:240px;display:grid;place-items:center;padding:28px;position:relative}
+.plate.pp{background:#F3F0E8;color:#141414;border:1.5px solid #141414}
+.plate.ik{background:#141414;color:#F3F0E8}
+.plate.or{background:var(--solder);color:#141414}
+.wm{font-weight:900;font-stretch:62%;text-transform:uppercase;line-height:.84;font-size:clamp(46px,6.6vw,92px)}
+.wm small{display:block;font-size:.5em;font-stretch:72%;line-height:1}
+.wm .o{display:inline-block;width:.7em;height:.7em;vertical-align:-.03em}
+.spec{position:absolute;left:12px;bottom:10px;font-size:13px;opacity:.75}
+.screw-demo{display:grid;justify-items:center;gap:14px}
+.screw-demo svg{width:min(150px,40vw)}
+.play{font:800 15px Archivo,sans-serif;font-stretch:85%;text-transform:uppercase;background:#141414;color:#F3F0E8;border:0;padding:12px 18px;min-height:44px;cursor:pointer}
+.play:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.plate.ik .play{background:var(--solder);color:#141414}
+#idScrew{transform-origin:60px 60px;transform-box:view-box}
+.go #idScrew{animation:unscrew 1.6s cubic-bezier(.6,0,.3,1) forwards}
+.go #idSlot{animation:spin 1.6s cubic-bezier(.6,0,.3,1) forwards;transform-origin:60px 60px}
+.go #idReveal{animation:reveal .5s 1.25s forwards}
+#idReveal{opacity:0}
+@keyframes spin{to{transform:rotate(-540deg)}}
+@keyframes unscrew{0%{transform:none}70%{transform:translateY(0) scale(1)}100%{transform:translateY(-34px) scale(.62)}}
+@keyframes reveal{to{opacity:1}}
+.rules{display:grid;gap:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:22px;border-top:1.5px solid var(--rule)}
+.rules div{padding:14px 16px 16px 0;font-size:15px;color:var(--soft);border-bottom:1px solid var(--hair)}
+.rules b{color:var(--ink);display:block;font-weight:800}
+@media(max-width:760px){.lg{grid-template-columns:minmax(0,1fr)}}
+
+/* colour */
+.cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.obj{position:relative;padding-top:12px}
+.obj .sw{height:150px;position:relative;display:flex;align-items:end;padding:14px;font-weight:900;font-stretch:72%;font-size:28px;text-transform:uppercase;line-height:.9}
+.obj .lbl{position:absolute;top:0;left:14px;transform:rotate(-3deg);font-size:15px}
+.obj p{font-size:15px;color:var(--soft);margin:10px 0 6px}
+.obj button{font:700 15px Archivo,sans-serif;font-stretch:90%;background:none;color:var(--ink);border:1.5px solid var(--rule);padding:9px 12px;min-height:44px;cursor:pointer;width:100%;text-align:left;display:flex;justify-content:space-between}
+.obj button:hover{background:var(--ink);color:var(--bg)}
+.obj button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.mix{display:flex;height:56px;margin-top:30px;border:1.5px solid var(--rule)}
+.mix span{display:flex;align-items:center;padding-inline:12px;font-weight:800;font-size:14px;font-stretch:85%;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+
+/* type */
+.tspec{border-top:1.5px solid var(--rule)}
+.trow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--hair)}
+.trow .k{font-size:14px;color:var(--soft)}
+.trow .k b{display:block;color:var(--ink);font-size:16px;font-weight:800}
+.trow .s{overflow-wrap:anywhere}
+.big{font-size:clamp(70px,13vw,180px);font-weight:900;font-stretch:62%;line-height:.82;text-transform:uppercase}
+.axis{display:flex;flex-wrap:wrap;gap:22px;align-items:baseline;font-size:34px;font-weight:800;margin-top:12px}
+@media(max-width:700px){.trow{grid-template-columns:minmax(0,1fr);gap:6px}}
+
+/* reels */
+.reel{background:#141414;color:#F3F0E8}
+.phones{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+figure{margin:0}
+figcaption{font-size:15px;color:#A8A296;margin-top:12px}
+figcaption b{display:block;color:#F3F0E8;font-weight:800;font-stretch:85%;text-transform:uppercase;font-size:16px}
+.scr{aspect-ratio:9/16;position:relative;overflow:hidden;background:#222;outline:1.5px solid #3a3833;font-family:Archivo,sans-serif}
+.ph{position:absolute;inset:0}
+.cap{position:absolute;left:7%;right:7%;bottom:21%;text-align:center;color:#fff;font-weight:800;font-size:clamp(12px,1.5vw,15px);line-height:1.2;text-shadow:0 2px 8px #000b}
+.cap u{text-decoration:none;color:#141414;background:var(--solder);padding:0 .2em}
+.tc{position:absolute;left:6%;right:6%;top:42%;text-align:center}
+.tc .tape{font-size:clamp(17px,2.2vw,24px);transform:rotate(-3deg)}
+.tc .sub{display:inline-block;margin-top:8px;background:#141414;color:var(--solder);font-weight:800;font-size:clamp(11px,1.3vw,13px);padding:4px 8px;transform:rotate(1.5deg)}
+.call{position:absolute;color:#fff}
+.mk{position:absolute;right:6%;top:4%;width:12%}
+
+/* status */
+.st{border-top:1.5px solid var(--rule)}
+.st div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:16px 0;border-bottom:1px solid var(--hair)}
+.st .y,.st .n{font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:18px}
+.st .n{color:var(--solder)}
+.st p{margin:2px 0 0;color:var(--soft);font-size:15px}
+.st b{font-weight:800}
+@media(max-width:640px){.st div{grid-template-columns:minmax(0,1fr);gap:4px}}
+footer{border-top:1.5px solid var(--rule);font-size:14px;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) rotate(-1deg);z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;font-size:18px}
+#toast.on{opacity:1}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.go #idScrew,.go #idSlot{animation:none}.go #idReveal{animation:none;opacity:1}#toast{transition:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="screw" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="54" fill="#FF5A1F"/>
+    <path d="M24 34a54 54 0 0 1 72-8" fill="none" stroke="#FFB08F" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="60" cy="60" r="54" fill="none" stroke="#141414" stroke-width="4"/>
+    <g transform="rotate(-18 60 60)"><rect x="54" y="18" width="12" height="84" rx="2" fill="#141414"/><rect x="18" y="54" width="84" height="12" rx="2" fill="#141414"/></g>
+  </symbol>
+  <symbol id="screwInk" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8"/>
+    <g transform="rotate(-18 60 60)"><rect x="54" y="20" width="12" height="80" rx="2" fill="currentColor"/><rect x="20" y="54" width="80" height="12" rx="2" fill="currentColor"/></g>
+  </symbol>
+</defs></svg>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1 class="word">Akshay<br><span style="white-space:nowrap">Tech C<svg class="o" viewBox="0 0 120 120" aria-hidden="true"><use href="#screw"/></svg>re</span></h1>
+      <span class="dev" lang="hi">अक्षय टेक कोर</span>
+      <p>A channel that opens everyday technology up and explains what it finds, in Hinglish. The brand is the workbench those videos come from.</p>
+      <span class="note hand">kholke dekho &rarr; open it and see</span>
+    </div>
+    <svg class="teardown" id="td" viewBox="0 0 720 610" role="img" aria-label="Exploded view of a TV remote: front shell, rubber keypad, circuit board with IR LED and chip, and back shell with batteries, each labelled by hand"></svg>
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+  <a href="#idea">Idea</a><a href="#mark">Mark</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#reels">Reels</a><a href="#status">Status</a>
+</div></nav>
+
+<main>
+<section class="band" id="idea"><div class="wrap">
+  <h2>Every video<br>opens something</h2>
+  <p class="lede">Most tech channels show the box. This one shows the inside. The identity borrows from a teardown bench: parts laid out, masking tape on everything, a pen for the labels.</p>
+  <div class="idea">
+    <div><b>Show the inside</b><span>Exploded views and cutaways over glossy product shots. The thing comes apart on screen.</span></div>
+    <div><b>Label by hand</b><span>Jargon gets a callout line pointing at the part, written the way you would label a bench project.</span></div>
+    <div><b>Speak like a friend</b><span>Hinglish, direct, one everyday comparison per idea. The look stays plain so the explanation leads.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="mark" style="background:var(--sheet);border-block:1.5px solid var(--rule)"><div class="wrap">
+  <h2>The screw is<br>the way in</h2>
+  <p class="lede">A cross-head screw is the first thing you meet when you open a device. It replaces the O in Core, works alone as the avatar, and turns in the ident.</p>
+  <div class="lg">
+    <div class="plate pp"><div class="wm">Akshay<br>Tech C<svg class="o" viewBox="0 0 120 120" aria-hidden="true"><use href="#screw"/></svg>re<small class="dev" lang="hi" style="font-stretch:100%;text-transform:none;margin-top:.3em;font-size:.36em;color:#C2410C">अक्षय टेक कोर</small></div><span class="spec">Primary wordmark on paper</span></div>
+    <div class="plate ik"><div class="screw-demo" id="ident">
+      <svg viewBox="0 0 120 140" aria-label="Screw mark" role="img">
+        <g id="idReveal"><text x="60" y="130" text-anchor="middle" fill="#E9D8A6" style="font:700 22px Caveat,cursive">kholke dekho</text></g>
+        <g id="idScrew"><circle cx="60" cy="60" r="54" fill="#FF5A1F"/><path d="M24 34a54 54 0 0 1 72-8" fill="none" stroke="#FFB08F" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="60" r="54" fill="none" stroke="#141414" stroke-width="4"/><g id="idSlot"><g transform="rotate(-18 60 60)"><rect x="54" y="18" width="12" height="84" rx="2" fill="#141414"/><rect x="18" y="54" width="84" height="12" rx="2" fill="#141414"/></g></g></g>
+      </svg>
+      <button class="play" id="playId" type="button">Play the ident</button>
+    </div><span class="spec">Avatar and ident: the screw turns out</span></div>
+  </div>
+  <div class="lg2">
+    <div class="plate or" style="min-height:200px"><div class="wm" style="font-size:clamp(40px,5vw,64px)">ATC</div><span class="spec">Short form on solder orange</span></div>
+    <div class="plate ik" style="min-height:200px"><svg width="72" height="72" style="color:#F3F0E8" aria-hidden="true"><use href="#screwInk"/></svg><span class="spec">One-colour watermark, 60% white</span></div>
+    <div class="plate pp" style="min-height:200px"><div style="display:flex;gap:18px;align-items:end"><svg width="96" height="96" aria-hidden="true"><use href="#screw"/></svg><svg width="48" height="48" aria-hidden="true"><use href="#screw"/></svg><svg width="24" height="24" aria-hidden="true"><use href="#screw"/></svg></div><span class="spec">Holds up to 24 px</span></div>
+  </div>
+  <div class="rules">
+    <div><b>Slot at minus 18 degrees</b>Slightly turned, like a real screw. Never straight up.</div>
+    <div><b>One highlight, no gloss</b>A single light arc top left. No gradients or shadows.</div>
+    <div><b>Orange head, ink slot</b>On orange grounds use the ink outline version.</div>
+    <div><b>Wordmark stays condensed</b>Archivo at its narrowest. Don't widen or set it in caps lock of another font.</div>
+  </div>
+</div></section>
+
+<section class="band" id="colour"><div class="wrap">
+  <h2>Colours from<br>the bench</h2>
+  <p class="lede">Each colour is a real thing on a repair table. Ink and paper do most of the work; solder orange marks the one part that matters in a frame.</p>
+  <div class="cols" id="cols"></div>
+  <div class="mix" aria-label="Proportions"><span style="flex:45;background:#141414;color:#F3F0E8">Ink 45%</span><span style="flex:35;background:#F3F0E8;color:#141414">Paper 35%</span><span style="flex:10;background:#FF5A1F;color:#141414">Solder</span><span style="flex:6;background:#E9D8A6;color:#141414">Tape</span><span style="flex:4;background:#2F5BFF"></span></div>
+</div></section>
+
+<section class="band" id="type" style="background:var(--sheet);border-block:1.5px solid var(--rule)"><div class="wrap">
+  <h2>Narrow and loud,<br>then plain</h2>
+  <p class="lede">One family, Archivo, stretched from condensed headlines to normal-width captions. Mukta carries the Devanagari, and a marker hand writes the labels.</p>
+  <div class="tspec">
+    <div class="trow"><div class="k"><b>Archivo, 62% width</b>Titles, wordmark, labels</div><div class="s"><div class="big">Kaise kaam<br>karta hai?</div><div class="axis"><span style="font-stretch:62%">62</span><span style="font-stretch:80%">80</span><span style="font-stretch:100%">100</span><span style="font-stretch:125%">125</span><span style="font-size:15px;color:var(--soft);font-weight:500">width axis, free on Google Fonts</span></div></div></div>
+    <div class="trow"><div class="k"><b>Archivo, 100% width</b>Captions and body</div><div class="s" style="font-size:clamp(20px,2.4vw,28px);font-weight:800">Yeh chip iski theek <span style="background:var(--solder);color:#141414;padding:0 .15em">opposite</span> wave banati hai.</div></div>
+    <div class="trow"><div class="k"><b>Mukta 800</b>Devanagari name and titles</div><div class="s dev" lang="hi" style="font-size:clamp(30px,4vw,48px);line-height:1.2">आवाज़ कैसे गायब होती है</div></div>
+    <div class="trow"><div class="k"><b>Caveat 700</b>Callout labels only</div><div class="s hand" style="font-size:clamp(30px,3.6vw,42px);line-height:1.1">IR LED: light jo aankh ko nahi dikhti</div></div>
+  </div>
+</div></section>
+
+<section class="band reel" id="reels"><div class="wrap">
+  <h2 style="color:#F3F0E8">In a reel</h2>
+  <p class="lede" style="color:#A8A296">The techniques from your current edit, rebuilt in this identity. The white hook box becomes torn tape, green jargon text becomes a hand-drawn callout, yellow keywords become solder-orange blocks.</p>
+  <div class="phones">
+    <figure><div class="scr"><div class="ph" style="background:linear-gradient(170deg,#3d4a55 0,#1f262c 50%,#5a4a3f 50%,#2a221d 100%)"></div>
+      <div class="tc"><span class="tape">AirPods ka magic?</span><br><span class="sub">Noise ekdum gayab</span></div>
+      <div class="cap">yeh <u>AirPods</u> kaan mein</div></div>
+      <figcaption><b>Hook, 0 to 4 s</b>Torn tape title across the split, ink strip with the payoff under it.</figcaption></figure>
+    <figure><div class="scr"><div class="ph" style="background:radial-gradient(circle at 40% 42%,#2f3a40,#121517 70%)"></div>
+      <svg class="ph" viewBox="0 0 90 160" aria-hidden="true"><rect x="28" y="56" width="18" height="18" rx="2" fill="#0e0e0e" stroke="#8a8f94" stroke-width=".8"/><path d="M37 56 Q 50 40 62 34" fill="none" stroke="#E9D8A6" stroke-width="1.1"/><circle cx="37" cy="58" r="1.6" fill="#E9D8A6"/><text x="52" y="31" fill="#E9D8A6" style="font:700 9px Caveat,cursive">processing</text><text x="56" y="40" fill="#E9D8A6" style="font:700 9px Caveat,cursive">chip</text></svg>
+      <div class="cap">lagi <u>processing chip</u> ke paas</div>
+      <svg class="mk" viewBox="0 0 120 120" style="color:#F3F0E899" aria-hidden="true"><use href="#screwInk"/></svg></div>
+      <figcaption><b>Jargon callout</b>A line from the part to a handwritten label, drawn on as the word is said.</figcaption></figure>
+    <figure><div class="scr"><div class="ph" style="background:linear-gradient(180deg,#45505a,#1c2126)"></div>
+      <svg class="ph" viewBox="0 0 90 160" aria-hidden="true"><path d="M5 70 q5-12 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#F3F0E8" stroke-width="1.4"/><path d="M5 70 q5 12 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#2F5BFF" stroke-width="1.4"/><path d="M5 92 H85" stroke="#FF5A1F" stroke-width="1.6"/><text x="45" y="103" text-anchor="middle" fill="#FF5A1F" style="font:700 9px Caveat,cursive">silence</text></svg>
+      <div class="cap">dono waves <u>cancel</u> ho jaati hain</div></div>
+      <figcaption><b>Diagrams</b>Noise in paper white, the fix in diagram blue, the result in solder orange.</figcaption></figure>
+    <figure><div class="scr" style="background:#141414"><div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;text-align:center">
+      <svg width="34%" viewBox="0 0 120 120" aria-hidden="true"><use href="#screw"/></svg>
+      <div class="wm" style="font-size:clamp(22px,2.6vw,30px);color:#F3F0E8">Akshay<br>Tech Core</div>
+      <span class="hand" style="color:#E9D8A6;font-size:18px">agla kya kholein? comment karo</span></div></div>
+      <figcaption><b>End card</b>The screw, the wordmark and a handwritten question that asks for a comment.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="status"><div class="wrap">
+  <h2>Where this<br>stands</h2>
+  <p class="lede">This page is a proposal. Nothing in brand.json has changed yet.</p>
+  <div class="st" id="st"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">Akshay Tech Core brand book, proposal. Fonts: Archivo, Mukta and Caveat from Google Fonts.</div></footer>
+<div id="toast" class="tape" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* exploded remote */
+const svg=document.getElementById('td');
+const P=(x,y,tx,ty)=>[tx+.866*(x-y),ty+.5*(x+y)];
+const iso=(tx,ty)=>`translate(${tx} ${ty}) matrix(.866 .5 -.866 .5 0 0)`;
+const TX=330,L=[20,128,236,344];
+const slab=(ty,top,side,inner)=>`<g transform="${iso(TX,ty+9)}"><rect width="120" height="360" rx="42" fill="${side}"/></g><g transform="${iso(TX,ty)}"><rect width="120" height="360" rx="42" fill="${top}"/>${inner}</g>`;
+const btns=(fill,stroke,r)=>{let s='';for(let y=130;y<=310;y+=36)for(const x of[32,60,88])s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${stroke?`stroke="${stroke}" stroke-width="2"`:''}/>`;return s};
+let out='';
+out+=slab(L[3],'#2B2925','#1C1B18',`<rect x="22" y="190" width="76" height="140" rx="10" fill="none" stroke="#4A4740" stroke-width="3" stroke-dasharray="6 5"/>`);
+out+=slab(L[2],'#1E2A24','#121a16',`<path d="M60 16 V80 M32 130 V100 H88 V130 M32 166 H88 M60 100 V210 M40 250 H80 M60 230 V330" stroke="#FF5A1F" stroke-width="3" fill="none" opacity=".85"/>${btns('none','#C26A3A',8)}<rect x="40" y="196" width="40" height="40" rx="4" fill="#0d0d0d" stroke="#6d6a62" stroke-width="2"/><rect x="53" y="2" width="14" height="18" rx="4" fill="#FF5A1F"/>`);
+out+=slab(L[1],'#CFC7B6','#A9A08E',`${btns('#E2DBCB','#9C937F',12)}<circle cx="88" cy="50" r="13" fill="#FF5A1F"/><circle cx="32" cy="50" r="11" fill="#E2DBCB" stroke="#9C937F" stroke-width="2"/>`);
+out+=slab(L[0],'#181818','#0b0b0b',`${btns('#0b0b0b','#3a3a3a',14)}<circle cx="88" cy="50" r="15" fill="#0b0b0b" stroke="#3a3a3a" stroke-width="2"/><rect x="40" y="0" width="40" height="16" rx="6" fill="#3a3a3a"/>`);
+/* batteries */
+const bat=(x,y)=>`<g transform="translate(${x} ${y}) rotate(30)"><rect width="34" height="104" rx="6" fill="#FF5A1F"/><rect y="70" width="34" height="34" rx="6" fill="#141414"/><rect x="11" y="-7" width="12" height="9" rx="2" fill="#A8A296"/></g>`;
+out+=bat(560,430)+bat(606,452);
+/* callouts */
+const call=(pt,lx,ly,t1,t2,anchor)=>{const[x,y]=pt;return `<path d="M${x} ${y} Q ${(x+lx)/2} ${y-28} ${lx} ${ly}" fill="none" stroke="#E9D8A6" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4.5" fill="#E9D8A6"/><text x="${lx+(anchor==='end'?-6:6)}" y="${ly+6}" text-anchor="${anchor}" fill="#F3F0E8" font-size="27">${t1}</text>${t2?`<text x="${lx+(anchor==='end'?-6:6)}" y="${ly+32}" text-anchor="${anchor}" fill="#A8A296" font-size="22">${t2}</text>`:''}`};
+out+=call(P(115,40,TX,L[0]),476,58,'front shell','','start');
+out+=call(P(110,120,TX,L[1]),476,186,'rubber keypad','carbon dot, circuit band','start');
+out+=call(P(60,10,TX,L[2]),476,296,'IR LED','light jo dikhti nahi','start');
+out+=call(P(80,216,TX,L[2]),476,392,'chip','button ko code banata hai','start');
+out+=call(P(100,300,TX,L[3]),700,590,'batteries','','end');
+svg.innerHTML=out;
+
+/* colours */
+const cols=[
+ {n:'Ink',h:'#141414',t:'#F3F0E8',l:'electrical tape',d:'Ground for reels, end cards and the wordmark on paper.'},
+ {n:'Paper',h:'#F3F0E8',t:'#141414',l:'schematic paper',d:'Light ground, documents, thumbnails with a product cut out.'},
+ {n:'Solder orange',h:'#FF5A1F',t:'#141414',l:'flux and copper',d:'The screw, keywords, the one part that matters. Use it once per frame.'},
+ {n:'Masking tape',h:'#E9D8A6',t:'#141414',l:'bench labels',d:'Hook titles and callout lines. Always torn edges, slightly rotated.'},
+ {n:'Diagram blue',h:'#2F5BFF',t:'#F3F0E8',l:'multimeter probe',d:'Second line in diagrams only, like the anti-noise wave.'}
+];
+const box=document.getElementById('cols');
+box.innerHTML=cols.map(c=>`<div class="obj"><div class="sw" style="background:${c.h};color:${c.t};${c.h==='#F3F0E8'?'outline:1.5px solid var(--rule);outline-offset:-1.5px':''}">${c.n}</div><span class="lbl tape">${c.l}</span><p>${c.d}</p><button type="button" data-hex="${c.h}" aria-label="Copy ${c.h}"><span>${c.h}</span><span>copy</span></button></div>`).join('');
+
+/* status */
+const st=[
+ [0,'Mark and wordmark','Proposed here. To export as assets/logo.png and logo-light.png once you approve it.'],
+ [0,'Palette','Replaces the navy and cyan in brand.json. Not written there yet.'],
+ [0,'Fonts','Archivo, Mukta and Caveat are free on Google Fonts. Archivo Black, close to Archivo at 62% width, is already in Edits.'],
+ [1,'Voice','Your cloned Hinglish voice and explainer style stay as they are.'],
+ [0,'Reel templates','Tape hook card and callout labels to rebuild in Edits once the look is approved.']
+];
+document.getElementById('st').innerHTML=st.map(s=>`<div><span class="${s[0]?'y':'n'}">${s[0]?'Ready':'To do'}</span><span><b>${s[1]}</b><p>${s[2]}</p></span></div>`).join('');
+
+/* ident */
+const id=document.getElementById('ident');
+document.getElementById('playId').addEventListener('click',()=>{id.classList.remove('go');void id.offsetWidth;id.classList.add('go')});
+
+/* copy */
+const toast=document.getElementById('toast');let tt;
+box.addEventListener('click',async e=>{const b=e.target.closest('button[data-hex]');if(!b)return;
+ try{await navigator.clipboard.writeText(b.dataset.hex);toast.textContent='copied '+b.dataset.hex}catch(err){toast.textContent='select '+b.dataset.hex+' by hand'}
+ toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),1600)});
+}
+</script>
+</body>
+</html>

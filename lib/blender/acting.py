@@ -60,6 +60,36 @@ def _talk_keys(p):
     return p.talk_blocks
 
 
+def talk_cues(p, cues, first_frame, fps):
+    """Bake a reviewed speech track on a fitted character. Use instead of talk on this interval."""
+    from visemes import SpeechTrack
+
+    track = SpeechTrack(cues, fps, origin=first_frame)
+    # Open and round are additive keys. A round shape already opens the lips.
+    poses = {
+        "R": (0, 0), "M": (0, 0), "F": (.12, 0), "W": (0, .66),
+        "O": (.19, .78), "A": (1.05, 0), "E": (.67, 0), "I": (.36, 0),
+        "S": (.15, 0), "D": (.29, 0), "U": (.34, .24),
+    }
+    if set(track.names) - poses.keys():
+        raise ValueError("Unknown speech pose")
+    amounts = {name: .8 * a + .5 * b for name, (a, b) in poses.items()}
+    blocks = _talk_keys(p)
+    start, end = math.floor(track.times[0]) - 1, math.ceil(track.times[-1]) + 1
+    for f in range(start, end + 1):
+        weights = track.weights(f)
+        a, b = [sum(w * poses[name][i] for name, w in weights.items()) for i in range(2)]
+        jaw = track.jaw(f, amounts)
+        # Mouths using the fitted 'shut' driver can part with the jaw alone.
+        if a + b == 0:
+            jaw = 0
+        if f in (start, end):
+            a = b = jaw = 0
+        for block, value in zip(blocks, (a, b, jaw)):
+            block.value = value
+            block.keyframe_insert("value", frame=f)
+
+
 def talk(p, words, frame, fps, amount: float = 1.5, seed: int = 0):
     """The mouth opens and closes on the narration: `words` is [(word, start s, end s)] on the film's timeline
     and `frame` turns seconds into a frame. Each syllable is one opening, wider for an open vowel and rounder
@@ -211,26 +241,46 @@ def gesture(p, f0: int, f1: int, kind: str = "open", hand: str | None = None):
     ahead = {"open": -0.5, "both": -0.5, "shrug": -0.4, "count": -0.5}[kind]
     states = {s: _hand_state(p, s, f0) for s in sides}
     own = _own(p)
+    # No two alike: how far out, how high and where the beat falls are drawn for each gesture (from who it is
+    # and when, so a scene builds the same twice). Three `open`s of one shape and length read as a loop.
+    vary = random.Random(f"{p.id} {kind} {f0}")
+    out, high, beat = vary.uniform(-0.03, 0.07), vary.uniform(0.82, 1.14), vary.uniform(0.36, 0.64)
+    lead = sides[0]
+    if kind == "shrug":
+        p._accent(f0, up, f1, pitch=-1.2)
+    elif kind == "both":
+        p._accent(f0, up, f1, pitch=1.0)
+    else:  # (one hand: the chest turns a little to that side and leans to it. Not far forward: the chest takes
+        # the other hand with it, and a hand resting in a lap is pushed into the thigh)
+        p._accent(f0, up, f1, pitch=0.9 * high, roll=-1.2 * lead, yaw=3.2 * lead)
+    p.moves.append(("gesture", f0, f1 + n(11)))
     for s in sides:
-        wrist = Vector(p.SH[s]) + Vector((s * wide * L, ahead * L, lift * L))
+        wrist = Vector(p.SH[s]) + Vector((s * (wide + out) * L, ahead * L, lift * high * L))
         if kind == "count":
             lay = lambda f, s=s: (own @ Vector((-s, 0, 0)), own @ Vector((0, -0.45, 0.9)))  # noqa: E731
         else:
-            # (the palm faces in and a little up, the thumb on top: an open hand offered. Turned palm up the
-            # hand twists a quarter turn and more on the forearm, and the cuff wrings like a cloth)
-            tilt = 0.55 if kind == "shrug" else 0.2
-            lay = lambda f, s=s, tilt=tilt: (own @ Vector((-s, 0, tilt)),  # noqa: E731
-                                             own @ Vector((s * (0.15 + tilt * 0.5), -1, 0.1)))
+            # (the palm faces in and up and the fingers point out and up from the wrist, so the palm and the
+            # spread of the fingers show from in front: with the fingers pointing straight ahead and the palm
+            # facing in, a camera in front saw a row of fingertips, and on a hand made cupped a claw. Not
+            # palm full up: the hand twists a quarter turn and more on the forearm, and the cuff wrings like
+            # a cloth)
+            if kind == "shrug":
+                lay = lambda f, s=s: (own @ Vector((-s, 0, 0.55)), own @ Vector((s * 0.425, -1, 0.1)))  # noqa: E731
+            else:
+                lay = lambda f, s=s: (own @ Vector((-s, 0, 0.7)), own @ Vector((s * 0.8, -1, 0.3)))  # noqa: E731
         pole = p._mirror((0.3, 1, -0.7) if kind == "shrug" else (0.5, 1, -0.3), s)
         name = "left" if s > 0 else "right"
         p.hand_shape(f0, up, "point" if kind == "count" else "open", name)
         late = n(2) if s != sides[0] else 0  # (the second hand is a little behind the first)
         p._arm_key(s, up + late, wrist, pole, lay, free=True)
         if f1 - up >= n(10):
-            mid = (up + f1) // 2
+            mid = up + int(round((f1 - up) * beat))
+            mid = max(up + n(3), min(f1 - n(3), mid))
             p._arm_key(s, mid - n(2), wrist, pole, lay, free=True)
             p._arm_key(s, mid + n(2), wrist + Vector((0, -0.02, -0.035)), pole, lay, free=True)
-        p._arm_key(s, f1, wrist, pole, lay, free=True)
+        # (by the end of the hold the hand has drifted out and up a little: held on one spot it is a prop. Not
+        # down: a gesture beside a table ended 3 cm into its top)
+        p._arm_key(s, f1, wrist + Vector((s * 0.014, 0.004, 0.008)), pole, lay, free=True)
         _hand_home(p, s, f1 + n(11) + late, states[s])
     if kind == "shrug":  # the head tips with it
         d = p.neck.delta_rotation_euler.copy()
@@ -265,7 +315,7 @@ def present(p, f0: int, f1: int, target, hand: str | None = None, turn: float = 
     p.neck.keyframe_insert("rotation_euler", frame=stay)
     for s in (1, -1):
         p.pupils[s].keyframe_insert("location", frame=stay)
-    p.point(f0 + n(3), f1, target, hand, True)
+    p.point(f0 + n(3), f1, target, hand, True, accent=False)
 
 
 def dust_hands(p, f0: int, f1: int):
@@ -407,6 +457,51 @@ def _palm_now(p, s):
     return (spin @ p.palm[s]).normalized(), (spin @ p.hand_way[s]).normalized()
 
 
+def mug_handoffs(hand, table):
+    """Finish the kitchen mug after all wrist and body keys are in place."""
+    scene = bpy.context.scene
+    # The kitchen keys all three axes together. A carry alone has no table keys.
+    scale = next((fc for fc in kit.fcurves(table) if fc.data_path == "scale"), None)
+    if scale is None:
+        return
+    points = list(scale.keyframe_points)
+    switches = {a.co.x + .5 for a, b in zip(points, points[1:])
+                if b.co.x == a.co.x + 1 and a.co.y != b.co.y}
+    if not switches:
+        return
+
+    # Before stepping visibility both copies have nonzero scale at the
+    # midpoint. Read the hand's world turn without the shrinking scale.
+    frame, sub = scene.frame_current, scene.frame_subframe
+    poses = {}
+    pour = next((child for child in hand.children if child.name.endswith("_pour")), hand)
+    for mid in sorted(switches):
+        # The mug can stand somewhere else after a carry: read its rest on each side of the switch.
+        for near in (mid - .5, mid + .5):
+            scene.frame_set(int(near))
+            poses[near] = table.location.copy(), table.rotation_euler.copy()
+        standing = mid + .5 if table.scale.x > .5 else mid - .5
+        scene.frame_set(math.floor(mid), subframe=.5)
+        world = pour.matrix_world.copy()
+        poses[mid] = world.translation, world.to_euler("XYZ", poses[standing][1])
+    for fc in kit.fcurves(hand) + kit.fcurves(table):
+        if fc.data_path != "scale":
+            continue
+        for point in fc.keyframe_points:
+            point.interpolation = "CONSTANT"
+            if point.co.x - .5 in switches:
+                point.co.x -= .5
+        fc.update()
+    for t, (loc, rot) in sorted(poses.items()):
+        key(table, "location", t, loc)
+        key(table, "rotation_euler", t, rot)
+    for fc in kit.fcurves(table):
+        if fc.data_path in ("location", "rotation_euler"):
+            for point in fc.keyframe_points:
+                point.interpolation = "LINEAR"
+    scene.frame_set(frame, subframe=sub)
+
+
 def carry(p, ob, f: int, hand: str = "left", radius: float = 0.04):
     """From frame f the character carries `ob` (a cup, upright) in a hand held in front of them, and that arm
     stays out of a walk's swing. The cup rides the hand bone: a mug by its handle, the fist closed on it and the
@@ -431,12 +526,18 @@ def carry(p, ob, f: int, hand: str = "left", radius: float = 0.04):
     p.carried_all.append(p.carrying[s])
 
 
+def _stood_before(ob, f) -> bool:
+    """Whether a table copy was already in view on some key before frame f."""
+    return any(fc.data_path == "scale" and any(k.co.x < f and k.co.y > .5 for k in fc.keyframe_points)
+               for fc in kit.fcurves(ob))
+
+
 def put_down(p, ob_hand, ob_table, spot, f0: int, f1: int, hand: str = "left", lean: float = 9.0, rest=None):
     """The hand that carries `ob_hand` takes it to `spot` (a point in the room: the middle of the thing as it
     stands there) by f1 and lets go: from then `ob_table` stands there and the hand goes back to the side. The
     chest leans to it a little. Raises if the arm is too short from where they stand. Someone sitting at a
-    table has no side to drop a hand to (the table is over it): with `rest(side)`, a point on the table top,
-    the hand lies flat there afterwards, and the other hand stays where it lies on the table while the chest
+    table has no side to drop a hand to (the table is over it). The hand lies flat at `rest(side)`, or at
+    `rest(side, edge=True)` if the mug occupies that spot. The other hand stays where it lies while the chest
     leans (it hangs from the chest, and went down through the table top with it)."""
     s = _side(hand)
     sc = bpy.context.scene
@@ -519,20 +620,35 @@ def put_down(p, ob_hand, ob_table, spot, f0: int, f1: int, hand: str = "left", l
     key(ob_hand, "scale", f1 + 1, (0, 0, 0))
     sc.frame_set(f1)
     bpy.context.view_layer.update()
-    ob_table.location = spot
-    ob_table.rotation_euler = (ob_table.rotation_euler.x, ob_table.rotation_euler.y,
-                               ob_hand.matrix_world.to_euler().z if ob_hand.get("handle") else p.root.matrix_world.to_euler().z)
+    turn = (ob_table.rotation_euler.x, ob_table.rotation_euler.y,
+            ob_hand.matrix_world.to_euler().z if ob_hand.get("handle") else p.root.matrix_world.to_euler().z)
+    if _stood_before(ob_table, f1):
+        # (it was picked up from somewhere: it goes on standing there until then, and here only from now on)
+        for attr, value in (("location", spot), ("rotation_euler", turn)):
+            key(ob_table, attr, f1 - 1)
+            key(ob_table, attr, f1, value)  # (while it is hidden: its scale grows from here to the next frame)
+        for fc in kit.fcurves(ob_table):
+            if fc.data_path in ("location", "rotation_euler"):
+                for point in fc.keyframe_points:
+                    point.interpolation = "CONSTANT"
+    else:
+        ob_table.location, ob_table.rotation_euler = spot, turn
     p.carrying.pop(s, None)
     key(ob_table, "scale", f1, (0, 0, 0))
     key(ob_table, "scale", f1 + 1, (1, 1, 1))
     p.events.append({"frame": f1, "kind": "put_down"})
-    # let go, and back to the side
+    seated = p.posture == "sit" and rest is not None and p.fingers.get(s) and p.table is not None
+    # When the mug occupies the hand's usual place, withdraw towards the actor
+    # before the fingers unfold, then rest just the fingers on the near edge.
+    home = rest(s) if seated else None
+    crowded = seated and ob_hand.get("handle") and (home.xy - spot.xy).length < ob_hand["rim"] + p.hand_len
+    withdrawn = f1 + n(6 if crowded else 3)
+    retreat = Vector((-s * 0.045, 0.105, 0.015)) if crowded else Vector((0, 0.02, 0.01))
     p.hand_shape(f1 + n(1), f1 + n(5), "relaxed", hand)
-    p._arm_key(s, f1 + n(3), at + Vector((0, 0.02, 0.01)), pole, lay)
+    p._arm_key(s, withdrawn, at + retreat, pole, lay)
     p.busy.discard(s)
     if p.carry_spans.get(s):
         p.carry_spans[s][-1][1] = f1
-    seated = p.posture == "sit" and rest is not None and p.fingers.get(s) and p.table is not None
     if not seated:
         down, elbow = p._down(s)
         # (out round the belly on the way back to the side, not through it)
@@ -546,9 +662,9 @@ def put_down(p, ob_hand, ob_table, spot, f0: int, f1: int, hand: str = "left", l
         if p._on_table(-s, f0 - lag):  # the other hand stays on the table under the leaning chest
             stay, other = p._stays(-s, f0 - lag), p._hands_now(f0 - lag)[-s][1]
             p._hands_path({-s: [(f0 - lag, stay, other, 0), (end, stay, other, 0)]})
-        lie = p._flat_on(s, rest(s))
-        now, was = p._hands_now(f1 + n(3))[s]
-        p._hands_path({s: [(f1 + n(3), now, was, 0), (f1 + n(14), lie, (1, 0.3, -0.8), 0.04), (end, lie, (1, 0.3, -0.8), 0)]})
+        lie = p._flat_on(s, rest(s, edge=True) if crowded else home)
+        now, was = p._hands_now(withdrawn)[s]
+        p._hands_path({s: [(withdrawn, now, was, 0), (f1 + n(14), lie, (1, 0.3, -0.8), 0.04), (end, lie, (1, 0.3, -0.8), 0)]})
         p.hand_shape(f1 + n(5), f1 + n(12), "flat", hand)
         p.arm_pose = "table"
     p.swung = {}
@@ -705,7 +821,8 @@ def take_up(p, ob_hand, ob_table, f0: int, f1: int, hand: str = "left", lift: bo
     spot = ob_table.matrix_world.translation.copy()
     sh = p.spine.matrix_world @ Vector(p.SH[s])
     if handle:
-        if ob_table.animation_data is None or not any(fc.data_path == "scale" for fc in kit.fcurves(ob_table)):
+        returning = ob_table.animation_data is not None and any(fc.data_path == "scale" for fc in kit.fcurves(ob_table))
+        if not returning:
             to = spot - sh
             ob_table.rotation_euler = (0, 0, math.atan2(-to.y, -to.x) - math.radians(18 * s))  # (a little off the line: a wrist is not a rod)
             bpy.context.view_layer.update()
@@ -770,9 +887,14 @@ def take_up(p, ob_hand, ob_table, f0: int, f1: int, hand: str = "left", lift: bo
     p.holding[s] = False
     # to the handle: up off the table and round to it from the handle's side, the hand opening, then closing on it
     back = inv @ (-way * 0.07 + Vector((0, 0, 0.035)))
+    # A returned mug keeps its turn. Stay a radius back from the bar until
+    # the closing fingers can pass beside the wall of the cup.
+    clear = inv @ (-way * ob_hand["rim"]) if handle and returning and seated and not held else None
     for f in range(f0 + 1, f1):
         u = _ease((f - f0) / (f1 - f0))
         off = back * math.sin(math.pi * u) * (1 - u) * (0.0 if held else 2.0)   # (most of it early: up, then round to the handle)
+        if clear is not None:
+            off += clear * _ease(2 * (f - f0) / (f1 - f0)) * _ease((f1 - f) / n(3))
         p._arm_key(s, f, start.lerp(at, u) + off, pole, reach_lay)
     p._arm_key(s, f1, at, pole, reach_lay)
     bone = p.rig.pose.bones["hand." + ("L" if s > 0 else "R")]

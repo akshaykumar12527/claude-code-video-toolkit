@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect a pose</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; --accent: #ffcb89 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #10191c; color: #f9f4e8 }
+  main { width: min(100%, 1300px); padding: 16px; margin: auto }
+  header, footer, #parts { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
+  header { justify-content: space-between; margin-bottom: .8rem }
+  h1 { font-size: 1.15rem; margin: 0 }
+  canvas { width: 100%; height: max(300px, calc(100svh - 220px)); display: block; cursor: grab; touch-action: none;
+    border-radius: 9px; background: radial-gradient(ellipse at 42% 42%, #426162, #1d343a 70%, #13272b) }
+  canvas:active { cursor: grabbing }
+  footer { margin-top: .75rem }
+  label { display: flex; flex: 1 1 145px; align-items: center; gap: .5rem }
+  input { flex: 1; min-width: 70px; height: 38px; accent-color: var(--accent) }
+  output { margin-left: auto; font: .9rem ui-monospace, monospace; color: var(--accent) }
+  button { font: inherit; border: 1px solid #536267; background: #1a2a30; border-radius: 6px; min-height: 44px; padding: 0 .85rem; cursor: pointer }
+  button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: #231912 }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  p { color: #c1ccce; font-size: .94rem }
+  #time { display:flex; flex-wrap:wrap; align-items:center; gap: .55rem; margin-top:.8rem }
+  #time label { min-width:min(100%,200px) }
+  #time span { min-width:6.5rem; text-align:right; font: .9rem ui-monospace, monospace; color: var(--accent) }
+  body:has(#time:not([hidden])) canvas { height:max(300px, calc(100svh - 300px)) }
+  @media(max-width:550px){
+    #time label { flex-basis:100%; order:1 }
+    #time span { min-width:0; margin-left:auto }
+    body:has(#time:not([hidden])) canvas { height:max(260px, calc(100svh - 350px)) }
+  }
+  #message { color: var(--accent) }
+  [hidden] { display: none !important }
+  @media (max-width: 500px) { main { padding: 10px } canvas { height: max(300px, calc(100svh - 320px)) } button { padding: 0 .7rem } }
+</style>
+<main>
+<header>
+  <h1>Inspect a pose</h1>
+  <div id="parts" role="group" aria-label="Visible meshes" hidden>
+    <button aria-pressed="true">Together</button>
+    <button aria-pressed="false">Base</button>
+    <button aria-pressed="false">Detail</button>
+  </div>
+</header>
+<p id="message" role="status">Opening the model…</p>
+<canvas tabindex="0" role="img" aria-label="Rotatable clay study" aria-describedby="hint" hidden></canvas>
+<div id="time" hidden>
+  <button id="play">Play</button>
+  <button id="slow" aria-pressed="false">Half speed</button>
+  <label>Frame <input type="range" id="frame" step="1" min="0" value="0"></label>
+  <span id="counter"></span>
+</div>
+<footer hidden>
+  <label>Zoom <input id="zoom" type="range" min="1" max="4" value="1" step=".05"></label>
+  <label>Light <input id="light" type="range" min="-150" max="150" value="-38"></label>
+  <button id="pan" aria-pressed="false">Pan</button>
+  <button id="reset">Reset</button>
+  <button id="still">Save PNG</button>
+  <output aria-live="off"></output>
+</footer>
+<p id="hint">Drag or use the arrow keys to turn the model. Select Pan to move it. Home resets the view. Save PNG pauses the action and keeps the background transparent. This HTML file contains the 3D geometry.</p>
+<noscript>Enable JavaScript to inspect the model.</noscript>
+</main>
+<script type="application/octet-stream" id="data">{{MESH}}</script>
+<script id="vertex" type="text/plain">#version 300 es
+precision highp float;
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+uniform vec2 rotation, focal, offset;
+uniform vec4 sphere;
+out vec3 axis;
+vec3 camera(vec3 a) {
+    vec2 c=cos(rotation),s=sin(rotation);
+    float z=-s.x*a.x-c.x*a.y;
+    return vec3(c.x*a.x-s.x*a.y,c.y*a.z-s.y*z,c.y*z+s.y*a.z);
+}
+void main() {
+    vec3 v=camera((position-sphere.xyz)/sphere.w);
+    axis=camera(normal);
+    // Focal length 3, 5% padding. The closest point is more than two radii away.
+    float depth=length(vec2(1.,3./.9))-v.z;
+    gl_Position=vec4(focal*v.xy+offset*depth,(depth-3.5)*2.,depth);
+}
+</script>
+<script id="fragment" type="text/plain">#version 300 es
+precision highp float;
+in vec3 axis;
+uniform vec3 clay;
+uniform float angle;
+out vec4 colour;
+void main(){
+    vec3 n=normalize(axis+vec3(0.,0.,1e-6));
+    vec3 light=normalize(vec3(sin(angle),.82,cos(angle)));
+    float fill=.20+.12*(n.y+.6);
+    float key=max(0.,.16+.84*dot(n,light));
+    float shine=pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),30.);
+    float rim=pow(max(0.,dot(n,normalize(vec3(.86,.64,-.42)))),3.);
+    vec3 rgb=clay*(fill+key*vec3(1.,.92,.84))+shine*.14+rim*vec3(.30,.39,.43);
+    colour=vec4(pow(rgb,vec3(1./2.2)),1.);
+}
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), message=$('#message');
+function fail(){
+    canvas.hidden=$('footer').hidden=$('#parts').hidden=$('#time').hidden=true;
+    message.hidden=false;
+    message.textContent='Cannot display this model. Use the complete HTML file in a browser with WebGL 2 and gzip decompression.';
+}
+async function openModel() {
+    const {vertices,indices,split,views,first,fps,patches=[0]}={{SETTINGS}};
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+    if(!gl || !window.DecompressionStream) return fail();
+    canvas.addEventListener('webglcontextlost',fail);
+    const bytes=Uint8Array.from(atob($('#data').textContent),c=>c.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const raw=await new Response(stream).arrayBuffer();
+    const frames=patches.length, offsets=[0], stride=vertices*3;
+    for(const n of patches) offsets.push(offsets[offsets.length-1]+2*n);
+    const bytesUsed=(indices+offsets[frames])*4;
+    if(raw.byteLength!==bytesUsed+frames*vertices*9) return fail();
+    const edits=new Uint32Array(raw,indices*4,offsets[frames]);
+    const positions=new Int16Array(raw,bytesUsed,stride*frames);
+    const normals=new Int8Array(raw,bytesUsed+2*stride*frames,stride*frames);
+    // Reconstruct successive poses in place. Assignment wraps at 16 and 8 bits.
+    for(let i=stride;i<positions.length;i++){
+        positions[i]+=positions[i-stride];
+        normals[i]+=normals[i-stride];
+    }
+    const faces=new Uint32Array(indices), deltas=new Int32Array(raw,0,indices);
+    let at=0;
+    for(let i=0;i<indices;i++){
+        at+=deltas[i];
+        if(at<0 || at>=vertices) return fail();
+        faces[i]=at;
+    }
+    const program=gl.createProgram();
+    function attach(type,source) {
+        const shader=gl.createShader(type);
+        gl.shaderSource(shader,$(source).textContent);
+        gl.compileShader(shader);
+        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error('Shader failed');
+        gl.attachShader(program,shader);
+        gl.deleteShader(shader);
+    }
+    attach(gl.VERTEX_SHADER,'#vertex');
+    attach(gl.FRAGMENT_SHADER,'#fragment');
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return fail();
+    gl.useProgram(program);
+    function upload(target,data) {
+        const buffer=gl.createBuffer();
+        gl.bindBuffer(target,buffer);
+        gl.bufferData(target,data,frames>1?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+        return buffer;
+    }
+    const indexBuffer=upload(gl.ELEMENT_ARRAY_BUFFER,faces);
+    const positionBuffer=upload(gl.ARRAY_BUFFER,positions.subarray(0,stride));
+    gl.vertexAttribPointer(0,3,gl.SHORT,false,0,0);
+    gl.enableVertexAttribArray(0);
+    const normalBuffer=upload(gl.ARRAY_BUFFER,normals.subarray(0,stride));
+    gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+    gl.enableVertexAttribArray(1);
+    gl.enable(gl.DEPTH_TEST);
+    const uniform=name=>gl.getUniformLocation(program,name), radians=Math.PI/180;
+    const buttons=[...document.querySelectorAll('#parts button')], zoom=$('#zoom'), light=$('#light');
+    let which=0, yaw=-24, pitch=9, queued=0, xOffset=0, yOffset=0;
+    let freeze=()=>{};
+    if(frames>1){
+        const clock=$('#time'), range=$('#frame'), play=$('#play'), slow=$('#slow');
+        const work=edits.length?faces.slice():null;
+        let current=0, start=0, origin=null, playing=false, speed=1, animation=0;
+        document.title=$('h1').textContent='Inspect a movement';
+        range.max=frames-1;
+        clock.hidden=false;
+        function label(){
+            const text=(first+current)+' / '+(first+frames-1);
+            range.value=current;
+            range.setAttribute('aria-valuetext','Frame '+(first+current));
+            $('#counter').textContent=text;
+            play.textContent=playing?'Pause':current===frames-1?'Replay':'Play';
+        }
+        function show(index){
+            if(index===current) return;
+            if(work && (patches[index]||patches[current])){
+                work.set(faces);
+                for(let j=offsets[index];j<offsets[index+1];j+=2) work[edits[j]]=edits[j+1];
+                gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
+                gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,work);
+            }
+            const a=stride*index,b=a+stride;
+            gl.bindBuffer(gl.ARRAY_BUFFER,positionBuffer);
+            gl.bufferSubData(gl.ARRAY_BUFFER,0,positions.subarray(a,b));
+            gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);
+            gl.bufferSubData(gl.ARRAY_BUFFER,0,normals.subarray(a,b));
+            current=index;
+            label();
+            update();
+        }
+        function pause(){
+            playing=false;
+            cancelAnimationFrame(animation);
+            label();
+        }
+        function tick(time){
+            if(!playing||canvas.hidden) return;
+            // A callback timestamp may precede the click in this refresh.
+            if(origin===null) origin=time;
+            const elapsed=Math.max(0,time-origin);
+            show(Math.min(frames-1,start+Math.floor(elapsed*fps*speed/1000)));
+            if(current===frames-1) pause();
+            else animation=requestAnimationFrame(tick);
+        }
+        function run(){
+            origin=null;
+            start=current;
+            playing=true;
+            label();
+            cancelAnimationFrame(animation);
+            animation=requestAnimationFrame(tick);
+        }
+        freeze=pause;
+        play.onclick=()=>{
+            if(playing) return pause();
+            if(current===frames-1) show(0);
+            run();
+        };
+        range.oninput=()=>{ const index=Number(range.value); pause(); show(index) };
+        slow.onclick=()=>{
+            speed=speed===1?.5:1;
+            slow.setAttribute('aria-pressed',String(speed===.5));
+            if(playing) run();
+        };
+        document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause() });
+        label();
+    }
+    const pan=$('#pan');
+    function panning(){ return pan.getAttribute('aria-pressed')==='true' }
+    pan.onclick=()=>pan.setAttribute('aria-pressed',String(!panning()));
+    function paint(dx,dy){
+        const ratio=Math.min(2,window.devicePixelRatio || 1,2048/Math.max(1,canvas.clientWidth,canvas.clientHeight));
+        const w=Math.max(1,Math.round(canvas.clientWidth*ratio)), h=Math.max(1,Math.round(canvas.clientHeight*ratio));
+        if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
+        gl.viewport(0,0,w,h);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const f=3*Math.min(w,h)*Number(zoom.value);
+        gl.uniform2f(uniform('focal'),f/w,f/h);
+        gl.uniform2f(uniform('rotation'),yaw*radians,pitch*radians);
+        gl.uniform2f(uniform('offset'),xOffset+2*dx/w,yOffset+2*dy/h);
+        gl.uniform1f(uniform('angle'),Number(light.value)*radians);
+        gl.uniform4fv(uniform('sphere'),views[which]);
+        if(which!==2){
+            gl.uniform3f(uniform('clay'),.70,.57,.44);
+            gl.drawElements(gl.TRIANGLES,split,gl.UNSIGNED_INT,0);
+        }
+        if(which!==1 && split<indices){
+            gl.uniform3f(uniform('clay'),.33,.092,.032);
+            gl.drawElements(gl.TRIANGLES,indices-split,gl.UNSIGNED_INT,split*4);
+        }
+    }
+    function draw(){
+        queued=0;
+        if(canvas.hidden) return;
+        paint(0,0);
+        $('output').value=Math.round(yaw)+'° / '+Math.round(pitch)+'°';
+        if(gl.getError()!==gl.NO_ERROR) fail();
+    }
+    // A small triangle can disappear between sample centres. Accumulate four
+    // positions within a pixel for a still. Playback keeps its usual rate.
+    function still(){
+        const sums=new Uint16Array(canvas.width*canvas.height*4);
+        const pixels=new Uint8Array(sums.length);
+        const {width:w,height:h}=canvas;
+        for(const [x,y] of [[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]){
+            paint(x,y);
+            if(gl.drawingBufferWidth!==w || gl.drawingBufferHeight!==h) throw Error();
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            if(gl.getError()!==gl.NO_ERROR || gl.isContextLost()) throw Error();
+            for(let i=0;i<pixels.length;i++) sums[i]+=pixels[i];
+        }
+        // Opaque fragments over transparent black give premultiplied colours.
+        // ImageData takes straight colour and starts at the top of the image.
+        const image=new ImageData(w,h), data=image.data;
+        for(let y=0;y<h;y++){
+            let dest=(h-1-y)*w*4;
+            for(let i=y*w*4;i<(y+1)*w*4;i+=4,dest+=4){
+                const alpha=sums[i+3];
+                if(!alpha) continue;
+                for(let j=0;j<3;j++) data[dest+j]=255*sums[i+j]/alpha;
+                data[dest+3]=alpha/4;
+            }
+        }
+        const output=document.createElement('canvas');
+        output.width=w;output.height=h;
+        output.getContext('2d').putImageData(image,0,0);
+        return new Promise(resolve=>output.toBlob(resolve,'image/png'));
+    }
+    const save=$('#still');
+    let saving=false;
+    save.onclick=async()=>{
+        if(saving || canvas.hidden) return;
+        saving=true;
+        save.setAttribute('aria-disabled','true');
+        try{
+            message.hidden=true;
+            freeze();
+            cancelAnimationFrame(queued);
+            draw();
+            if(canvas.hidden) return;
+            const number=frames>1?'-'+(first+Number($('#frame').value)):'';
+            const name=['pose','base','detail'][which]+number+'.png';
+            let pending;
+            try{pending=still()}
+            finally{draw()}
+            const blob=await pending;
+            if(!blob) throw Error();
+            const link=document.createElement('a');
+            link.download=name;
+            link.href=URL.createObjectURL(blob);
+            setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+            link.click();
+        }catch(error){
+            if(!canvas.hidden){
+                message.textContent='Could not save this view. Try a smaller window.';
+                message.hidden=false;
+            }
+        }finally{
+            saving=false;
+            save.removeAttribute('aria-disabled');
+        }
+    };
+    function update(){
+        if(!queued) queued=requestAnimationFrame(draw);
+    }
+    function reset(){
+        xOffset=yOffset=0; pan.setAttribute('aria-pressed','false');
+        yaw=-24; pitch=9; zoom.value=1; light.value=-38; update();
+    }
+    function shift(x,y){
+        const clamp=value=>Math.max(-3,Math.min(3,value));
+        xOffset=clamp(xOffset+x);yOffset=clamp(yOffset+y);update();
+    }
+    function turn(x,y){
+        yaw=((yaw+x)%360+540)%360-180;
+        pitch=Math.max(-90,Math.min(90,pitch+y));
+        update();
+    }
+    let drag=null;
+    function start(e){
+        if(drag || e.button!==0) return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+        if(e.pointerId!==undefined) canvas.setPointerCapture(e.pointerId);
+    }
+    function move(e){
+        if(!drag || drag.id!==e.pointerId) return;
+        const x=e.clientX-drag.x,y=drag.y-e.clientY;
+        if(panning()) shift(2*x/canvas.clientWidth,2*y/canvas.clientHeight);
+        else turn(x*.52,-y*.52);
+        drag.x=e.clientX;drag.y=e.clientY;
+    }
+    function end(e){ if(drag && e.pointerId===drag.id) drag=null }
+    canvas.onpointerdown=canvas.onmousedown=start;
+    canvas.onpointermove=move;
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end;
+    window.addEventListener('mousemove',move);
+    window.addEventListener('mouseup',end);
+    window.addEventListener('blur',()=>{drag=null});
+    canvas.onkeydown=e=>{
+        if(e.altKey || e.ctrlKey || e.metaKey) return;
+        const keys={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,10],ArrowDown:[0,-10]};
+        if(e.key==='Home'){e.preventDefault();reset()}
+        if(Object.hasOwn(keys,e.key)){
+            e.preventDefault();
+            const [x,y]=keys[e.key];
+            if(panning()) shift(x*.01,y*.01);
+            else turn(x,-y);
+        }
+    };
+    buttons.forEach((b,i)=>b.onclick=()=>{
+        which=i;
+        buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+        xOffset=yOffset=0;zoom.value=1;update();
+    });
+    zoom.oninput=light.oninput=update;
+    $('#reset').onclick=reset;
+    message.hidden=true;
+    canvas.hidden=$('footer').hidden=false;
+    $('#parts').hidden=views.length===1;
+    new ResizeObserver(update).observe(canvas);
+    update();
+}
+openModel().catch(fail);
+</script>
+</html>

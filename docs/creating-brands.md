@@ -127,11 +127,16 @@ rest, and a **close** that leaves it. The folder holds the clips and `ident.json
 | `hit_frame` | The frame of the hit, where the sound lands |
 | `title_frame` | The first frame from which the picture is at rest: a title may come in from here |
 | `alpha_ground` | `dark` or `light`: the ground a transparent clip was lit for |
+| `ground` | `light` for a clip drawn on a light ground. A template lays its text over the clip in the ink that reads there. Left out, the clip is taken as dark |
+| `made_by` | What made the entry, so it can be made again |
 
 The clips are small, so they are kept in git with the brand. How they are made is up to you: any tool that writes
 an MP4 will do. `examples/blender-ident` builds both from the mark's SVG in Blender (optional), and its `build.py`
-writes this folder and measures `hit_frame` and `title_frame` from the rendered clips. `brands/video-toolkit/ident/`
-is a filled slot to look at.
+writes this folder and measures `hit_frame` and `title_frame` from the rendered clips. `examples/manim-ident` does
+the same in 2D with Manim (optional, experimental): its `build.py` renders one scene as the open and another as
+the close, in both shapes with sound, and adds the entry beside the ones already there. Neither build removes an
+ident the other made. `brands/video-toolkit/ident/` is a filled slot to look at: `clap` and `key` from Blender on
+a dark stage, `manim` from Manim on a light ground.
 
 ### Which templates read it
 

@@ -43,7 +43,12 @@ export const read = (id, short) => {
 const dir = mkdtempSync(join(tmpdir(), 'howto-timeline-'));
 try {
   const out = join(dir, 'timeline.mjs');
-  const result = await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
+  const result = await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
+    // an episode with screen scenes imports its kit and lib/components, which have no node_modules of their own:
+    // resolve their packages from the project's, and give the bundle a `require` for the ones that are CommonJS
+    nodePaths: [join(root, 'node_modules')],
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  });
   writeFileSync(out, result.outputFiles[0].text);
   const { read } = await import(pathToFileURL(out).href);
   const argv = process.argv.slice(2);

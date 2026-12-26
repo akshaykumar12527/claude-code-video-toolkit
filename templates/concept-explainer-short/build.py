@@ -22,6 +22,7 @@ import json
 import math
 import os
 import platform
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -52,7 +53,7 @@ except ImportError as e:
 HERE = Path(__file__).resolve().parent
 TEXT_CACHE = HERE / ".text_cache"
 
-CONFIG = json.loads((HERE / "config.json").read_text())
+CONFIG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 FMT = CONFIG["format"]
 PALETTE = CONFIG["palette"]
 CAPTIONS = CONFIG.get("captions", {})
@@ -75,9 +76,24 @@ _FONT_CANDIDATES = {
               "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
     "Windows": ["C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/arial.ttf"],
 }
+# config.json "font": a font file tried before the defaults, which have no CJK or Thai glyphs. A path in the
+# project, an absolute path or a file name Pillow finds in the system's font folders; "fontIndex" picks the
+# face in a .ttc collection
+FONT = CONFIG.get("font") or ""
+FONT_INDEX = int(CONFIG.get("fontIndex", 0))
+FONT_KEY = f"|{FONT}#{FONT_INDEX}" if FONT else ""   # text drawn in another font is cached apart
+_font_missing: list[str] = []
 
 
 def _load_font(size: int):
+    if FONT:
+        path = HERE / FONT if (HERE / FONT).is_file() else FONT
+        try:
+            return ImageFont.truetype(str(path), size, index=FONT_INDEX)
+        except OSError:
+            if not _font_missing:
+                _font_missing.append(FONT)
+                print(f"[font {FONT} could not be loaded; using the default fonts]")
     for path in _FONT_CANDIDATES.get(platform.system(), []):
         try:
             return ImageFont.truetype(path, size)
@@ -99,7 +115,7 @@ def render_caption_png(txt: str) -> str:
     size = CAPTIONS.get("size", 80)
     fill = CAPTIONS.get("fill", "#FFFFFF")
     TEXT_CACHE.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"{txt}|{size}|{fill}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"{txt}|{size}|{fill}{FONT_KEY}".encode()).hexdigest()[:16]
     path = TEXT_CACHE / f"{key}.png"
     if path.exists():
         return str(path)
@@ -127,10 +143,32 @@ def render_caption_png(txt: str) -> str:
     return str(path)
 
 
+# Chinese and Japanese are written without spaces and break between any two characters, except that a closing
+# mark stays with the character before it and an opening mark with the one after
+_CJK = r"\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef"   # CJK marks, kana, ideographs, full-width forms
+_PIECE = re.compile(f"[{_CJK}]|[^{_CJK}]+")   # one CJK character, or a run of anything else (a Latin word, 100%)
+_CLOSING = set("，。、；：！？）」』》〉】〕…ー,.;:!?)%")
+_OPENING = set("（「『《〈【〔(")
+
+
+def _pieces(text: str) -> list[tuple[str, bool]]:
+    """Text as the pieces a line may break between, each with whether a space comes before it"""
+    out: list[tuple[str, bool]] = []
+    for word in text.split():
+        glued: list[str] = []
+        for p in _PIECE.findall(word):
+            if glued and (p[0] in _CLOSING or glued[-1][-1] in _OPENING):
+                glued[-1] += p
+            else:
+                glued.append(p)
+        out += [(p, i == 0) for i, p in enumerate(glued)]
+    return out
+
+
 def _wrap(draw, text: str, font, max_w: int) -> list[str]:
-    words, lines, cur = text.split(), [], ""
-    for w in words:
-        cand = (cur + " " + w).strip()
+    lines, cur = [], ""
+    for w, spaced in _pieces(text):
+        cand = cur + " " + w if cur and spaced else cur + w
         if cur and draw.textbbox((0, 0), cand, font=font)[2] > max_w:
             lines.append(cur)
             cur = w
@@ -144,7 +182,7 @@ def _wrap(draw, text: str, font, max_w: int) -> list[str]:
 def headline_png(text: str, size: int, fill: str, max_w: int, shadow: bool = True) -> str:
     """Wrapped headline with a soft shadow, transparent background, cached."""
     TEXT_CACHE.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"hl|{text}|{size}|{fill}|{max_w}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"hl|{text}|{size}|{fill}|{max_w}{FONT_KEY}".encode()).hexdigest()[:16]
     path = TEXT_CACHE / f"{key}.png"
     if path.exists():
         return str(path)
@@ -231,7 +269,7 @@ def placeholder_png(scene: dict, idx: int) -> str:
     the project renders before any Ideogram/LTX generation has happened."""
     TEXT_CACHE.mkdir(parents=True, exist_ok=True)
     accent = PALETTE["accent1"] if idx % 2 == 0 else PALETTE["accent2"]
-    key = hashlib.sha1(f"ph|{scene['slug']}|{accent}|{W}x{H}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"ph|{scene['slug']}|{accent}|{W}x{H}{FONT_KEY}".encode()).hexdigest()[:16]
     path = TEXT_CACHE / f"{key}.png"
     if path.exists():
         return str(path)
@@ -358,7 +396,7 @@ def estimate_duration(text: str) -> float:
 
 
 def build() -> None:
-    doc = json.loads((HERE / "scenes.json").read_text())
+    doc = json.loads((HERE / "scenes.json").read_text(encoding="utf-8"))
     scenes = doc["scenes"]
     title_card = doc.get("titleCard") or None
     dur_path = HERE / "vo_durations.json"
@@ -468,4 +506,6 @@ def build() -> None:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows consoles default to cp1252
+        stream.reconfigure(encoding="utf-8", errors="replace")
     build()

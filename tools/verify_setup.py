@@ -397,6 +397,14 @@ def main():
         print(f"Modal ({modal_configured}/{len(modal_env)} tools):")
         for t in modal_env:
             print(f"  {'[x]' if t['ok'] else '[ ]'} {t['name']}: {t['detail']}")
+    # The endpoints are deployed with requires_proxy_auth=True (docs/modal-setup.md).
+    proxy_token = bool(os.getenv("MODAL_PROXY_TOKEN_ID") and os.getenv("MODAL_PROXY_TOKEN_SECRET"))
+    results["modal_proxy_token"] = proxy_token
+    if verbose and modal_configured:
+        print(f"  {'[x]' if proxy_token else '[ ]'} Proxy token: "
+              + ("set" if proxy_token else
+                 "MODAL_PROXY_TOKEN_ID and MODAL_PROXY_TOKEN_SECRET not set, so every call "
+                 "gets a 401 (https://modal.com/settings/proxy-auth-tokens)"))
 
     if remote_checks and shutil.which("modal"):
         modal_apps = check_modal_apps()

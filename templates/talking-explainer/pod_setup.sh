@@ -102,13 +102,35 @@ echo "$FILES" | while read -r dir url; do
   [ "$code" = "200" ] || { echo "SETUP FAILED $code $url"; exit 1; }
 done || exit 1
 echo "links ok"
+# One connection is capped at a few MB/s on some hosts (an A40 on 2026-12-04: 7 MB/s, 40 min for the models),
+# while 8 ranges at once pulled 73 MB/s there. So a file over 200 MB comes down in 16 ranges, joined in order.
+fetch() {  # url file
+  url=$1; f=$2
+  total=$(curl -sIL "$url" | grep -i '^content-length' | tail -1 | tr -dc 0-9)
+  if [ -z "$total" ] || [ "$total" -lt 200000000 ]; then
+    curl -sL -C - -o "$f.part" "$url" && mv "$f.part" "$f" && echo "got $(basename "$f")"; return
+  fi
+  n=16; step=$(((total + n - 1) / n)); i=0
+  while [ $i -lt $n ]; do
+    a=$((i * step)); b=$((a + step - 1)); [ $b -ge "$total" ] && b=$((total - 1))
+    c="$f.part.c$i"; want=$((b - a + 1)); have=$( [ -f "$c" ] && stat -c %s "$c" || echo 0)
+    [ "$have" -lt "$want" ] && curl -sL --retry 5 -r $((a + have))-$b "$url" >> "$c" &
+    i=$((i + 1))
+  done
+  wait
+  # join in order, deleting each range once it is in: pieces and file side by side overflow a 60 GB volume
+  : > "$f.part"; i=0
+  while [ $i -lt $n ]; do cat "$f.part.c$i" >> "$f.part" && rm "$f.part.c$i"; i=$((i + 1)); done
+  if [ "$(stat -c %s "$f.part")" = "$total" ]; then mv "$f.part" "$f"; echo "got $(basename "$f")"
+  else echo "size mismatch $(basename "$f")"; fi
+}
 # the downloads run in the same subshell as their `wait`, so the script only goes on once all have finished
 echo "$FILES" | {
   while read -r dir url; do
     [ -z "$dir" ] && continue
     f=$M/$dir/$(basename "$url"); mkdir -p "$M/$dir"
     if [ -s "$f" ]; then echo "have $(basename "$f")"; continue; fi
-    ( curl -sL -C - -o "$f.part" "$url" && mv "$f.part" "$f" && echo "got $(basename "$f")" ) &
+    fetch "$url" "$f" &
   done
   wait
 }

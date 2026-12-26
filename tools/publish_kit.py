@@ -10,7 +10,8 @@ Writes `out/publish/`:
 
 - `video.srt` (and `video.captions.json`): one subtitle file for the whole video. The render's audio is
   transcribed once and aligned to the scene scripts, so the timing is the render's own (no scene offsets to add
-  up) and the words are spelled as the scripts spell them.
+  up) and the words are spelled as the scripts spell them. Cues are cut for reading (`captions.py --cue-style
+  reading`: two lines at most, each held long enough to read); `--cue-style words` gives the old one-line cues.
 - `chapters.txt`: a chapter at each scene's cut (the middle of the pause before its first word), titled from `project.json` (`scenes[].title`) or
   the scene file name (`02_narrate.txt` -> "Narrate"). YouTube's rules are applied: the first chapter at 0:00,
   at least three, each at least 10 s; a scene too short for its own chapter joins the one before it. Edit the
@@ -207,7 +208,9 @@ def build(args) -> dict:
         result["notes"].append("no scene scripts found, so subtitles use the raw transcript and there are no chapters")
 
     # always written (local, free, and the paid transcript is kept); --no-captions leaves it out of the kit
-    paths = cap.write_caption_outputs(saved, cap.to_remotion(words), srt=True, max_words=args.max_words)
+    # a subtitle file is shown by YouTube's player, not laid out by a template: cut it for reading unless told not to
+    cues = {'style': args.cue_style, 'language': args.language}
+    paths = cap.write_caption_outputs(saved, cap.to_remotion(words), srt=True, max_words=args.max_words, cues=cues)
     if not args.no_captions:
         result["captions"], result["srt"] = paths["captions"], paths["srt"]
 
@@ -246,7 +249,10 @@ def main(argv=None) -> None:
     ap.add_argument("--engine", choices=["auto", "scribe", "whisper"], default="auto",
                     help="Transcription (default: scribe if ELEVENLABS_API_KEY is set, else whisper)")
     ap.add_argument("--language", help="Language code, e.g. en (default: auto-detect)")
-    ap.add_argument("--max-words", type=int, default=7, help="Words per subtitle cue (default 7)")
+    ap.add_argument("--cue-style", choices=("reading", "words"), default="reading",
+                    help="reading (default): cues of up to two 42-character lines held long enough to read; "
+                         "words: one line of --max-words, as captions.py's default")
+    ap.add_argument("--max-words", type=int, default=7, help="words style: words per subtitle cue (default 7)")
     ap.add_argument("--no-captions", action="store_true", help="Leave the subtitles out of the kit")
     ap.add_argument("--no-chapters", action="store_true", help="Skip the chapters")
     ap.add_argument("--fresh", action="store_true",

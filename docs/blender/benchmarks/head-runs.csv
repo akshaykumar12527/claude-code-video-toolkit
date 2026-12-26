@@ -1,0 +1,5 @@
+batch,clock,seconds,images,hourly_usd
+No transfer,lease,66.110,0,0.894464286
+Cloud A,lease,686.932,48,0.894464286
+Cloud B,lease,588.514,36,0.894464286
+Local A,process,315.366024,48,

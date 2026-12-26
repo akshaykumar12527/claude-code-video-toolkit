@@ -57,6 +57,40 @@
         },
         "sound": "key-close.wav"
       }
+    },
+    "manim": {
+      "open": {
+        "made_by": "examples/manim-ident/build.py (Typed)",
+        "scene": "Typed",
+        "seconds": 2.8,
+        "frames": 84,
+        "fps": 30,
+        "ground": "light",
+        "files": {
+          "16x9": "manim-open-16x9.mp4",
+          "9x16": "manim-open-9x16.mp4"
+        },
+        "sound": "manim-open.wav",
+        "hit_frame": 56,
+        "title_frame": 62,
+        "hit_checked": true
+      },
+      "close": {
+        "made_by": "examples/manim-ident/build.py (ChainClose)",
+        "scene": "ChainClose",
+        "seconds": 4.4,
+        "frames": 132,
+        "fps": 30,
+        "ground": "light",
+        "files": {
+          "16x9": "manim-close-16x9.mp4",
+          "9x16": "manim-close-9x16.mp4"
+        },
+        "sound": "manim-close.wav",
+        "hit_frame": 80,
+        "title_frame": 86,
+        "hit_checked": true
+      }
     }
   }
 }

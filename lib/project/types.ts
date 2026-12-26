@@ -15,6 +15,7 @@
 export type ProjectPhase =
   | 'planning'   // Scenes being defined, script being written
   | 'assets'     // Recording demos, gathering materials
+  | 'review'     // Scene-by-scene review in Remotion Studio (/scene-review)
   | 'audio'      // Generating voiceover, music
   | 'editing'    // Adjusting timing, config, previewing
   | 'rendering'  // Final output in progress
@@ -26,6 +27,7 @@ export type ProjectPhase =
 export const PHASE_DESCRIPTIONS: Record<ProjectPhase, string> = {
   planning: 'Planning scenes and writing script',
   assets: 'Recording demos and gathering assets',
+  review: 'Reviewing each scene in Remotion Studio',
   audio: 'Generating voiceover and music',
   editing: 'Adjusting timing and previewing',
   rendering: 'Rendering final video',
@@ -43,7 +45,8 @@ export type VisualType =
   | 'slide'       // Template-generated slide (no asset needed)
   | 'playwright'  // Browser recording via Playwright
   | 'external'    // User-provided video file
-  | 'screenshot'; // Static image capture
+  | 'screenshot'  // Static image capture
+  | 'blender';    // A Blender shot spec, rendered as a clip (optional; needs Blender)
 
 /**
  * Scene types available across templates

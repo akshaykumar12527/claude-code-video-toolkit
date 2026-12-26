@@ -1,0 +1,2 @@
+"chime-3" was synthesised for this toolkit (three decaying sine partials on 1568 Hz, numpy) and is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.
+Source: no recording, made in the build

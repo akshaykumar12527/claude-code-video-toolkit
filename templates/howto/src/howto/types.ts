@@ -74,8 +74,11 @@ export type BarsProps = {
   title?: { text: Lines; at: number };
   /** A bar grows on `at` (the month's word) and shows its value on `valueAt` (the amount's word) */
   bars: { label: string; value: number; at: number; valueAt?: number; sub?: { text: string; at: number } }[];
-  /** A line across the chart (a limit, a free allowance) */
-  limit?: { value: number; label: string; at: number };
+  /**
+   * A line across the chart (a limit, a free allowance). Its label sits over the line's right end; `side: 'left'`
+   * moves it when a bar's value lands under it there
+   */
+  limit?: { value: number; label: string; at: number; side?: 'left' | 'right' };
   format: (n: number) => string;
   note?: string;
   /** Last line, after the bars: what they add up to */
@@ -85,6 +88,8 @@ export type BarsProps = {
 export type SessionProps = {
   lines: SessionLine[];
   skin?: 'claude-code' | 'codex' | 'shell' | SessionSkin;
+  /** Type size in pixels (default 34 in a Short, 36 in 16:9): larger for a session of a few lines */
+  size?: number;
   status?: string[];
   focus?: SessionFocus[];
   highlight?: SessionHighlight[];
@@ -156,6 +161,61 @@ export type ScreenProps = {
   note?: string | { text: string; until: number };
 };
 
+/**
+ * A clip playing large on the field: a finished video, a recording, the thing the episode made. It is muted. To
+ * hear it, make its sound a narration file (README, "A narration file does not have to be the narrator") and
+ * `sync` the picture to one of that file's words.
+ */
+export type WatchProps = {
+  /** The clip, from public/ */
+  video?: string;
+  /** A still in the clip's place (a screenshot of a tool), pushed in slowly so the window is never a frozen frame */
+  image?: string;
+  /** Frame the window opens on (default 0); the clip starts playing then, unless `sync` says otherwise */
+  at?: number;
+  /**
+   * Picture and sound together: the clip's moment `clip` (seconds into it) is on screen at frame `at` (a cue for a
+   * word of its own sound). The clip waits on its first frame until its start comes.
+   */
+  sync?: { at: number; clip: number };
+  /** Seconds into the clip to start from, without `sync` */
+  from?: number;
+  /** Play it again when it ends, after this many seconds of the clip. Without it the last frame is held */
+  loop?: number;
+  title?: Said;
+  /** Lines beside the window (under it in a Short), each landing on its words; the newest holds the accent */
+  lines?: { text: string; at: number }[];
+  /** Width over height of the clip (default 16 / 9) */
+  aspect?: number;
+  note?: string;
+};
+
+/**
+ * The people who made something, each landing on their name: a round picture, the name, a handle and one line
+ * for what they made. For a release video's thanks, a guest, a team. Pictures are files in public/ (a GitHub
+ * avatar saved by tools/release_short.py); with none, the circle holds the name's first letter.
+ */
+export type CreditsProps = {
+  title?: Said;
+  /** Four at most in a Short, five in 16:9: more than that is a list, and nobody is read */
+  people: {
+    name: string;
+    /** Under the name, in the mono face: "@handle" */
+    handle?: string;
+    /** A square picture, from public/; it is cropped to a circle */
+    avatar?: string;
+    /** What they made, in one line (about 36 characters in a Short) */
+    made?: string;
+    /** Frame the person lands on (a cue: their name); they hold the accent until the next lands */
+    at: number;
+    /** `made` lands later, on its own words */
+    madeAt?: number;
+    /** One more line under `made`, in the accent, landing on its own words: a count, a date */
+    extra?: { text: string; at: number };
+  }[];
+  note?: string;
+};
+
 export type Kinds = {
   ledger: LedgerProps;
   figure: FigureProps;
@@ -165,6 +225,8 @@ export type Kinds = {
   command: CommandProps;
   split: SplitProps;
   screen: ScreenProps;
+  watch: WatchProps;
+  credits: CreditsProps;
 };
 
 export type SceneSpec = {
@@ -199,7 +261,8 @@ export type Episode = {
    */
   id?: string;
   series: string;
-  number: number;
+  /** A number, or text where a number would lose a digit (a release: '0.40') */
+  number: number | string;
   /** Shown in the badge, so a stale episode is easy to spot */
   version: string;
   /** The badge's whole text, in place of "<series> <number> · toolkit <version>" (another product's series) */
@@ -210,7 +273,8 @@ export type Episode = {
   chapters: Chapter[];
   scenes: SceneSpec[];
   next: Lines;
-  link: string;
+  /** Under the track on the close, and over a Short's end. Leave it out and neither shows a link */
+  link?: string;
   /**
    * Before the opening: a question typed at a prompt and one scene that answers it, the most interesting thing
    * the episode has to say. The brand's ident and the title come after it. Its narration is scene id `hook`.
@@ -222,6 +286,16 @@ export type Episode = {
   openStops?: (cue: Cue) => number[];
   /** `false` keeps the template's 2D opening and close even when the brand has an ident (src/ident.json) */
   ident?: boolean;
+  /**
+   * Frames a Short holds its cover (the chapter card) before the first scene: 54 by default. A Short that is not
+   * cut from an episode can start sooner: nothing moves on the cover, and the feed decides in the first second.
+   */
+  shortCover?: number;
+  /**
+   * `false` leaves the burned captions out of a Short, for one whose subtitles are burned in afterwards
+   * (`tools/cutdown.py --subtitles`) or that has none. The scenes still keep clear of the captions band.
+   */
+  shortCaptions?: boolean;
   /** `false` turns off the sounds things land on (public/audio/sfx, made by scripts/sounds.py) */
   sounds?: boolean;
   /** Optional bed under the whole episode, from public/ */

@@ -30,6 +30,7 @@ const OPEN_TITLE = 105; // with no narration of its own the opening is the title
 const END_CARD = 75; // a Short's end card
 export const OPEN_SKIP = 30; // after an ident the 2D opening starts where its track draws: the ident has shown the mark
 const LINK_HOLD = 75; // before an ident close, the link stays this long after the last word
+const NO_LINK_HOLD = 30; // with no link to read, a beat on the last word is enough
 
 export const phrasesOf = (ep: Episode, id: string) => scenesOf(ep)[id]?.phrases ?? [];
 
@@ -41,7 +42,7 @@ export type Segment =
   | { kind: 'ask'; text: string; frames: number }
   | { kind: 'close'; frames: number; hold?: boolean }
   /** A clip of the brand's ident; `over` lays the episode's name and link on it (a Short's end) */
-  | { kind: 'ident'; file: string; frames: number; over?: boolean }
+  | { kind: 'ident'; file: string; frames: number; over?: boolean; light?: boolean }
   | { kind: 'end'; frames: number };
 
 const sceneFrames = (ep: Episode, spec: SceneSpec) => Math.max(scenesOf(ep)[spec.id]?.frames ?? 0, spec.minFrames ?? 0, 30);
@@ -52,9 +53,9 @@ export const timeline = (ep: Episode, short?: number): Segment[] => {
     const scenes = ep.scenes.filter((s) => s.chapter === short);
     const end = ident.short?.close;
     return [
-      { kind: 'card', chapter: short, frames: CARD, instant: true },
+      { kind: 'card', chapter: short, frames: ep.shortCover ?? CARD, instant: true },
       ...scenes.map((spec, i) => ({ kind: 'scene' as const, spec, frames: sceneFrames(ep, spec), first: i === 0 })),
-      end ? { kind: 'ident', file: end.file, frames: end.frames, over: true } : { kind: 'end', frames: END_CARD },
+      end ? { kind: 'ident', file: end.file, frames: end.frames, over: true, light: end.ground === 'light' } : { kind: 'end', frames: END_CARD },
     ];
   }
   const out: Segment[] = [];
@@ -63,7 +64,7 @@ export const timeline = (ep: Episode, short?: number): Segment[] => {
     out.push({ kind: 'scene', spec: ep.hook.scene, frames: sceneFrames(ep, ep.hook.scene), first: true, hook: true });
   }
   const opens = ident.episode?.open;
-  if (opens) out.push({ kind: 'ident', file: opens.file, frames: opens.frames });
+  if (opens) out.push({ kind: 'ident', file: opens.file, frames: opens.frames, light: opens.ground === 'light' });
   const openFrames = scenesOf(ep).open?.frames;
   out.push({ kind: 'open', frames: (openFrames ? Math.max(openFrames, OPEN_MIN) : OPEN_TITLE) - (opens ? OPEN_SKIP : 0) });
   let chapter = -1;
@@ -81,8 +82,8 @@ export const timeline = (ep: Episode, short?: number): Segment[] => {
   if (closes) {
     const said = phrasesOf(ep, 'close');
     const last = said[said.length - 1];
-    out.push({ kind: 'close', frames: (last ? last.at + last.frames : 60) + LINK_HOLD, hold: true });
-    out.push({ kind: 'ident', file: closes.file, frames: closes.frames });
+    out.push({ kind: 'close', frames: (last ? last.at + last.frames : 60) + (ep.link ? LINK_HOLD : NO_LINK_HOLD), hold: true });
+    out.push({ kind: 'ident', file: closes.file, frames: closes.frames, light: closes.ground === 'light' });
   } else {
     out.push({ kind: 'close', frames: Math.max(scenesOf(ep).close?.frames ?? 0, 150) });
   }

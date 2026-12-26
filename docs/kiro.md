@@ -3,8 +3,16 @@
 This toolkit is built around Claude Code assets in `.claude/` and `CLAUDE.md`, but it also ships a migration script for [Kiro CLI](https://kiro.dev/) — the sibling of `scripts/migrate_to_codex.py`.
 
 ```bash
+uv run scripts/setup_agent.py --agent kiro --force
+```
+
+The standalone migration script also keeps working directly:
+
+```bash
 uv run scripts/migrate_to_kiro.py --force
 ```
+
+Without `--force`, `setup_agent.py` shows any existing skills or steering file that would change and leaves them untouched until you pass `--force`. It supports `--workspace-skills`, `--dry-run`, `--map-file`, and `--reset --force` (or `uv run scripts/migrate_to_kiro.py --reset`).
 
 This does three things:
 
