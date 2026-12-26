@@ -287,10 +287,52 @@ the note itself, runs `frames.py` / `clips.py` / `build.py`, and marks the card 
 folders and updates in place, with a spinner while a card is being worked on. `scenes.py` is the older
 static page for when no agent session is running.
 
+### Describing scenes: one connected picture
+
+The editing style for every explanation and B-roll. Write the description first, in plain words, and choose the tool after.
+
+Each `see` says, in this order:
+
+1. **Comes in:** what is on screen at the first frame. It is the object the scene before ended on.
+2. **Changes:** what moves or turns into something else, tied to the words spoken at that moment.
+3. **Goes out:** what the last frame holds, and how it becomes the next scene.
+4. **Made with:** one short last line, the tool and the reason.
+
+Example: "The address bar flies into a long room of drawers and slides into one. On 'IP address' the drawer opens and an
+orange card rises with the number. The wall opens and the card flies ahead to the server. *Made with: 3D, the journey is
+the explanation.*"
+
+- One object carries the story from scene to scene (address bar, then IP card, then box). No cut or fade inside an
+  explanation: things move, open, turn or fold.
+- 1 to 3 words on screen at a time, besides captions.
+- 10 to 15 s of explanation at a stretch, then the presenter's face or real proof.
+- Cuts are for a change of kind: explanation to face, or face to screen recording. Match the place and size of the object
+  across that cut when you can (a drawn cart onto the real one).
+
+**Then decide how to make it.** The agent decides, and the presenter can change it in the scene's note:
+
+| The scene has to | Make it with | `source` |
+|---|---|---|
+| Take the viewer somewhere, or show inside, scale or a journey | 3D: Three.js in HyperFrames, with ChatGPT pictures as surfaces and Pillow for exact text | `graphic` |
+| Show who talks to whom, an order, a comparison or a number | Diagram: SVG and GSAP in HyperFrames | `graphic` |
+| Prove it: a real app, price, page or result | Screen recording | `broll` |
+| Give an opinion, a hook or the CTA | The presenter | `camera` |
+| Show people, places or feelings in motion | AI clip from ChatGPT frames, on the pod, price shown first | leave out |
+
+- If one wrong detail would make the scene false (a logo, a price, a button, a name), it is never an AI clip.
+- Use one way of making for a whole explanation, so the picture can stay connected. When a diagram says it as well as 3D,
+  use the diagram: it is quicker to build and to change.
+- Take word times from `work/transcript.json`, so each change lands on its word.
+
+### Shots
+
 - **Something on screen changes every 2 to 3 s** (Retention): inside a 4 to 8 s clip, plan a key word, a number or a cut-in in the edit. No section titles.
-- **Plan shots of 4 to 8 seconds.** Seedance bills at least 4 s a clip and makes up to 12, so a 2.5 s
+- **Plan shots of 4 to 8 seconds** (a connected explanation can be split into shots at any word). Seedance bills at least 4 s a clip and makes up to 12, so a 2.5 s
   shot costs the same as a 4 s one. Merge short lines into one shot with one idea.
-- Each shot: `start_prompt` (what we see), `end_edit` (what changes), `motion` (how it moves, camera
+- `"source"` on a shot says it is not an AI clip: `camera` (the presenter's take), `broll` (a screen recording) or
+  `graphic` (a diagram drawn on this machine). `clips.py` never sends these to the pod, and the studio leaves them out
+  of its price ("free" when there is nothing else). Without `source` the shot is an AI clip.
+- Each AI clip shot: `start_prompt` (what we see), `end_edit` (what changes), `motion` (how it moves, camera
   included). Keep the change between start and end to one thing a viewer can follow.
 - Show the list as a table before any frame is made. The presenter may rewrite any scene in plain words
   (the TV-remote hook came from the presenter: a man on a sofa raises the remote and the volume bar fills).

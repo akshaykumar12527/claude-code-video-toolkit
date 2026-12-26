@@ -48,6 +48,11 @@ NEGATIVE = ("text, letters, watermark, logo, subtitles, blurry, low quality, jpe
 MAX_FRAMES = 121  # 7.5 s at 16 fps. Wan was trained on 81; above that motion can loop, so check those clips
 
 
+# Shots whose clip is not made by AI: the presenter's take, a screen recording, a diagram drawn on this machine.
+# studio.py leaves the same sources out of its price.
+LOCAL_SOURCES = ("camera", "broll", "graphic")
+
+
 def dissolve_clip(s: dict, w: int, h: int, dest: Path) -> None:
     """"clip": "dissolve": the start frame dissolves into the end frame under a slow push-in, made locally with
     ffmpeg at the line's exact length. For shots Wan gets wrong: words on a screen (it scrambles them) and
@@ -194,7 +199,10 @@ def main() -> None:
     out = HERE / "clips"
     out.mkdir(exist_ok=True)
     for i, s in enumerate(sb["shots"]):
-        if s.get("source") == "camera" or (args.only and s["id"] not in args.only):
+        if args.only and s["id"] not in args.only:
+            continue
+        if s.get("source") in LOCAL_SOURCES:  # never sent to the pod or an API, not even with --only
+            print(f"{s['id']}: skipped, source is {s['source']} (made without AI, free)", flush=True)
             continue
         dest = out / f"{s['id']}.mp4"
         if dest.exists() and not args.only:

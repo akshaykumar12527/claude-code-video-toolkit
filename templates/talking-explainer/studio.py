@@ -155,10 +155,14 @@ def state() -> dict:
                       "media": {"start": mtime(HERE / "frames" / f"{i}_start.png"),
                                 "end": mtime(HERE / "frames" / f"{i}_end.png"),
                                 "clip": mtime(HERE / "clips" / f"{i}.mp4")}})
-    todo = [s for s in sb["shots"] if not (HERE / "clips" / f"{s['id']}.mp4").exists() and s.get("clip") != "dissolve"]
+    # only AI clips cost anything: clips.py skips the same sources
+    todo = [s for s in sb["shots"] if not (HERE / "clips" / f"{s['id']}.mp4").exists() and s.get("clip") != "dissolve"
+            and s.get("source") not in ("camera", "broll", "graphic")]
     secs = sum(min(12, max(4, -(-(s["end"] - s["start"]) // 1))) for s in todo)
     cfg = json.loads((HERE / "config.json").read_text()) if (HERE / "config.json").exists() else {}
-    if cfg.get("clipEngine", "wan") == "wan":
+    if not todo:
+        clip_cost = "free"
+    elif cfg.get("clipEngine", "wan") == "wan":
         pod = json.loads((REVIEW / "pod.json").read_text()) if (REVIEW / "pod.json").exists() else {}
         per_hr, per_clip = pod.get("pricePerHr", POD_PER_HR), pod.get("sPerClip", POD_S_PER_CLIP)
         mins = len(todo) * per_clip / 60 + (0 if pod else 7)  # + model download when no pod is up yet
