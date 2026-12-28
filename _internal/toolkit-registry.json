@@ -1517,6 +1517,16 @@
       "documentation": "docs/manim.md",
       "created": "2026-11-23"
     },
+    "hook_research": {
+      "path": "tools/hook_research.py",
+      "description": "Read the hooks of public Reels and Shorts without a login: spoken opening, first frames, caption and public counts; rank a creator's Shorts against their own median",
+      "usage": "uv run --extra whisper tools/hook_research.py search|channel|read ...",
+      "status": "beta",
+      "category": "publishing",
+      "note": "Needs yt-dlp (from an installed Agent Reach, or on the PATH) and FFmpeg. Instagram has no search without a login: pass Reel links.",
+      "created": "2026-12-28",
+      "updated": "2026-12-28"
+    },
     "release_short": {
       "path": "tools/release_short.py",
       "description": "Drafts a release Short from a range of commits in any git repository: headline candidates in order, a narration draft with its word count, the commands the subjects name (to run and capture), and the contributors with what each made, their pull requests and avatars, and a draft of the release notes that leads with the Short's link, as release.json, SCRIPT.md, credits.md and highlights.md",
